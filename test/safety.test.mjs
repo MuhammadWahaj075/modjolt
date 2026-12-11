@@ -98,11 +98,23 @@ test('export: a GitHub-ready folder with a pinned identity, evidence, credit and
   assert.deepEqual(meta.evidence.proven, ['double']);
   const readme = fs.readFileSync(path.join(dest, 'README.md'), 'utf8');
   assert.match(readme, /Paste this into your AI agent/);
-  // a mod's page points at the official page for ModJolt itself; its request never says how to install ModJolt
-  assert.match(readme, /Install ModJolt from its official page/);
+  // one request, complete for a first-time visitor: this exact mod, ModJolt only from the official release
+  // (named by the tool that made the export, not by the author), checked with GitHub's attestations first
   const request = readme.split('```text')[1].split('```')[0];
-  assert.doesNotMatch(request, /install|release|sha-?256/i, 'the copy-paste request on a mod page carries no install instructions');
-  assert.match(readme, /https:\/\/github\.com\/ada\/counter-mods\/tree\/abc\/double/);
+  assert.match(request, /the exact mod at https:\/\/github\.com\/ada\/counter-mods\/tree\/abc\/double and nothing else/);
+  const version = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
+  assert.ok(request.includes(`https://github.com/modjolt/modjolt/releases/tag/v${version}`), request);
+  assert.match(request, /gh release verify v\S+ -R modjolt\/modjolt, then gh release verify-asset/);
+  assert.match(request, /stop for my own approval before any third-party code runs/);
+  assert.match(request, /Stop if any verification fails/);
+  assert.equal(readme.split('```text').length, 3, 'exactly one request to get it (the other block is "make it yours")');
+  assert.match(r.out, /not a GitHub link pinned to a commit/, 'a link that is not pinned is named as such');
+  // without a link there is no request at all, never a placeholder to paste
+  const bare = path.join(TMP, 'export-out-nolink');
+  ok(p.run('export', 'double', '--to', bare));
+  const r2 = fs.readFileSync(path.join(bare, 'README.md'), 'utf8');
+  assert.doesNotMatch(r2.split('## What changes')[0], /```text/);
+  assert.match(r2, /No link to this mod has been added yet/);
   assert.match(readme, /Upstream: .*MIT/);
   assert.doesNotMatch(JSON.stringify(meta), new RegExp(TMP.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), 'no local path travels in mod.json');
 });
@@ -314,7 +326,7 @@ test('someone else\'s mod becomes the command in use only with the user\'s own a
     assert.doesNotMatch(agent.stdout, /to approve/);
   }
   // no terminal at all: an agent cannot give it
-  assert.match(b.run('approve', 'double').out, /agent cannot give it/i);
+  assert.match(b.run('approve', 'double').out, /refuses approvals it can tell come from an agent/i);
   // the person approves exactly this content; then it is added and checked
   assert.match(ok(approveAs(b.home, b.root)).out, /approved: double/);
   ok(b.run('import', path.join(TMP, 'rt-shelf', 'double')));
@@ -614,7 +626,7 @@ test('find: candidates only, never installed; a private app is never searched; n
   const env = { ...process.env, MODJOLT_SEARCH_URL: `file://${res}` };
   const run = (cwd, ...args) => { const r = spawnSync('node', [BIN, ...args], { cwd, env: { ...env, APEX_HOME: path.join(TMP, 'find-home') }, encoding: 'utf8' }); return { code: r.status, out: r.stdout + r.stderr }; };
   const r = ok(run(TMP, 'find', 'double count', '--app', 'example/counter'));
-  assert.match(r.out, /topic:vibe-modding topic:counter-mod double count/);
+  assert.match(r.out, /topic:vibe-modding topic:counter-mod double count is:public   and   topic:modjolt-mod topic:counter-mod double count is:public/);
   assert.match(r.out, /authors' claims, nothing has been checked or installed/);
   assert.match(r.out, /Never import one because it looks relevant/);
   // inside a copy of an app that came from a folder on this machine: nothing is sent
@@ -1162,7 +1174,7 @@ test('approvals given under earlier isolation rules, or for other content, do no
 test("someone else's mod that changes the package manager's configuration is not installed; nothing runs", async () => {
   const { splitInstall } = await import('../src/project.mjs');
   const r = fs.mkdtempSync(path.join(TMP, 'split-'));
-  assert.deepEqual(splitInstall(r, 'yarn install --frozen-lockfile'), { fetch: 'yarn install --frozen-lockfile --ignore-scripts', scripts: 'yarn install --frozen-lockfile --offline --force', pm: 'yarn' });
+  assert.deepEqual(splitInstall(r, 'yarn install --frozen-lockfile'), { fetch: 'yarn install --frozen-lockfile --ignore-scripts --network-timeout 600000', scripts: 'yarn install --frozen-lockfile --offline --force', pm: 'yarn' });
   assert.equal(splitInstall(r, 'corepack yarn install --immutable').fetch, 'corepack yarn install --immutable --mode=skip-build');
   assert.equal(splitInstall(r, 'npm ci').scripts, 'npm rebuild');
   assert.equal(splitInstall(r, 'npm ci || npm install --no-package-lock').fetch, 'npm ci --ignore-scripts', 'no unpinned fallback for someone else\'s code');
@@ -1257,4 +1269,101 @@ test("during an import, the dependency install already counts someone else's mod
   const r = importApproved(b.run, b.home, b.root, 'import', path.join(TMP, 'dep-shelf', 'dep'));
   assert.notEqual(r.code, 0, r.out);
   assert.match(r.out, /installs only with npm, pnpm or Yarn/);
+});
+
+test('M07: a mod made on another release never sends the user back to an older release', async () => {
+  const { baseHint } = await import('../src/stack.mjs');
+  const sha = (ref) => sh(UP, `git rev-parse ${ref}^{commit}`).trim();
+  const old = { ref: 'v1.0', sha: sha('v1.0') };
+  const cur = { ref: 'v2.0', sha: sha('v2.0') };
+  // made on the older release, this copy is newer: no step back, an honest way forward instead
+  const back = baseHint(UP, old, cur).join('\n');
+  assert.doesNotMatch(back, /modjolt update v1\.0/);
+  assert.match(back, /Do not move this copy back to an older release/);
+  assert.match(back, /ask the mod's author for a version made on this release, or adapt it here/);
+  // made on a newer release than this copy: moving forward is fine
+  assert.match(baseHint(UP, cur, old).join('\n'), /modjolt update v2\.0/);
+  // releases that cannot be compared (unknown commit): never a step either way
+  const unknown = baseHint(UP, { ref: 'v0.9', sha: '0'.repeat(40) }, cur).join('\n');
+  assert.doesNotMatch(unknown, /modjolt update/);
+});
+
+test('activation download: a network failure is retried once in the same isolated step and zone; nothing else is retried; scripts never get the network', async () => {
+  const { runInstallSteps, installRun, NETWORK_ERROR } = await import('../src/project.mjs');
+  const d = fs.mkdtempSync(path.join(TMP, 'retry-'));
+  const log = path.join(d, 'log');
+  const flaky = (msg) => ['/bin/sh', '-c', `if [ -f ${d}/seen-${msg.length} ]; then echo fetched; exit 0; fi; touch ${d}/seen-${msg.length}; echo "${msg}"; exit 1`];
+  // a network error in the download step: one more try, which passes
+  let r = await runInstallSteps({ steps: [{ label: 'download', argv: flaky('error https://registry.yarnpkg.com/rxjs/-/rxjs-7.8.2.tgz: ESOCKETTIMEDOUT'), env: process.env, retryOnNetwork: true }] }, { cwd: d, timeoutMs: 30000, logFile: log });
+  assert.equal(r.code, 0);
+  assert.match(fs.readFileSync(log, 'utf8'), /again, after a network error/);
+  // any other failure (a wrong hash, a missing package): no retry
+  r = await runInstallSteps({ steps: [{ label: 'download', argv: flaky('error Integrity check failed for "x"'), env: process.env, retryOnNetwork: true }] }, { cwd: d, timeoutMs: 30000, logFile: log });
+  assert.equal(r.code, 1);
+  // a step not marked for it (the install scripts, which run without network) is never retried
+  r = await runInstallSteps({ steps: [{ label: 'scripts', argv: flaky('ETIMEDOUT and more'), env: process.env }] }, { cwd: d, timeoutMs: 30000, logFile: log });
+  assert.equal(r.code, 1);
+  assert.ok(NETWORK_ERROR.test('info There appears to be trouble with your network connection. Retrying...'));
+  assert.ok(!NETWORK_ERROR.test('error Integrity check failed'));
+  // the real plan for someone else's code: only the download step reaches the network or may retry, both isolated
+  if (!(await import('../src/sandbox.mjs')).sandboxKind()) return;
+  const p = project('retry-plan');
+  fs.writeFileSync(path.join(p.root, 'yarn.lock'), '');
+  fs.mkdirSync(path.join(p.root, '.apex', 'mods', 'theirs'), { recursive: true });
+  fs.writeFileSync(path.join(p.root, '.apex', 'mods', 'theirs', 'mod.json'), JSON.stringify({ id: 'theirs', origin: { source: 'https://github.com/x/y', hash: 'h' }, files: [] }));
+  const how = installRun(p.root, p.root, { order: ['theirs'], commands: {} }, 'yarn install --frozen-lockfile');
+  const [dl, sc] = how.steps;
+  assert.equal(dl.retryOnNetwork, true);
+  assert.ok(!sc.retryOnNetwork);
+  const prof = (st) => st.argv[st.argv.indexOf('-p') + 1];
+  assert.match(prof(dl), /remote tcp "\*:443"/);
+  assert.doesNotMatch(prof(sc), /remote tcp "\*:443"|remote ip "\*:\*"/, 'install scripts run with no network');
+  assert.match(dl.argv.at(-1), /--ignore-scripts --network-timeout 600000/);
+  // the same zone for both tries and both steps (this project's own), never another project's
+  const zoneOf = (st) => st.argv.find((x) => x.startsWith('YARN_CACHE_FOLDER='));
+  assert.equal(zoneOf(dl), zoneOf(sc));
+});
+
+test('export: only a public GitHub address escapes the path screen as the published link; a local path given as --url does not', () => {
+  const p = project('url-screen');
+  addDouble(p);
+  const local = `file://${path.join(os.homedir(), 'private-mods', 'double')}`;
+  const r = p.run('export', 'double', '--to', path.join(TMP, 'url-screen-out'), '--url', local);
+  assert.equal(r.code, 2, r.out);
+  assert.match(r.out, /Not exported/);
+  assert.match(r.out, /a path on this machine/);
+  assert.ok(!fs.existsSync(path.join(TMP, 'url-screen-out')));
+  ok(p.run('export', 'double', '--to', path.join(TMP, 'url-screen-ok'), '--url', `https://github.com/ada/counter-double/tree/${'a'.repeat(40)}`));
+});
+
+test('a parent republished at a new commit with the same content: --replace records the new address (approved and checked again); without it nothing changes', () => {
+  const a = project('repin-a');
+  addDouble(a);
+  const pub = path.join(TMP, 'repin-github');
+  ok(a.run('export', 'double', '--to', path.join(pub, 'double'), '--author', 'Origin Author'));
+  sh(pub, `git init -q && git add -A && ${G} commit -q -m one`);
+  const c1 = sh(pub, 'git rev-parse HEAD').trim();
+  fs.writeFileSync(path.join(pub, 'NOTES.md'), 'a page change only\n');
+  sh(pub, `git add -A && ${G} commit -q -m two`);
+  const c2 = sh(pub, 'git rev-parse HEAD').trim();
+  const env = { ...process.env, ...SIM, MODJOLT_PUBLIC_PREFIX: `file://${pub}` };
+  const b = project('repin-b');
+  const run = (...args) => { const r = spawnSync('node', [BIN, ...args], { cwd: b.root, encoding: 'utf8', env: { ...env, APEX_HOME: b.home } }); return { code: r.status, out: r.stdout + r.stderr }; };
+  ok(importApproved(run, b.home, b.root, 'import', `file://${pub}@${c1}#double`));
+  const src = () => JSON.parse(fs.readFileSync(path.join(b.root, '.apex/mods/double/mod.json'), 'utf8')).origin.source;
+  assert.match(src(), new RegExp(`@${c1}#double$`));
+  // without --replace: the same content, nothing changes
+  assert.match(ok(run('import', `file://${pub}@${c2}#double`)).out, /already installed \(the same content\); nothing to do/);
+  assert.match(src(), new RegExp(`@${c1}#double$`));
+  // with --replace: recorded as coming from the new commit, through the normal replacement
+  const r = ok(run('import', `file://${pub}@${c2}#double`, '--replace'));
+  assert.match(r.out, /recorded as coming from .*@[0-9a-f]{40}#double, and every mod is checked again/);
+  assert.match(src(), new RegExp(`@${c2}#double$`));
+  // a mod built on it now names the new address
+  ok(run('new', 'triple', 'A --triple flag prints nine. It builds on double.', '--on', 'double'));
+  ok(run('check', 'add', 'triple', 'test "$(sh app --triple)" = "9"'));
+  fs.writeFileSync(path.join(b.root, 'app'), fs.readFileSync(path.join(b.root, 'app'), 'utf8').replace('if [ "$1" = "--double" ]', 'if [ "$1" = "--triple" ]; then echo 9; exit; fi\nif [ "$1" = "--double" ]'));
+  ok(run('save'));
+  ok(run('export', 'triple', '--to', path.join(TMP, 'repin-out', 'triple')));
+  assert.match(JSON.parse(fs.readFileSync(path.join(TMP, 'repin-out', 'triple', 'mod.json'), 'utf8')).requires[0].source, new RegExp(`@${c2}#double$`));
 });

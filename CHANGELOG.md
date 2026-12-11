@@ -2,6 +2,17 @@
 
 ## 0.3.0 (release candidate, not published)
 
+rc.19, first use, sharing and discovery:
+- **Share with the community** (`modjolt publish <mod>`): prepares the export, the repository name under the user's own GitHub account, visibility, topics and licence note as a plan, and sends nothing. After the user's yes, `--confirm <plan>` creates the repository, pushes the mod, adds its pinned link to the README, adds the topics and checks that someone without a login gets exactly this content. It refuses: without a GitHub login, with a token that cannot create repositories, into a repository it did not create, with a parent mod others cannot fetch, or when the mod changed after the yes. An interrupted publication continues where it stopped and never creates a second repository. Commits use the GitHub noreply address.
+- Generated mod pages have **one request that works for a first-time visitor**: this exact mod, ModJolt only from the official release named by the tool that made the export (checked with `gh release verify` and `verify-asset`), approval before any third-party code runs. Without a link there is no request at all, never a placeholder. A link that is not pinned to a commit is named as such.
+- A mod made on another release **never leads to advice to move the copy back to an older release** (which can miss security fixes): moving forward is suggested only when the mod's release is newer.
+- The import review says when a mod was made on another release and that its checks must pass on this one.
+- Search (`find`, and `get` by name): a rate limit, a refusal and being offline are each named and never read as "nothing exists"; both discovery topics are searched (public repositories only); results that are forks, not tagged as mods, not GitHub addresses, or call themselves official without being published by github.com/modjolt are flagged.
+- A parent mod republished at a new commit with the same content: `import <new link> --replace` records the new address (approved and checked again like any replacement), so mods built on it name the new address when exported. Without `--replace`, nothing changes.
+- Importing from git no longer fails now and then with an internal error (`ENOTEMPTY`) while removing the fetched history: git's background housekeeping is off for these throwaway fetches, and the removal retries briefly.
+- The approval refusal says what ModJolt does: it refuses approvals it can tell come from an agent.
+- Dependency download with someone else's code (Yarn 1): ten minutes per connection instead of 30 seconds, and one retry of a download stopped by a network error, in the same isolated step and zone. Install scripts still run only offline. Found on Excalidraw 0.18.1 on a slow external drive, where activation stopped on `ESOCKETTIMEDOUT`.
+
 rc.18, official home (no change to the engine or its security):
 - Official addresses: releases and the two demonstration mods now live under https://github.com/modjolt. Generated mod pages link to the official release page.
 - README, first-time guide, security contact and generated mod pages describe the sandbox as it is since rc.17 (home folder closed, writes only inside the app copy, no network except the dependency download).

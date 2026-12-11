@@ -16,3 +16,11 @@ export const BRAND = {
 };
 
 export const releaseHome = () => process.env.MODJOLT_RELEASE_URL || (BRAND.releaseRepo ? `https://github.com/${BRAND.releaseRepo}` : '<the official release page, once published>');
+
+// The official release a generated mod page names: the one whose tool made the export. Read from the
+// tool's own package.json, never from anything a mod author writes.
+import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
+const VERSION = (() => { try { return JSON.parse(fs.readFileSync(fileURLToPath(new URL('../package.json', import.meta.url)), 'utf8')).version || ''; } catch { return ''; } })();
+export const releaseRepo = () => BRAND.releaseRepo || '';
+export const officialTag = () => (/^\d+\.\d+\.\d+(-rc\.\d+)?$/.test(VERSION) ? `v${VERSION}` : '');

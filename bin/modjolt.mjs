@@ -10,12 +10,13 @@ import { setup, guide } from '../src/agents.mjs';
 import { appTest } from '../src/apptest.mjs';
 import { use, refreshUse, upgradeLauncher } from '../src/use.mjs';
 import { find } from '../src/find.mjs';
+import { publish } from '../src/publish.mjs';
 
 const COMMANDS = {
   get: c.get, init: c.init, new: c.newMod, edit: c.edit, discard: c.discard, check: c.check, save: c.save,
   remove: c.remove, update: c.update, continue: c.cont, abort: c.abort, undo: c.rollback, rollback: c.rollback,
   history: c.history, status: c.status, show: c.show, config: c.config, install: c.install,
-  export: exportCmd, import: importCmd, approve, setup, guide, test: appTest, use, find,
+  export: exportCmd, import: importCmd, approve, setup, guide, test: appTest, use, find, publish,
 };
 
 const HELP = `modjolt — the features you want in open-source apps you use, made with your own AI agent and kept working
@@ -35,6 +36,7 @@ const HELP = `modjolt — the features you want in open-source apps you use, mad
   modjolt use [--link [folder] | --note "…" | --off]   make this copy the app the user really runs
   modjolt test [--accept --reason "…"]        the app's own tests: only failures your mods introduce
   modjolt export <mod> | --all [folder] [--tar]   share (default folder: ~/modjolt/exports)
+  modjolt publish <mod> [--repo name] [--private]   share it from the user's own GitHub: shows the plan; --confirm <plan> publishes it
   modjolt import <folder | .tgz | git url | example> [--preview]   add someone's mod (inspected, isolated); --preview: look only, nothing runs
   modjolt approve <mod>                       the user's own approval for a sensitive imported mod
   modjolt find "<words>" [--app o/r]          look for public mods on GitHub (optional; never installs)
@@ -43,8 +45,8 @@ const HELP = `modjolt — the features you want in open-source apps you use, mad
 
 Agents: read "modjolt guide" once before the first command. Every command ends with a NEXT: line. Add --json for machine output.`;
 
-const VALUE_FLAGS = new Set(['dir', 'ref', 'on', 'mod', 'reason', 'timeout', 'to', 'note', 'as', 'author', 'url', 'app', 'title']);
-const FLAGS = new Set([...VALUE_FLAGS, 'json', 'net', 'all', 'tar', 'accept', 'fresh', 'remote', 'help', 'h', 'keep-install', 'link', 'off', 'replace', 'preview']);
+const VALUE_FLAGS = new Set(['dir', 'ref', 'on', 'mod', 'reason', 'timeout', 'to', 'note', 'as', 'author', 'url', 'app', 'title', 'repo', 'confirm']);
+const FLAGS = new Set([...VALUE_FLAGS, 'json', 'net', 'all', 'tar', 'accept', 'fresh', 'remote', 'help', 'h', 'keep-install', 'link', 'off', 'replace', 'preview', 'private', 'license-checked']);
 
 function parse(argv) {
   const a = { _: [] };

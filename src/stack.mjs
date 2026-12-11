@@ -172,10 +172,9 @@ export async function advanceOp(root, cfg, op, out) {
       out.lines.push(...repairBrief(root, op, id, r.partial
         ? `✗ "${id}" conflicts with the new code. The conflict markers are in the files now.`
         : `✗ "${id}" no longer applies at all (the code it changed moved or is gone). Nothing of it is in the tree.`));
-      { const made = loadMod(root, id).base?.ref;
-        if (op.type === 'import' && made && made !== cfg.base.ref) {
-          out.lines.push(`  This mod was made on ${made}; this copy is on ${cfg.base.ref}. The simple way: modjolt abort, then modjolt update ${made}, then import again.`);
-        } }
+      { const madeOn = loadMod(root, id).base || {};
+        if (op.type === 'import' && madeOn.ref && madeOn.ref !== cfg.base.ref) out.lines.push(...baseHint(root, madeOn, cfg.base));
+      }
       out.next = r.partial
         ? `resolve the conflict markers so that "${id}" works as intended — or, if the code moved a lot, restore the files (git checkout HEAD -- <file>) and re-implement it from its intent. Do not touch its checks. Then: modjolt continue`
         : `re-implement "${id}" from its intent on the current code (do not touch its checks), then: modjolt continue`;
@@ -432,4 +431,20 @@ export async function proveAll(root, cfg, ids) {
     saveMod(root, mod);
   }
   return summary;
+}
+
+/**
+ * What to say when a mod made on another release does not apply here. Moving the copy to the mod's
+ * release is suggested only when that release is newer than the copy's (it contains the copy's): never a
+ * step back, which could return the user to a release with known security fixes missing.
+ */
+export function baseHint(root, madeOn, base) {
+  const known = (sha) => !!sha && git(root, ['cat-file', '-e', `${sha}^{commit}`], { ok: true }).code === 0;
+  const ancestor = (a, b) => known(a) && known(b) && git(root, ['merge-base', '--is-ancestor', a, b], { ok: true }).code === 0;
+  if (ancestor(base.sha, madeOn.sha) && madeOn.sha !== base.sha) {
+    return [`  This mod was made on ${madeOn.ref}, a newer release than this copy (${base.ref}). The simple way: modjolt abort, then modjolt update ${madeOn.ref}, then import again.`];
+  }
+  const newer = ancestor(madeOn.sha, base.sha);
+  return [`  This mod was made on ${madeOn.ref}; this copy is on ${base.ref}${newer ? ' (newer)' : ''}. Do not move this copy back to an older release to make it fit: older releases can miss security fixes.`,
+    '  Instead: ask the mod\'s author for a version made on this release, or adapt it here (it then becomes your own changed copy of the mod, and its checks must pass again).'];
 }

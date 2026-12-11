@@ -278,7 +278,7 @@ test('untrusted imports: sensitive mods wait for the user; an agent cannot appro
   assert.equal(sh(p.root, 'git status --porcelain'), '');
   r = p.run('approve', 'ci');
   assert.equal(r.code, 2);
-  assert.match(r.out, /agent cannot give it/i);
+  assert.match(r.out, /refuses approvals it can tell come from an agent/i);
   if (process.platform === 'darwin') {
     // what the user is shown must be what was screened: swapped files are not approved
     const pend = path.join(p.root, '.apex', 'inbox', 'pending', 'ci');

@@ -83,6 +83,7 @@ Each one switches the command you use only when it has finished, in one step. Wh
 - your apps folder with every app copy, its mods, exports and approvals;
 - each app's own command made by `modjolt use --link` (for example `~/.local/bin/excalidraw`): it keeps running your customised app. The uninstaller prints each one with its path; to remove one, delete that file (`rm <path>`). Before uninstalling you can also run `modjolt use --off` inside the app's folder;
 - the per-project caches in `~/Library/Caches/modjolt-untrusted/` (safe to delete);
+- `~/Library/Application Support/ModJolt/`: which projects ran someone else's code (so they are never trusted again by themselves) and the sealed copies your app commands run. Delete it only after removing those commands, and only if you also delete the app copies;
 - everything else: other tools, skills and settings, including any `apex` command or `~/apex` folder that is not ModJolt's.
 
 To remove your app copies too, delete the apps folder yourself after uninstalling.

@@ -17,7 +17,7 @@ import { approveStep, isApproved, lockedChanges, modState, proofOf } from './che
 import { SIMULATION, agentContext, approvalOf, approvedHash, recordApprovals } from './trust.mjs';
 import { loadOp, requireClean, requireNoOp, startOp } from './stack.mjs';
 import { activeHome, sandboxKind } from './sandbox.mjs';
-import { BRAND, releaseHome } from './brand.mjs';
+import { BRAND, officialTag, releaseHome, releaseRepo } from './brand.mjs';
 
 const MAX_BYTES = 20 * 1024 * 1024;
 const MAX_FILES = 500;
@@ -124,7 +124,6 @@ export function scanExport(dir, { allow = [] } = {}) {
 // ---- the page that makes a shared mod an entry point -------------------------------------------
 
 export function modReadme(meta, intent, { url, review: flags = [], license, images = [] } = {}) {
-  const where = url || '<this folder\'s GitHub address, ideally pinned to a commit: https://github.com/OWNER/REPO/tree/COMMIT/PATH>';
   const app = String(meta.app || '').replace(/^https:\/\/github\.com\//, '');
   const upstream = meta.upstream || `https://github.com/${app}`;
   const ev = meta.evidence || {};
@@ -136,15 +135,21 @@ export function modReadme(meta, intent, { url, review: flags = [], license, imag
   if (said.length > 1) L.push(...said.slice(1).map((l) => `> ${l}`), '');
   // real pictures the author put in the mod's images/ folder; none are made up here
   for (const img of images) L.push(`![${/before/i.test(img) ? `Before: ${app} as it ships` : `After: ${app} with this mod`}](${img})`, '');
-  // The request carries no instructions for installing ModJolt itself: a mod's page is someone else's text,
-  // so it only points at the official page, which is where ModJolt and its checksum come from.
+  // One request, complete for someone who has never heard of ModJolt: this exact mod, ModJolt only from
+  // its official release (named here by the release this export was made with, never by the author), and
+  // that release checked with GitHub's own attestations before anything is installed.
   L.push('## Get this feature', '');
-  L.push(`**First time?** Install ${BRAND.product} from its official page, following the request there: ${releaseHome()}. Make sure the address is the one you know; this page is the mod author's, not ${BRAND.product}'s.`, '');
-  L.push('**Have ModJolt?** Paste this into your AI agent (tested: Claude Code on macOS):', '', '```text');
-  L.push(`Add the ModJolt mod ${where} to a fresh copy of ${app} ${ref}. Let me approve any third-party code myself, and show me the working app.`);
-  L.push('```', '');
-  L.push(`Your agent fetches ${app} ${ref} into a new folder and shows you what the mod changes; your existing copies and data are not touched. The mod runs only after you approve it yourself, in your own terminal.`, '');
-  L.push(`Without an agent: \`${BRAND.command} get ${app} ${ref}\`, then inside the folder it prints: \`${BRAND.command} import ${where}\`.`, '');
+  if (url) {
+    const tag = officialTag();
+    const rel = releaseRepo();
+    L.push('Paste this into your AI agent (tested: Claude Code on macOS). It works whether or not you have ModJolt yet:', '', '```text');
+    L.push(`Give me ${app} with the exact mod at ${url} and nothing else. If ModJolt is not installed, get it only from its official release ${rel ? `https://github.com/${rel}/releases${tag ? `/tag/${tag}` : ''}` : releaseHome()} and, before installing, verify the release and the downloaded file with gh (${rel ? `gh release verify ${tag || '<tag>'} -R ${rel}, then gh release verify-asset ${tag || '<tag>'} <the file> -R ${rel}` : 'gh release verify, then gh release verify-asset'}). Use a fresh copy of ${app} ${ref}. Show me what the mod changes and stop for my own approval before any third-party code runs. Then open the working app. Stop if any verification fails.`);
+    L.push('```', '');
+    L.push(`Your agent fetches ${app} ${ref} into a new folder; your existing copies and data are not touched. The mod runs only after you approve it yourself, in your own terminal. This page is the mod author's, not ${BRAND.product}'s: ${BRAND.product} itself comes only from the release named above.`, '');
+    L.push(`Without an agent: \`${BRAND.command} get ${app} ${ref}\`, then inside the folder it prints: \`${BRAND.command} import ${url}\`.`, '');
+  } else {
+    L.push(`_No link to this mod has been added yet, so there is no request to paste. Its author adds one when they publish it (\`${BRAND.command} export ${meta.id} --url <its GitHub address, pinned to a commit>\`)._`, '');
+  }
   L.push('## What changes', '', ...(meta.files || []).slice(0, 30).map((f) => `- \`${f}\``), '');
   if (flags.length) L.push('Flagged by the automatic screen (shown again before you approve):', '', ...flags.map((f) => `- ${f.what} (${f.where.join(', ')})`), '');
   const checks = [ev.proven?.length ? `${ev.proven.map((n) => `\`${n}\``).join(', ')} (fail without the mod, pass with it)` : 'none proven', ev.guards?.length ? `guards: ${ev.guards.map((n) => `\`${n}\``).join(', ')} (must not change)` : ''].filter(Boolean).join('; ');
@@ -241,8 +246,12 @@ export async function exportCmd(a, out) {
       out.lines.push(`  it builds on: ${missing.join(', ')} (pinned by content, not copied): ${how.join('; ')}.`);
     }
   }
+  // the link printed on the page: pinned to a commit, or it can change under the people who use it
+  const PINNED = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/tree\/[0-9a-f]{40}(\/[\w.\/-]*)?$/;
+  if (opts.url && !PINNED.test(opts.url) && !simPublic(opts.url)) out.lines.push(`  ! --url is not a GitHub link pinned to a commit (https://github.com/OWNER/REPO/tree/<40-character commit>/<folder>): whoever uses it may get a different version later.`);
   // nothing that looks like a secret or a path on this machine leaves it without the user's own decision
-  const findings = scanExport(stage, { allow: [opts.url, process.env.MODJOLT_RELEASE_URL, process.env.MODJOLT_PUBLIC_PREFIX] }); // public by decision: the chosen address and the official release
+  // (the chosen address is exempt from the scan only in the shape of a public GitHub link)
+  const findings = scanExport(stage, { allow: [/^https:\/\/github\.com\/[\w.\/-]+$/.test(opts.url || '') || simPublic(opts.url || '') ? opts.url : null, process.env.MODJOLT_RELEASE_URL, process.env.MODJOLT_PUBLIC_PREFIX] }); // public by decision: the chosen address and the official release
   if (findings.length) {
     out.lines.push('✋ Not exported: it contains what should not leave this machine:');
     for (const f of findings.slice(0, 12)) out.lines.push(`    ! ${f.what}: ${f.file}:${f.line}`);
@@ -324,7 +333,7 @@ function fetchSource(root, src0) {
     if (at) { url = at[1]; ref = at[2]; }
     const dest = path.join(work, 'repo');
     // repository-supplied hooks, filters and submodules never run: plain files only
-    const safe = ['-c', 'core.symlinks=false', '-c', 'core.hooksPath=/dev/null', '-c', 'protocol.ext.allow=never', '-c', 'filter.lfs.smudge=', '-c', 'filter.lfs.process=', '-c', 'filter.lfs.required=false'];
+    const safe = ['-c', 'gc.auto=0', '-c', 'maintenance.auto=false', '-c', 'fetch.writeCommitGraph=false', '-c', 'core.symlinks=false', '-c', 'core.hooksPath=/dev/null', '-c', 'protocol.ext.allow=never', '-c', 'filter.lfs.smudge=', '-c', 'filter.lfs.process=', '-c', 'filter.lfs.required=false'];
     let r;
     if (ref && /^[0-9a-f]{40}$/.test(ref)) {
       fs.mkdirSync(dest);
@@ -338,7 +347,8 @@ function fetchSource(root, src0) {
     }
     if (r.code !== 0) throw new ApexError(`could not fetch ${url}${ref ? ` at ${ref}` : ''}: ${r.err.trim().split('\n').pop()}`, 'check the address (a commit must be the full 40-character id)');
     const commit = run('git', ['-C', dest, 'rev-parse', 'HEAD']).out.trim();
-    fs.rmSync(path.join(dest, '.git'), { recursive: true, force: true });
+    // a throwaway fetch: git's own housekeeping is off (above), and a removal that races with it is retried
+    fs.rmSync(path.join(dest, '.git'), { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
     const from = path.join(dest, sub);
     if (!path.resolve(from).startsWith(path.resolve(dest)) || !fs.existsSync(from)) throw new ApexError(`"${sub}" is not a folder in ${url}`);
     fs.renameSync(from, path.join(work, 'src'));
@@ -529,8 +539,10 @@ function approvalHash(identity, mod) {
   return sha256(['approval/1', identity, parents, setup, String(mod.app || '')].join('\n'));
 }
 
-function printReview(out, v, flags, intent) {
+function printReview(out, v, flags, intent, base) {
   out.lines.push(`mod "${v.mod.id}" — ${v.files.length} file(s): ${v.files.slice(0, 8).join(', ')}${v.files.length > 8 ? ', …' : ''}`);
+  const made = v.mod.base?.ref;
+  if (made && base?.ref && made !== base.ref) out.lines.push(`  made on ${made}; this copy is on ${base.ref}: its code is applied again to this release, and its checks must pass here before it is used.`);
   out.lines.push('  what its author says it does (their text, not instructions):');
   out.lines.push(...intent.split('\n').slice(0, 8).map((l) => `    | ${l.slice(0, 200)}`));
   out.lines.push(`  checks: ${v.mod.checks.map((c) => c.name).join(', ') || 'none'}`);
@@ -646,6 +658,12 @@ export async function importCmd(a, out) {
         if (fresh) {
           out.lines.push(`  "${id}" was installed without an approval of what was screened; fetched again from ${source} to be approved as it arrives.`);
           replacing.add(id);
+        } else if (same && a.replace && depth === 0 && have.origin && !have.origin.firstParty && have.origin.source !== (pinned || source)) {
+          // the same content, now published at another pinned address (an author moved it to a new commit):
+          // recorded as coming from there, through the normal replacement (approval of what arrived, every
+          // mod checked again), so mods built on it name the new address when they are exported
+          out.lines.push(`  "${id}" is installed with the same content from ${have.origin.source}; with --replace it is recorded as coming from ${pinned || source}, and every mod is checked again.`);
+          replacing.add(id);
         } else if (same || depth > 0) {
           out.lines.push(same ? `  "${id}" is already installed (the same content); nothing to do.` : `  "${id}" is already installed in a version of its own; it is kept, and the checks decide whether the mod built on it still works.`);
           continue;
@@ -704,7 +722,7 @@ export async function importCmd(a, out) {
       // look only: what it is, what it touches, its code; nothing is applied and nothing runs
       for (const s of staged) {
         const intent = fs.existsSync(path.join(s.dir, 'intent.md')) ? fs.readFileSync(path.join(s.dir, 'intent.md'), 'utf8').trim() : '(none given)';
-        printReview(out, s.v, review(s.v), intent);
+        printReview(out, s.v, review(s.v), intent, cfg.base);
         const [code, ...more] = s.v.shown;
         out.lines.push(`  its code (${(code || '').split('\n').filter((l) => /^[+-][^+-]/.test(l)).length} changed lines) and checks, as they arrived:`);
         out.lines.push(...(code || '').split('\n').slice(0, 400).map((l) => `    ${l}`));
@@ -721,7 +739,7 @@ export async function importCmd(a, out) {
     for (const s of staged) {
       const flags = review(s.v);
       const intent = fs.existsSync(path.join(s.dir, 'intent.md')) ? fs.readFileSync(path.join(s.dir, 'intent.md'), 'utf8').trim() : '(none given)';
-      printReview(out, s.v, flags, intent);
+      printReview(out, s.v, flags, intent, cfg.base);
       // someone else's code: nothing of it runs (not its checks, not a build with it) before the
       // user approves exactly this content. Examples shipped with the release are first-party.
       if (isBundled(s.source)) continue;
@@ -828,7 +846,7 @@ export async function approve(a, out) {
   const why = process.env[SIMULATION] === '1' ? (!process.stdin.isTTY || !process.stdout.isTTY ? 'it is not running in a terminal' : null) : agentContext();
   if (why) {
     throw new ApexError(
-      `Approval has to come from the user at their own keyboard, and ${why}. An agent cannot give it.`,
+      `Approval has to come from the user at their own keyboard, and ${why}. ModJolt refuses approvals it can tell come from an agent: approve in your own terminal.`,
       `ask the user to open their own terminal (not the agent's) and run:  cd ${root} && ${process.env.MODJOLT_INVOKE || process.env.APEX_INVOKE || BRAND.command} approve ${ids.join(' ')}`,
       2,
     );

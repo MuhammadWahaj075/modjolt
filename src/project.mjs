@@ -282,8 +282,11 @@ export function splitInstall(root, cmd) {
   const berry = /--immutable\b/.test(c) || (!/--frozen-lockfile\b/.test(c) && fs.existsSync(path.join(root, '.yarnrc.yml')));
   // Yarn 2+: fetch and link without building, then build with what was fetched
   if (berry) return { fetch: `${c} --mode=skip-build`, scripts: c, pm: 'yarn' };
-  // Yarn 1: fetch into the zone's cache without scripts, then install again from that cache only
-  return { fetch: `${c} --ignore-scripts`, scripts: `${c} --offline --force`, pm: 'yarn' };
+  // Yarn 1: fetch into the zone's cache without scripts, then install again from that cache only.
+  // Its 30-second socket timeout fails large installs on slow disks (a download waits while earlier
+  // packages are written): the download step gets ten minutes per connection.
+  const slow = /--network-timeout\b/.test(c) ? '' : ' --network-timeout 600000';
+  return { fetch: `${c} --ignore-scripts${slow}`, scripts: `${c} --offline --force`, pm: 'yarn' };
 }
 
 // dependency sources whose code can run during the download step itself (git dependencies are built
@@ -478,12 +481,17 @@ export function installRun(project, where, cfg, cmd) {
     if (!split) throw new ApexError(`Dependencies were not installed: with someone else's code in this app now or before, ModJolt installs only with npm, pnpm or Yarn in its two isolated steps (download without scripts, then scripts without network), and this install command is not one of those: ${cmd}. Nothing ran.`, 'set an npm, pnpm or Yarn install command: modjolt config install "<command>"   then: modjolt install   (or remove the mod)', 2);
     markUntrusted(project);
     return { steps: [
-      { label: 'download (https to package registries, no install scripts)', argv: sandboxed(split.fetch, { root: where, net: 'fetch', install: true }), env: safeEnv() },
+      // a network failure is retried once, in the same isolated step and the same zone (what the first try
+      // already downloaded and checked against the lock file is kept; nothing from any other zone is used)
+      { label: 'download (https to package registries, no install scripts)', argv: sandboxed(split.fetch, { root: where, net: 'fetch', install: true }), env: safeEnv(), retryOnNetwork: true },
       { label: 'install scripts (no network)', argv: sandboxed(split.scripts, { root: where, net: false, install: true }), env: safeEnv() },
     ] };
   }
   return { steps: [{ label: 'install', argv: ['/bin/sh', '-c', cmd], env: { ...process.env, ...zoneEnv(project) } }] };
 }
+
+// what a package manager prints when the network, not the package, failed
+export const NETWORK_ERROR = /ESOCKETTIMEDOUT|ETIMEDOUT|ECONNRESET|ECONNREFUSED|EAI_AGAIN|ENOTFOUND|socket hang up|trouble with your network connection|network timeout/i;
 
 /** Runs the steps of installRun one after another into one log; stops at the first that fails. */
 export async function runInstallSteps(how, { cwd, timeoutMs, logFile }) {
@@ -491,8 +499,12 @@ export async function runInstallSteps(how, { cwd, timeoutMs, logFile }) {
   let r = { code: 0 };
   const t0 = Date.now();
   for (const st of how.steps) {
-    r = await execLogged(st.argv[0], st.argv.slice(1), { cwd, env: st.env, timeoutMs: Math.max(1000, timeoutMs - (Date.now() - t0)), logFile });
-    all += `${how.steps.length > 1 ? `=== ${st.label}\n` : ''}${fs.readFileSync(logFile, 'utf8')}`;
+    for (let attempt = 1; ; attempt++) {
+      r = await execLogged(st.argv[0], st.argv.slice(1), { cwd, env: st.env, timeoutMs: Math.max(1000, timeoutMs - (Date.now() - t0)), logFile });
+      const text = fs.readFileSync(logFile, 'utf8');
+      all += `${how.steps.length > 1 || attempt > 1 ? `=== ${st.label}${attempt > 1 ? ' (again, after a network error)' : ''}\n` : ''}${text}`;
+      if (r.code === 0 || !st.retryOnNetwork || attempt > 1 || !NETWORK_ERROR.test(text)) break;
+    }
     if (r.code !== 0) break;
   }
   fs.writeFileSync(logFile, all);

@@ -16,6 +16,7 @@ import {
   stackCommits, startOp,
 } from './stack.mjs';
 import { sandboxKind } from './sandbox.mjs';
+import { searchRepos, searchTrouble } from './find.mjs';
 import { removeProjectAgentFiles, writeProjectAgentFiles } from './agents.mjs';
 
 // ---- finding the app ----------------------------------------------------------
@@ -32,18 +33,19 @@ async function resolveTarget(target) {
   // an app name: ask GitHub which repository people mean by it. The app is
   // often not the repository's name (HTTPie lives in httpie/cli), so look at
   // repositories named like it and at what a plain search ranks highest.
-  const search = async (q) => {
-    try {
-      const res = await fetch(`https://api.github.com/search/repositories?q=${encodeURIComponent(q)}&sort=stars&per_page=5`, {
-        headers: { 'User-Agent': 'modjolt', Accept: 'application/vnd.github+json' },
-      });
-      return (await res.json()).items || [];
-    } catch { return []; /* offline */ }
+  const troubles = [];
+  const search = (q) => {
+    const res = searchRepos(q, 5, { sort: 'stars' });
+    if (res.error) { troubles.push(res); return []; }
+    return res.items;
   };
   const seen = new Set();
-  const items = [...(await search(`${target} in:name`)), ...(await search(target))]
+  const items = [...search(`${target} in:name`), ...search(target)]
     .filter((i) => !seen.has(i.full_name) && seen.add(i.full_name))
     .sort((x, y) => y.stargazers_count - x.stargazers_count);
+  if (!items.length && troubles.length) {
+    throw new ApexError(`Could not look up "${target}" on GitHub: ${searchTrouble(troubles[0])}`, 'modjolt get <owner/repo>   or   modjolt get <repository URL>   (no search needed)');
+  }
   if (!items.length) {
     throw new ApexError(`Could not find an app called "${target}".`, 'modjolt get <owner/repo>   or   modjolt get <repository URL>');
   }
