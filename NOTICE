@@ -1,0 +1,9 @@
+ModJolt
+Copyright 2026 Amit Spitzer
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+The example mods in examples/ change other people's applications. Each example's code
+change is a modification of that application and is offered under the application's own
+licence, which is included as UPSTREAM-LICENSE in the example's folder (see
+examples/NOTICE.md). Those projects do not endorse ModJolt or these mods.

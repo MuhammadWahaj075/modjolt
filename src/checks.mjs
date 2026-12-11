@@ -1,0 +1,414 @@
+// Checks are the contract of a mod: any shell command that exits 0 or not.
+// ModJolt runs them isolated, remembers passes for the exact same tree, proves
+// that they really detect the mod, and refuses to let them change quietly.
+
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { ApexError, execLogged, git, listFiles, readJson, secs, sha256, tail, writeJson } from './util.mjs';
+import { adir, apexHome, atState, isDirty, loadMod, modDir, patchFile, treeSha } from './project.mjs';
+import { markUntrusted, safeEnv, sandboxed, sandboxKind, taintedProject, unsandboxed } from './sandbox.mjs';
+import { approvedHash } from './trust.mjs';
+
+const DEFAULT_TIMEOUT_S = 600;
+
+/** Hash of everything that defines a mod's checks: the commands and every file under checks/. */
+export function checksHash(root, mod) {
+  const dir = path.join(modDir(root, mod.id), 'checks');
+  const parts = [JSON.stringify(mod.checks.map((c) => [c.name, c.run, !!c.net, c.timeout || 0]))];
+  for (const f of listFiles(dir)) parts.push(f, sha256(fs.readFileSync(path.join(dir, f))));
+  return sha256(parts.join('\n'));
+}
+
+const defHash = (c) => sha256(JSON.stringify([c.run, !!c.net, c.timeout || 0])).slice(0, 20);
+
+/**
+ * 'proven' | 'guard' | null. A proof stays valid while the check's command and
+ * every check file that existed when it was proven are unchanged. New files
+ * and new checks never cancel an old proof.
+ */
+export function proofOf(root, mod, name, now = lockState(root, mod)) {
+  const p = mod.proven?.[name];
+  const c = mod.checks.find((x) => x.name === name);
+  if (!p || typeof p !== 'object' || !c || p.def !== defHash(c)) return null;
+  for (const [f, h] of Object.entries(p.files || {})) if (now.files[f] !== h) return null;
+  return p.kind;
+}
+
+/** What is locked once a mod is saved: every check file and every check command. */
+function lockState(root, mod) {
+  const dir = path.join(modDir(root, mod.id), 'checks');
+  return {
+    files: Object.fromEntries(listFiles(dir).map((f) => [f, sha256(fs.readFileSync(path.join(dir, f))).slice(0, 20)])),
+    checks: Object.fromEntries(mod.checks.map((c) => [c.name, defHash(c)])),
+  };
+}
+
+/**
+ * Locked checks that were changed or removed since the mod was saved.
+ * Adding new checks or new check files is always allowed.
+ */
+export function lockedChanges(root, mod) {
+  if (!mod.lockFiles && !mod.lockChecks) return [];
+  const now = lockState(root, mod);
+  const out = [];
+  for (const [f, h] of Object.entries(mod.lockFiles || {})) if (now.files[f] !== h) out.push(`checks/${f} ${now.files[f] ? 'changed' : 'deleted'}`);
+  for (const [n, h] of Object.entries(mod.lockChecks || {})) if (now.checks[n] !== h) out.push(`check "${n}" ${now.checks[n] ? 'command changed' : 'removed'}`);
+  return out;
+}
+
+export const checksChanged = (root, mod) => lockedChanges(root, mod).length > 0;
+
+export function relock(root, mod) {
+  const s = lockState(root, mod);
+  mod.lockFiles = s.files;
+  mod.lockChecks = s.checks;
+}
+
+// ---- trust ------------------------------------------------------------------
+
+/** Made here, shipped with this release, or approved by the user for exactly this content. */
+export function isApproved(root, mod) {
+  if (!mod.origin || mod.origin.firstParty) return true;
+  return approvedHash(mod.origin.approval || mod.origin.hash);
+}
+/** Someone else's code that has not been approved: while it is in the app, nothing of the app runs. */
+export const thirdParty = (mod) => !!mod.origin && !mod.origin.firstParty;
+
+/**
+ * How the person approves a mod that is waiting: one that arrived through an import is approved as
+ * it was screened (modjolt approve). One installed before approvals came first has no record of what
+ * was screened, and updates have re-based its code since: it is fetched again and approved fresh.
+ */
+export function approveStep(root, id) {
+  if (fs.existsSync(path.join(adir(root), 'inbox', 'pending', id))) return `modjolt approve ${id}`;
+  const src = loadMod(root, id).origin?.source;
+  return src ? `modjolt import '${src}' --replace   (it then asks for approval: modjolt approve)` : `modjolt remove ${id}   (its source is unknown, so it cannot be approved again)`;
+}
+
+/** Why nothing of the app may run now (an unapproved mod is in it, or someone else's code and no sandbox), or null. */
+export function executionBlocked(root, cfg) {
+  const mods = (cfg.order || []).map((id) => loadMod(root, id));
+  const waiting = mods.filter((m) => !isApproved(root, m)).map((m) => m.id);
+  if (waiting.length) return `someone else's mod (${waiting.join(', ')}) is in the app and not approved: nothing of the app runs until the user approves it, in their own terminal (${approveStep(root, waiting[0])})`;
+  if (!sandboxKind() && mods.some(thirdParty)) return 'this machine has no sandbox, and the app with someone else\'s mod in it is built and tested only isolated';
+  if (!sandboxKind() && taintedProject(root)) return 'this machine has no sandbox, and someone else\'s code ran in this project before: its steps run only isolated';
+  return null;
+}
+
+// ---- running ----------------------------------------------------------------
+
+const cacheFile = (root) => path.join(adir(root), 'cache.json');
+// What is remembered (a finished build, check results) holds only for the build
+// command it was produced with: a changed build command starts from nothing.
+// ...and only on the same machine set-up: another runtime or another way of installing
+// the dependencies can change what a check sees, so nothing remembered carries over
+// (the tool's own version too: a fixed sandbox can turn yesterday's failure into today's pass)
+const TOOL = process.env.APEX_TEST_TOOL_VERSION || readJson(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'package.json'), {}).version || '';
+const envSig = (cfg) => [process.platform, process.arch, process.versions.node, TOOL, cfg?.commands?.install || ''].join('|');
+const envOf = (root) => envSig(readJson(path.join(adir(root), 'apex.json'), {}));
+export function loadCache(root, cfg) {
+  const c = readJson(cacheFile(root), {});
+  const cmd = cfg.commands?.build || '';
+  const env = envSig(cfg);
+  if ((c.builtCmd || '') === cmd && c.env === env) return c;
+  return { builtCmd: cmd, env };
+}
+
+function cacheKey(tree, mod, check, lock, root) {
+  return sha256([tree, mod.id, check.name, check.run, !!check.net, lock, envOf(root)].join('\n'));
+}
+
+/**
+ * Run checks of the given mods on the current tree.
+ * Returns { [modId]: [{name, status: pass|fail|timeout|notrun, ms, cached, reason, log}] }.
+ * A check that did not run is never a pass.
+ */
+export async function runChecks(root, cfg, ids, { only = null, useCache = true, onResult = () => {} } = {}) {
+  const dirty = isDirty(root);
+  const tree = dirty ? null : treeSha(root);
+  const cache = loadCache(root, cfg);
+  const mods = cfg.order.concat(ids.filter((i) => !cfg.order.includes(i))).map((id) => loadMod(root, id));
+  const unapprovedPresent = mods.some((m) => !isApproved(root, m));
+  const kind = sandboxKind();
+  // fail closed: someone else's code runs only approved, and only isolated
+  const blocked = unapprovedPresent
+    ? `someone else's mod (${mods.filter((m) => !isApproved(root, m)).map((m) => m.id).join(', ')}) is in the app and not approved: nothing of the app runs until the user approves it`
+    : (!kind && mods.some(thirdParty)) ? 'this machine has no sandbox, and checks of someone else\'s mod run only isolated' : null;
+  if (!blocked && mods.some(thirdParty)) markUntrusted(root);
+  const out = {};
+  // A place for build output that is never part of the app or of a mod.
+  const buildDir = path.join(adir(root), 'build');
+  // The build command runs at most once per code state, right before the first
+  // check that really has to run; checks use its output instead of each building.
+  let built = !cfg.commands?.build || (tree && cache.builtTree === tree) ? 'ok' : null;
+  const ensureBuilt = async () => {
+    if (built) return built;
+    const argv = (kind && sandboxed(cfg.commands.build, { root, net: false, build: true })) || unsandboxed(root, cfg.commands.build);
+    const logFile = path.join(adir(root), 'logs', 'build.log');
+    fs.mkdirSync(buildDir, { recursive: true });
+    const t0 = Date.now();
+    // a long build says that it is alive
+    const beat = setInterval(() => process.stderr.write(`  … still building (${secs(Date.now() - t0)})\n`), 30000);
+    const r = await execLogged(argv[0], argv.slice(1), { cwd: root, env: safeEnv({ APEX_ROOT: root, APEX_BUILD: buildDir }), logFile, timeoutMs: 1800 * 1000 });
+    clearInterval(beat);
+    if (Date.now() - t0 > 5000) process.stderr.write(`  ${r.code === 0 ? 'built' : 'build failed'} in ${secs(Date.now() - t0)}\n`);
+    built = r.code === 0 ? 'ok' : logFile;
+    cache.builtTree = r.code === 0 && tree && !isDirty(root) ? tree : null;
+    // built from unsaved changes: if exactly this code is committed next, the build is still good
+    cache.builtDirty = r.code === 0 && !cache.builtTree;
+    return built;
+  };
+
+  for (const id of ids) {
+    const mod = mods.find((m) => m.id === id);
+    const lock = checksHash(root, mod);
+    const trusted = isApproved(root, mod);
+    out[id] = [];
+    for (const check of mod.checks) {
+      if (only && !only.includes(check.name)) continue;
+      const res = { name: check.name, status: 'notrun', ms: 0, cached: false };
+      const key = tree && cacheKey(tree, mod, check, lock, root);
+      if (blocked) {
+        res.reason = blocked;
+      } else if (useCache && key && cache[key]) {
+        Object.assign(res, { status: 'pass', cached: true });
+      } else if (check.net && !trusted) {
+        res.reason = 'needs the network and the mod is not approved';
+      } else if ((await ensureBuilt()) !== 'ok') {
+        Object.assign(res, { status: 'fail', reason: `the build failed: ${cfg.commands.build}`, log: built });
+      } else {
+        const env = safeEnv({
+          APEX_ROOT: root,
+          APEX_BUILD: buildDir,
+          APEX_MOD_DIR: modDir(root, id),
+          APEX_CHECKS: path.join(modDir(root, id), 'checks'),
+          ...(kind ? { NPM_CONFIG_USERCONFIG: '/dev/null' } : {}),
+        });
+        const argv = (kind && sandboxed(check.run, { root, net: !!check.net })) || unsandboxed(root, check.run);
+        const logFile = path.join(adir(root), 'logs', `${id}--${check.name}.log`);
+        const before = projectFiles(root);
+        const r = await execLogged(argv[0], argv.slice(1), {
+          cwd: root, env, logFile, timeoutMs: (check.timeout || DEFAULT_TIMEOUT_S) * 1000,
+        });
+        res.ms = r.ms;
+        res.log = logFile;
+        res.sandbox = kind || 'none';
+        res.status = r.timedOut ? 'timeout' : r.code === 0 ? 'pass' : 'fail';
+        // a check uses the app; it does not change it. What a check leaves in the project would be
+        // saved into a mod, installed and run with the user's rights, so it is a failure, not a pass.
+        const now = projectFiles(root);
+        const changed = changedFiles(before, now);
+        if (changed.length) {
+          // remembered until they are gone: a later run sees no change, but save must still refuse them
+          const t = readJson(taintFile(root), {});
+          for (const f of changed) t[f] = now.map.get(f) || 'tracked';
+          writeJson(taintFile(root), t);
+          res.status = 'fail';
+          res.reason = `the check changed the app's own files (${changed.slice(0, 5).join(', ')}${changed.length > 5 ? ', …' : ''}); a check must write only to $TMPDIR. Undo those changes (git status shows them) before going on`;
+        }
+        if (key && !isDirty(root)) {
+          if (res.status === 'pass') cache[key] = { at: Date.now(), ms: r.ms };
+          // a clear failure on a known code state is remembered too: it is what proves a mod later
+          else if (res.status === 'fail') cache[`F:${key}`] = { at: Date.now(), ms: r.ms };
+        }
+      }
+      out[id].push(res);
+      onResult(id, res);
+    }
+  }
+  writeJson(cacheFile(root), cache);
+  return out;
+}
+
+const taintFile = (root) => path.join(adir(root), 'check-leftovers.json');
+
+/** Files a check changed that are still as the check left them (save and export refuse them). */
+export function checkLeftovers(root) {
+  const t = readJson(taintFile(root), {});
+  if (!Object.keys(t).length) return [];
+  const now = projectFiles(root);
+  const left = Object.entries(t).filter(([f, h]) => (h === 'tracked' ? now.map.has(f) : now.map.get(f) === h)).map(([f]) => f);
+  if (!left.length) fs.rmSync(taintFile(root), { force: true });
+  else writeJson(taintFile(root), Object.fromEntries(left.map((f) => [f, t[f]])));
+  return left;
+}
+
+// the project's own files (tracked, and untracked but not ignored), by content
+function projectFiles(root) {
+  const diff = git(root, ['diff', 'HEAD', '--binary', '--no-ext-diff', '--no-textconv'], { ok: true }).out;
+  const map = new Map();
+  for (const line of git(root, ['diff', 'HEAD', '--name-only', '--no-ext-diff'], { ok: true }).out.split('\n').filter(Boolean)) map.set(line, 'tracked');
+  for (const f of git(root, ['ls-files', '-o', '--exclude-standard'], { ok: true }).out.split('\n').filter(Boolean)) {
+    let h = 'gone';
+    try { const st = fs.lstatSync(path.join(root, f)); h = st.isFile() ? sha256(fs.readFileSync(path.join(root, f))) : `link:${st.isSymbolicLink() ? fs.readlinkSync(path.join(root, f)) : 'other'}`; } catch { /* vanished */ }
+    map.set(f, h);
+  }
+  return { diff: sha256(diff), map };
+}
+function changedFiles(a, b) {
+  const names = new Set([...a.map.keys(), ...b.map.keys()]);
+  const changed = [...names].filter((n) => a.map.get(n) !== b.map.get(n));
+  if (!changed.length && a.diff !== b.diff) return ['(tracked files changed again)'];
+  return changed;
+}
+
+/** After a commit whose tree equals what was just tested dirty: remember those passes. */
+// After a command that leaves the app in a finished state, the build folder must
+// hold THAT state (a proof run or an undo can leave an older build behind), so the
+// program the user runs from it is their customised one.
+export async function buildCurrent(root, cfg) {
+  if (!cfg.commands?.build || isDirty(root) || executionBlocked(root, cfg)) return null;
+  const tree = treeSha(root);
+  if ((cfg.order || []).some((id) => thirdParty(loadMod(root, id)))) markUntrusted(root);
+  const cache = loadCache(root, cfg);
+  if (cache.builtTree === tree) return null;
+  const kind = sandboxKind();
+  const buildDir = path.join(adir(root), 'build');
+  fs.mkdirSync(buildDir, { recursive: true });
+  const argv = (kind && sandboxed(cfg.commands.build, { root, net: false, build: true })) || unsandboxed(root, cfg.commands.build);
+  const t0 = Date.now();
+  const beat = setInterval(() => process.stderr.write(`  … still building (${secs(Date.now() - t0)})\n`), 30000);
+  const r = await execLogged(argv[0], argv.slice(1), { cwd: root, env: safeEnv({ APEX_ROOT: root, APEX_BUILD: buildDir }), logFile: path.join(adir(root), 'logs', 'build.log'), timeoutMs: 1800 * 1000 });
+  clearInterval(beat);
+  const now = loadCache(root, cfg);
+  now.builtTree = r.code === 0 ? tree : null;
+  now.builtDirty = false;
+  writeJson(cacheFile(root), now);
+  return { ok: r.code === 0, ms: Date.now() - t0 };
+}
+
+export function rememberPasses(root, results) {
+  if (isDirty(root)) return;
+  const tree = treeSha(root);
+  const cache = readJson(cacheFile(root), {});
+  if (cache.builtDirty) { cache.builtTree = tree; cache.builtDirty = false; }
+  for (const [id, list] of Object.entries(results)) {
+    const mod = loadMod(root, id);
+    const lock = checksHash(root, mod);
+    for (const r of list) {
+      const check = mod.checks.find((c) => c.name === r.name);
+      if (check && r.status === 'pass') cache[cacheKey(tree, mod, check, lock, root)] = { at: Date.now(), ms: r.ms };
+    }
+  }
+  writeJson(cacheFile(root), cache);
+}
+
+/** How many of a mod's checks are known to pass on exactly the current tree. */
+export function knownGreen(root, mod) {
+  if (isDirty(root)) return 0;
+  const tree = treeSha(root);
+  const cache = readJson(cacheFile(root), {});
+  const lock = checksHash(root, mod);
+  return mod.checks.filter((c) => cache[cacheKey(tree, mod, c, lock, root)]).length;
+}
+
+export const failures = (results) =>
+  Object.entries(results).flatMap(([id, list]) => list.filter((r) => r.status !== 'pass').map((r) => ({ id, ...r })));
+
+// several checks stopped by one and the same build failure are one message, not one per check
+export function describeFailures(list) {
+  const isBuild = (f) => String(f.reason || '').startsWith('the build failed');
+  const build = list.filter(isBuild);
+  if (build.length < 2) return list.map(describeFailure);
+  return [describeFailure({ ...build[0], name: `${build.length} checks could not run` }), ...list.filter((f) => !isBuild(f)).map(describeFailure)];
+}
+
+export function describeFailure(f) {
+  const head = `  ✗ ${f.id} / ${f.name}: ${f.status}${f.reason ? ` (${f.reason})` : ''}`;
+  if (!f.log || !fs.existsSync(f.log)) return head;
+  const text = fs.readFileSync(f.log, 'utf8');
+  // the first line that looks like the cause is often far above the end of a stack trace
+  const first = text.split('\n').find((l) => /\b(\w*Error|ERR_\w+|not supported|cannot find|refused|not found|EADDRINUSE|ENOENT|EPERM)\b/i.test(l));
+  const body = tail(text, 12).split('\n').map((l) => `      ${l.slice(0, 300)}`).join('\n');
+  return `${head}\n${first && !body.includes(first.slice(0, 80)) ? `      first error: ${first.trim().slice(0, 300)}\n` : ''}${body}\n      full output: ${f.log}`;
+}
+
+/**
+ * Proof that checks detect the mod: put the tree back to just before the mod
+ * (`parentSha`), run the checks that have no valid proof, return to where we
+ * were. A check that fails there is "proven"; one that passes both ways is a
+ * guard. Needs a clean tree. Returns the names newly proven.
+ */
+export async function proveChecks(root, cfg, mod, parentSha) {
+  const now = lockState(root, mod);
+  const need = mod.checks.filter((c) => !proofOf(root, mod, c.name, now)).map((c) => c.name);
+  if (!need.length) return [];
+  if (isDirty(root)) throw new ApexError('internal: proof needs a clean tree');
+  // What is already known about exactly the code without the mod is used as it
+  // is (the agent normally ran the checks there, before making the change):
+  // no second checkout, build and run for the same answer.
+  const parentTree = git(root, ['rev-parse', `${parentSha}^{tree}`]).out.trim();
+  const cache = readJson(cacheFile(root), {});
+  const lock = checksHash(root, mod);
+  const known = [];
+  const torun = [];
+  for (const name of need) {
+    const key = cacheKey(parentTree, mod, mod.checks.find((c) => c.name === name), lock, root);
+    if (cache[key]) known.push({ name, status: 'pass' });
+    else if (cache[`F:${key}`]) known.push({ name, status: 'fail' });
+    else torun.push(name);
+  }
+  let results = { [mod.id]: known };
+  if (torun.length) {
+    await atState(root, parentSha, async () => {
+      const ran = await runChecks(root, cfg, [mod.id], { only: torun, useCache: false });
+      results = { [mod.id]: [...known, ...ran[mod.id]] };
+    });
+  }
+  const proven = [];
+  for (const r of results[mod.id]) {
+    const c = mod.checks.find((x) => x.name === r.name);
+    // only a clear answer counts: a check that did not run, or ran out of time
+    // without the mod, proves nothing about the mod
+    if (r.status === 'notrun' || r.status === 'timeout') continue;
+    const kind = r.status === 'pass' ? 'guard' : 'proven';
+    mod.proven[r.name] = { kind, def: defHash(c), files: now.files };
+    if (kind === 'proven') proven.push(r.name);
+  }
+  return proven;
+}
+
+/** verified | unverified | broken | unchecked — computed, never stored. */
+// Run the named checks on an earlier state of the app (for an extended mod: the
+// mod as it was before the newest change). Results already known are reused.
+export async function resultsAt(root, cfg, mod, sha, names) {
+  const tree = git(root, ['rev-parse', `${sha}^{tree}`]).out.trim();
+  const cache = readJson(cacheFile(root), {});
+  const lock = checksHash(root, mod);
+  const res = { fail: [], pass: [], unclear: [] };
+  const torun = [];
+  for (const name of names) {
+    const key = cacheKey(tree, mod, mod.checks.find((c) => c.name === name), lock, root);
+    if (cache[key]) res.pass.push(name);
+    else if (cache[`F:${key}`]) res.fail.push(name);
+    else torun.push(name);
+  }
+  if (torun.length) {
+    if (isDirty(root)) throw new ApexError('internal: needs a clean tree');
+    await atState(root, sha, async () => {
+      const ran = await runChecks(root, cfg, [mod.id], { only: torun, useCache: false });
+      for (const r of ran[mod.id]) (r.status === 'pass' ? res.pass : r.status === 'fail' ? res.fail : res.unclear).push(r.name);
+    });
+  }
+  return res;
+}
+
+export function modState(root, mod, lastResults) {
+  const now = lockState(root, mod);
+  const kinds = mod.checks.map((c) => proofOf(root, mod, c.name, now));
+  const proven = kinds.filter((k) => k === 'proven').length;
+  const guards = kinds.filter((k) => k === 'guard').length;
+  let state = proven ? 'verified' : 'unverified';
+  // the mod was extended and no check tells the old version from the new one
+  if (state === 'verified' && mod.ext) state = 'partly';
+  if (lastResults?.some((r) => r.status === 'fail' || r.status === 'timeout')) state = 'broken';
+  const names = {
+    proven: mod.checks.filter((c, i) => kinds[i] === 'proven').map((c) => c.name),
+    guards: mod.checks.filter((c, i) => kinds[i] === 'guard').map((c) => c.name),
+  };
+  return { state, proven, guards, total: mod.checks.length, names };
+}
+
+export const tmpDir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'modjolt-'));

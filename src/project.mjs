@@ -1,0 +1,564 @@
+// Project state. Everything ModJolt knows lives in <app>/.apex, which is its own
+// small git repo: every finished operation is one commit there, so undo and
+// rollback are plain history, and backing up or sharing a set-up is a push.
+
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { ApexError, execLogged, git, listFiles, readJson, run, secs, sha256, tail, writeJson } from './util.mjs';
+import { markUntrusted, safeEnv, sandboxKind, sandboxed, taintedProject, zoneEnv } from './sandbox.mjs';
+
+export const LIVE = 'apex/live';
+export const NEXT = 'apex/next';
+export const ID_RE = /^[a-z0-9][a-z0-9-]{0,62}$/;
+
+/** The apps folder versions before the rename used by default. */
+export const legacyHomes = () => [path.join(os.homedir(), 'apex')];
+// ~/apex counts as an earlier ModJolt installation only on ModJolt's own evidence: its approvals record,
+// or an app copy in its project format (.apex/apex.json). A folder of that name made by anything else is
+// never taken over.
+function ourLegacyHome(d) {
+  try {
+    if (fs.existsSync(path.join(d, '.approvals.json'))) return true;
+    return fs.readdirSync(d).some((n) => fs.existsSync(path.join(d, n, '.apex', 'apex.json')));
+  } catch { return false; }
+}
+// Where app copies, exports and approvals live: MODJOLT_HOME, or APEX_HOME as set for versions before the
+// rename; else ~/modjolt, except on a machine whose earlier installation already keeps them in ~/apex
+// (and has no ~/modjolt yet): there they stay, so existing apps, approvals and links keep working. Nothing is moved.
+export const apexHome = () => {
+  if (process.env.MODJOLT_HOME) return process.env.MODJOLT_HOME;
+  if (process.env.APEX_HOME) return process.env.APEX_HOME;
+  const fresh = path.join(os.homedir(), 'modjolt');
+  const old = legacyHomes()[0];
+  return !fs.existsSync(fresh) && ourLegacyHome(old) ? old : fresh;
+};
+export const adir = (root) => path.join(root, '.apex');
+export const modDir = (root, id) => path.join(adir(root), 'mods', id);
+export const patchFile = (root, id) => path.join(modDir(root, id), 'patch.diff');
+export const opFile = (root) => path.join(adir(root), 'op.json');
+
+export function findRoot(cwd = process.cwd()) {
+  let d = path.resolve(cwd);
+  for (;;) {
+    if (fs.existsSync(path.join(d, '.apex', 'apex.json'))) return d;
+    const up = path.dirname(d);
+    if (up === d) return null;
+    d = up;
+  }
+}
+
+export function requireRoot() {
+  const root = findRoot();
+  if (!root) {
+    throw new ApexError(
+      'This folder is not a ModJolt project.',
+      'modjolt get <github-url | owner/repo | app name>   (or `modjolt init` inside an existing clone)',
+    );
+  }
+  return root;
+}
+
+export const loadCfg = (root) => readJson(path.join(adir(root), 'apex.json'));
+export const saveCfg = (root, cfg) => writeJson(path.join(adir(root), 'apex.json'), cfg);
+
+export function checkId(id) {
+  if (!id || !ID_RE.test(id)) {
+    throw new ApexError(`"${id}" is not a valid mod name. Use lower-case letters, digits and dashes, e.g. monitors-from-file.`);
+  }
+  return id;
+}
+
+/**
+ * A mod whose code was taken from the working copy while someone else's code could write it (saved,
+ * or repaired during an update): what is in it may not all be the user's. It is not run with the
+ * user's rights until a person approves exactly this content (modjolt approve); every later change asks again.
+ */
+export const unreviewed = (root, mod) => !!mod?.review?.since && !(mod.review.by && (mod.review.by === 'person' || (mod.review.by === 'simulated' && process.env.MODJOLT_OPERATOR_SIMULATION === '1')) && mod.review.hash === ownContentHash(root, mod.id));
+/** Mark mods whose code was just taken from a working copy someone else's code could write. */
+export function tookFromWorkingCopy(root, ids) {
+  if (!taintedProject(root)) return;
+  for (const id of ids) {
+    const m = loadMod(root, id);
+    m.review = { since: new Date().toISOString() };
+    saveMod(root, m);
+  }
+}
+/** The content of a mod as approved: every file of it but its record. */
+export function ownContentHash(root, id) {
+  const d = modDir(root, id);
+  return sha256(listFiles(d).filter((f) => f !== 'mod.json').map((f) => `${f}\0${fs.readFileSync(path.join(d, f)).toString('base64')}`).join('\n'));
+}
+
+export function loadMod(root, id) {
+  const f = path.join(modDir(root, id), 'mod.json');
+  if (!fs.existsSync(f)) throw new ApexError(`There is no mod called "${id}".`, 'modjolt status');
+  const mod = readJson(f);
+  mod.checks ||= [];
+  mod.requires = (mod.requires || []).map((r) => (typeof r === 'string' ? { id: r } : r));
+  mod.proven ||= {};
+  return mod;
+}
+
+export const saveMod = (root, mod) => writeJson(path.join(modDir(root, mod.id), 'mod.json'), mod);
+
+export function readIntent(root, id) {
+  try { return fs.readFileSync(path.join(modDir(root, id), 'intent.md'), 'utf8').trim(); } catch { return ''; }
+}
+
+export const headSha = (root, ref = 'HEAD') => git(root, ['rev-parse', ref]).out.trim();
+export const treeSha = (root) => git(root, ['rev-parse', 'HEAD^{tree}']).out.trim();
+export const isDirty = (root) => git(root, ['status', '--porcelain']).out.trim() !== '';
+
+/** One commit in .apex per finished operation. Also pins the app commits it points at. */
+export function snapshot(root, cfg, message) {
+  cfg.live = headSha(root);
+  saveCfg(root, cfg);
+  const a = adir(root);
+  git(a, ['add', '-A']);
+  const r = git(a, ['commit', '-q', '-m', message], { ok: true });
+  const sha = headSha(a);
+  if (r.code === 0) git(root, ['update-ref', `refs/apex/snap/${sha.slice(0, 12)}`, cfg.live]);
+  return sha;
+}
+
+export function logEvent(root, rec) {
+  try {
+    fs.appendFileSync(path.join(adir(root), 'log.jsonl'), JSON.stringify({ t: new Date().toISOString(), ...rec }) + '\n');
+  } catch { /* the log must never break a command */ }
+}
+
+// ---- dependency installs: only when the lockfiles really changed ----------
+
+const LOCKFILES = [
+  'package-lock.json', 'pnpm-lock.yaml', 'yarn.lock', 'bun.lockb', 'bun.lock', 'package.json',
+  'requirements.txt', 'poetry.lock', 'uv.lock', 'Pipfile.lock', 'pyproject.toml',
+  'go.sum', 'Cargo.lock', 'Gemfile.lock', 'composer.lock',
+];
+
+export function lockHash(root) {
+  const have = LOCKFILES.filter((f) => fs.existsSync(path.join(root, f)));
+  if (!have.length) return '';
+  return git(root, ['hash-object', '--', ...have]).out.trim().split('\n').join('.');
+}
+
+/** A plain sentence when the app asks for a newer Node than the one running, else ''. */
+export function engineNote(root) {
+  const want = readJson(path.join(root, 'package.json'), {}).engines?.node;
+  const m = typeof want === 'string' && want.match(/>=\s*(\d+)(?:\.(\d+))?/);
+  if (!m) return '';
+  const [maj, min] = process.versions.node.split('.').map(Number);
+  const low = maj < Number(m[1]) || (maj === Number(m[1]) && min < Number(m[2] || 0));
+  return low ? `this version of the app asks for Node ${want}; this machine runs ${process.versions.node}. It may work, but the app's authors do not support it.` : '';
+}
+
+// yarn as the project itself pins it (a copy inside the repo, or through corepack), so it need not be installed
+function yarnInstall(root) {
+  let rc = '';
+  try { rc = fs.readFileSync(path.join(root, '.yarnrc.yml'), 'utf8'); } catch { /* classic yarn */ }
+  const pinned = (rc.match(/^yarnPath:\s*(\S+)/m) || [])[1];
+  // read the pinned copy when it runs: a newer release pins a newer yarn under another file name
+  if (pinned && fs.existsSync(path.join(root, pinned))) return `node "$(sed -n 's/^yarnPath: *//p' .yarnrc.yml)" install --immutable`;
+  const haveYarn = run('/bin/sh', ['-c', 'command -v yarn']).code === 0;
+  if (rc || !haveYarn) return rc ? `${haveYarn ? 'yarn' : 'corepack yarn'} install --immutable` : 'corepack yarn install --frozen-lockfile';
+  return 'yarn install --frozen-lockfile';
+}
+
+export function guessCommands(root) {
+  const has = (f) => fs.existsSync(path.join(root, f));
+  const c = {};
+  const py = has('pyproject.toml') || has('setup.py') || has('requirements.txt');
+  // a Python app that also carries a package.json (front-end assets) is still a Python app
+  const pyFirst = py && (!has('package.json') || has('manage.py') || has('uv.lock') || has('poetry.lock'));
+  const nodeInstall = has('pnpm-lock.yaml') ? 'pnpm install --frozen-lockfile'
+    : has('yarn.lock') ? yarnInstall(root)
+    : has('bun.lockb') || has('bun.lock') ? 'bun install --frozen-lockfile'
+    // lock files often do not fit another machine (optional platform packages): fall back without rewriting the lock
+    : has('package-lock.json') ? 'npm ci || npm install --no-package-lock'
+    : has('package.json') ? 'npm install' : null;
+  if (pyFirst) {
+    // a private environment inside .apex, so it is never part of the app or of a mod
+    const uv = run('/bin/sh', ['-c', 'command -v uv']).code === 0;
+    const what = has('pyproject.toml') || has('setup.py') ? '-e .' : '-r requirements.txt';
+    c.install = has('uv.lock') && uv ? 'UV_PROJECT_ENVIRONMENT=.apex/venv uv sync --frozen'
+      : uv ? `uv venv -q --allow-existing .apex/venv && uv pip install -q -p .apex/venv/bin/python ${what}`
+      : `python3 -m venv .apex/venv && .apex/venv/bin/pip install -q ${what}`;
+    c.hints = ['Python runs from the private environment: .apex/venv/bin/python'];
+    if (nodeInstall) c.hints.push(`the app also has front-end packages (package.json). If its pages need them, add to the install: && (${nodeInstall})`);
+  } else if (nodeInstall) c.install = nodeInstall;
+  else if (has('go.mod') && !has('vendor/modules.txt')) c.install = 'go mod download';
+  else if (has('Cargo.toml')) c.install = 'cargo fetch';
+  if (has('package.json') && !pyFirst) {
+    const s = readJson(path.join(root, 'package.json'), {}).scripts || {};
+    if (s.test) c.test = 'npm test';
+    c.hints ||= [];
+    const pkg = readJson(path.join(root, 'package.json'), {});
+    const bin = typeof pkg.bin === 'string' ? pkg.bin : pkg.bin && Object.values(pkg.bin)[0];
+    if (bin) c.run = `node ${path.join(root, bin)}`;
+    // a yarn project's start script calls yarn, which is often not installed: corepack (part of Node) runs it, as for the install
+    else if (s.start) c.run = has('yarn.lock') && run('/bin/sh', ['-c', 'command -v yarn']).code !== 0 ? `cd ${root} && corepack yarn start` : `cd ${root} && npm start`;
+    if (s.build) c.hints.push(`package.json has a build script (${String(s.build).slice(0, 60)}). If the app must be built before it runs: modjolt config build "npm run build"`);
+    if (/&&/.test(s.test || '')) c.hints.push('the test script chains several suites with &&; a failure in the first hides the rest. Consider: modjolt config test "<suite one>; <suite two>"');
+  } else if (has('go.mod')) {
+    c.test = 'go test ./...';
+    // every program of the app, built once into ModJolt's build folder
+    c.build = 'go build -o "$MODJOLT_BUILD/" ./...';
+    c.hints = ['checks should run the built program from "$MODJOLT_BUILD/<name>" instead of building it themselves'];
+    const modName = ((fs.readFileSync(path.join(root, 'go.mod'), 'utf8').match(/^module\s+(\S+)/m) || [])[1] || '').split('/').filter((x) => !/^v\d+$/.test(x)).pop();
+    // a program at the top of the module is built under the module's name; ModJolt keeps that build current
+    if (modName && fs.readdirSync(root).some((f) => f.endsWith('.go') && /^package main\b/m.test(fs.readFileSync(path.join(root, f), 'utf8')))) c.run = path.join(root, '.apex', 'build', modName);
+  } else if (has('Cargo.toml')) {
+    // one target folder for build and tests, so dependencies are compiled once
+    // the optimised program: what is checked is exactly what the user then runs
+    c.build = 'cargo build --release --offline --target-dir "$MODJOLT_BUILD/target"';
+    c.test = 'cargo test --release --offline --target-dir "$MODJOLT_BUILD/target"';
+    const cargo = fs.readFileSync(path.join(root, 'Cargo.toml'), 'utf8');
+    // the program's name: a [[bin]] entry when there is one, otherwise the package name
+    const name = (cargo.match(/^\[\[bin\]\][\s\S]*?^name\s*=\s*"([^"]+)"/m) || cargo.match(/^\[package\][\s\S]*?^name\s*=\s*"([^"]+)"/m) || [])[1];
+    c.hints = [`checks should run the built program: "$MODJOLT_BUILD/target/release/${name || '<name>'}"`];
+    if (name) c.run = path.join(root, '.apex', 'build', 'target', 'release', name); // ModJolt keeps that build current
+  }
+  else if (c.install?.includes('.apex/venv') && (has('tests') || has('test'))) c.test = '.apex/venv/bin/python -m pytest -q';
+  return c;
+}
+
+/**
+ * Reinstall dependencies only when the dependency files differ from `before`
+ * (their hash before the operation). No stored state: a manual install by the
+ * user or agent can never put this out of step. Long installs report that
+ * they are alive, and cannot hang forever.
+ */
+export const installedNow = (root, cfg) => {
+  try { return fs.readFileSync(path.join(adir(root), 'installed'), 'utf8').trim() === sha256((cfg.commands?.install || '') + lockHash(root)); } catch { return false; }
+};
+
+/** Someone else's mod is in the app (imported, not made here or shipped with the tool). */
+export function hasThirdParty(root, cfg) {
+  // every mod in the project's records, not only the recorded order: during an import or update the
+  // mods being added are applied to the tree before the order is saved, and their code is already there
+  const dir = path.join(adir(root), 'mods');
+  const ids = new Set([...(cfg.order || []), ...(fs.existsSync(dir) ? fs.readdirSync(dir) : [])]);
+  return [...ids].some((id) => { const o = readJson(path.join(dir, id, 'mod.json'), {}).origin; return !!o && !o.firstParty; });
+}
+
+/**
+ * How the dependency install runs. With someone else's mod in the app, its dependency files
+ * may bring install scripts: the install runs isolated (network on, secrets and the user's own
+ * caches off), its caches in the project's untrusted zone. Without one, it is the user's own
+ * code: it runs as the user, with a zone no untrusted code has written.
+ */
+// Folders a dependency install or a build makes again, where code that ran there can stay behind
+const REGENERATED = ['node_modules', '.venv', 'venv', 'target', '.gradle', 'build', 'dist', '.next', '.nuxt', '.svelte-kit', '.turbo', '.parcel-cache', 'vendor', 'site-packages'];
+
+
+// What decides which programs a package manager runs or where it downloads from: a mod from someone
+// else that changes any of these is not installed (no isolated install can be promised for it)
+const PM_FILE = /^(\.npmrc|\.yarnrc|\.yarnrc\.yml|\.pnpmfile\.[cm]?js|bunfig\.toml)$/;
+const PM_CONFIG = /(^|\/)(\.yarnrc(\.yml)?|\.npmrc|\.pnpmfile\.[cm]?js|pnpm-workspace\.yaml|bunfig\.toml|\.yarn\/(plugins|releases|patches)\/.*)$/;
+
+/**
+ * A dependency install with someone else's code in the app, in two isolated steps:
+ *   1. download: the lock file's exact versions (checked against the lock file's hashes), with https
+ *      to package registries and no install scripts at all;
+ *   2. scripts: the packages' own install scripts, with no network.
+ * Both steps keep the sandbox's read and write limits. Returns the two commands, or null when the
+ * command is not one of the package managers this split is known for (then nothing is installed).
+ */
+export function splitInstall(root, cmd) {
+  const c = cmd.trim();
+  if (/[;&|`]|\$\((?!sed -n 's\/\^yarnPath: \*\/\/p' \.yarnrc\.yml\))/.test(c.replace(/^npm ci \|\| npm install --no-package-lock$/, 'npm ci'))) return null;
+  // someone else's code: only the lock file's exact versions (no fallback to an unpinned install)
+  if (/^npm ci \|\| npm install --no-package-lock$/.test(c)) return { fetch: 'npm ci --ignore-scripts', scripts: 'npm rebuild', pm: 'npm' };
+  // an app with no dependencies at all has nothing to download and needs no lock file
+  const pkg = readJson(path.join(root, 'package.json'), null);
+  const none = pkg && !['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies'].some((k) => pkg[k] && Object.keys(pkg[k]).length);
+  const locked = ['package-lock.json', 'npm-shrinkwrap.json'].some((f) => fs.existsSync(path.join(root, f)));
+  if (/^npm (ci|install)\b/.test(c) && none && !locked) return { fetch: 'npm install --ignore-scripts --no-package-lock', scripts: 'npm rebuild', pm: 'npm' };
+  if (/^npm install\b/.test(c)) return { fetch: 'npm ci --ignore-scripts', scripts: 'npm rebuild', pm: 'npm' };
+  if (/^npm ci( --[\w-]+)*$/.test(c)) return { fetch: `${c} --ignore-scripts`, scripts: 'npm rebuild', pm: 'npm' };
+  if (/^(corepack )?pnpm install( --[\w-]+)*$/.test(c)) return { fetch: `${c} --ignore-scripts`, scripts: `${c.startsWith('corepack') ? 'corepack ' : ''}pnpm rebuild`, pm: 'pnpm' };
+  const yarn = c.match(/^((?:corepack )?yarn|node "\$\(sed -n 's\/\^yarnPath: \*\/\/p' \.yarnrc\.yml\)"|node \.yarn\/releases\/[\w.-]+\.cjs) install( --[\w-]+)*$/);
+  if (!yarn) return null;
+  const berry = /--immutable\b/.test(c) || (!/--frozen-lockfile\b/.test(c) && fs.existsSync(path.join(root, '.yarnrc.yml')));
+  // Yarn 2+: fetch and link without building, then build with what was fetched
+  if (berry) return { fetch: `${c} --mode=skip-build`, scripts: c, pm: 'yarn' };
+  // Yarn 1: fetch into the zone's cache without scripts, then install again from that cache only
+  return { fetch: `${c} --ignore-scripts`, scripts: `${c} --offline --force`, pm: 'yarn' };
+}
+
+// dependency sources whose code can run during the download step itself (git dependencies are built
+// on fetch, exec: and file: run or link local code), and a change of the package manager itself
+const RISKY_SPEC = /(git\+(ssh|https?|file)|git:\/\/|"(github|gitlab|bitbucket):|exec:|"file:|"link:|portal:|"packageManager"\s*:)/;
+const REGISTRY = /^https:\/\/(registry\.npmjs\.org|registry\.yarnpkg\.com)\//;
+const LOCK_SPEC = /(git\+(ssh|https?|file)|git:\/\/|(^|[\s"'@,{])(github|gitlab|bitbucket|exec|file|link|portal):|"packageManager"\s*:)/i;
+const LOCK_FILE = /(^|\/)(yarn\.lock|pnpm-lock\.yaml|package-lock\.json|npm-shrinkwrap\.json|bun\.lock)$/i;
+const DEP_FILE = /(^|\/)(package\.json|yarn\.lock|pnpm-lock\.yaml|package-lock\.json|npm-shrinkwrap\.json|bun\.lock)$/i;
+const DEP_EXACT = /(^|\/)(package\.json|yarn\.lock|pnpm-lock\.yaml|package-lock\.json|npm-shrinkwrap\.json|bun\.lock)$/;
+// what a package.json may name: a version, a range or a tag on the registry, an npm: alias of one, or the workspace
+const RANGE = /^[\s\d.x*^~<>=|-]*$|^[a-z][\w.-]*$(?<!\.(tgz|tar|tar\.gz|zip))/i;
+const SAFE_SPEC = (v) => RANGE.test(v) || v.startsWith('workspace:') || /^npm:(@[\w.-]+\/)?[\w.-]+(@[^\s:/\\]*)?$/.test(v) && RANGE.test(v.replace(/^npm:(@[\w.-]+\/)?[\w.-]+@?/, ''));
+const DEP_FIELDS = ['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies', 'resolutions', 'overrides'];
+
+/**
+ * A line a mod adds to a lock file that could resolve a package from anywhere but the registry. Fails closed:
+ * lock files the package managers write never hold escapes, encodings, tags or split values, so any of
+ * those counts as risky, and every address and protocol in the line (whatever key it is under, quoted or
+ * not, however many on one line) must be the registry's.
+ */
+export function riskyLockLine(l) {
+  if (/\r(?!$)|[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u0085\u2028\u2029\ufeff]/.test(l)) return true;
+  // a deprecation notice is plain text shown to the user (a plain value cannot open a mapping or list,
+  // and no line before it can have left one open: those are refused below)
+  if (/^\s*deprecated:\s+[^\s{[&*!|>"'?#%@`]/.test(l) && !/\s#|[{}[\]]/.test(l)) return false;
+  // read the line the way YAML does: a quote opens a string only at the start of a value, a "#" outside a
+  // string starts a comment. Lock files written by package managers have no comments (but whole header
+  // lines), no quote in the middle of a word, and every flow mapping or list ({…}, […}) on one line; a line
+  // that has any of these otherwise is refused, so nothing can be continued, or hidden, over several lines
+  if (!/^\s*#/.test(l)) {
+    let depth = 0; let q = ''; let prev = ' ';
+    for (let i = 0; i < l.length; i++) {
+      const ch = l[i];
+      if (q) { if (ch === q) { if (q === "'" && l[i + 1] === "'") { i++; continue; } q = ''; prev = ch; } continue; }
+      if (ch === '"' || ch === "'") { if (!/[\s:,[{\-]/.test(prev)) return true; q = ch; continue; }
+      if (ch === '#') return true;
+      if (ch === '{' || ch === '[') depth++;
+      else if (ch === '}' || ch === ']') { depth--; if (depth < 0) return true; }
+      prev = ch;
+    }
+    if (q || depth !== 0) return true;
+  }
+  // a deprecation notice is text shown to the user, not a source (the whole rest of the line is that text)
+  // YAML explicit keys ("? key" then ": value") and a key on one line with its value on the next
+  if (/^\s*[?:](\s|$)/.test(l)) return true;
+  if (/[\\]|%[0-9a-f]{2}/i.test(l) && !/@patch:[^"\s]*~builtin</.test(l)) return true;
+  if (/(^|\s|[:,[{])[!&*][^\s,\]}]/.test(l.replace(/\bworkspace:[*^~]/g, 'workspace:')) && !/^\s*["']?[\w@/.-]+["']?\s*:\s*["']?[\^~<>=\d]/.test(l)) return true; // YAML tags, anchors, aliases
+  if ((l.match(/"/g) || []).length % 2 || (l.match(/'/g) || []).length % 2) return true; // a value split over lines
+  if (/^\s*\/\//.test(l) || /(^|[\s"'{,])(https?|git|ssh|file|ftp)\s*:\s*["']?\s*$/i.test(l)) return true;
+  if (LOCK_SPEC.test(l) || /git@[\w.-]+:/.test(l) || /(^|[\s"'{,])(tarball|codeload|repo)\s*["']?\s*:/i.test(l)) return true;
+  if (/[\w.-]@[\w.-]+\/[\w.-]+/.test(l.replace(/@npm:@?[\w.-]+\/[\w.-]+/g, ''))) return true; // owner/repo shorthand
+  for (const m of l.matchAll(/([a-z][a-z0-9+.-]*):(?=[^\s'"])/gi)) {
+    const scheme = m[1].toLowerCase();
+    if (scheme === 'npm' || scheme === 'workspace') continue;
+    if (scheme === 'patch' && /~builtin</.test(l)) continue;
+    if (scheme === 'https' && REGISTRY.test(l.slice(m.index))) continue;
+    return true;
+  }
+  return false;
+}
+
+/** Dependency entries of one parsed package.json, as [path, value] (overrides may nest). */
+function depEntries(pkg) {
+  const out = [];
+  const walk = (o, at) => {
+    if (typeof o === 'string') out.push([at, o]);
+    else if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) walk(v, `${at}.${k}`);
+    else out.push([at, String(o)]);
+  };
+  for (const f of DEP_FIELDS) if (pkg?.[f] !== undefined) walk(pkg[f], f);
+  if (pkg?.pnpm?.overrides !== undefined) walk(pkg.pnpm.overrides, 'pnpm.overrides');
+  if (pkg?.packageManager !== undefined) out.push(['packageManager', '\u0000changed']);
+  return out;
+}
+
+const JSON_LOCK = /(^|\/)(package-lock\.json|npm-shrinkwrap\.json)$/i;
+/** Every package of an npm lock file (v1 to v3) as [where, resolved, version, link]. */
+function lockEntries(lock) {
+  const out = [];
+  for (const [k, v] of Object.entries(lock?.packages || {})) if (k) out.push([`packages.${k}`, v?.resolved, v?.version, v?.link]);
+  const walk = (deps, at) => { for (const [k, v] of Object.entries(deps || {})) { out.push([`${at}.${k}`, v?.resolved, v?.version, v?.link]); walk(v?.dependencies, `${at}.${k}`); } };
+  walk(lock?.dependencies, 'dependencies');
+  return out;
+}
+/** The first package of npm lock `now` that differs from `was` and does not come from the registry, or null. */
+export function unsafeLock(now, was = {}) {
+  const before = new Map(lockEntries(was).map((e) => [e[0], JSON.stringify(e.slice(1))]));
+  for (const e of lockEntries(now)) {
+    if (before.get(e[0]) === JSON.stringify(e.slice(1))) continue;
+    const [at, resolved, version, link] = e;
+    if (link || (resolved !== undefined && !(typeof resolved === 'string' && REGISTRY.test(resolved))) || (version !== undefined && !(typeof version === 'string' && /^[\w.+-]+$/.test(version)))) return `${at.replace(/^packages\.(node_modules\/)?/, '')}: "${String(resolved ?? version ?? 'link').slice(0, 60)}"`;
+  }
+  return null;
+}
+
+/** The first dependency entry of package.json `now` that differs from `was` and is not a registry version, or null. */
+export function unsafeDeps(now, was = {}) {
+  const before = new Map(depEntries(was));
+  for (const [at, v] of depEntries(now)) {
+    if (before.get(at) === v) continue;
+    if (at === 'packageManager' || !SAFE_SPEC(v)) return `${at.split('.').slice(-1)[0]}: "${String(v).replace(/\u0000/, '').slice(0, 60)}"`;
+  }
+  return null;
+}
+
+/** Kept for the line screen of older callers and tests: any line of a dependency file a mod adds. */
+export function riskyLine(l, file) {
+  if (path.basename(file) !== 'package.json') return riskyLockLine(l);
+  if (RISKY_SPEC.test(l) || /git@[\w.-]+:/.test(l) || /\\/.test(l)) return true;
+  for (const m of l.matchAll(/"([^"]*)"\s*:\s*"([^"]*)"/g)) if (!SAFE_SPEC(m[2]) && !/^(scripts|name|description|version|main|module|types|license|author|homepage)$/.test(m[1]) && !/\s/.test(m[2])) return true;
+  return false;
+}
+
+/**
+ * What someone else's mods would make the package manager fetch from anywhere but the registry. Each
+ * package.json a mod touches is read as JSON in the app with the mods applied and compared, entry by entry,
+ * with the app before the mods (an unparsable file counts as risky); lines a mod adds to a lock file are
+ * screened by riskyLockLine.
+ */
+export function riskyDependencyChanges(project, cfg, app = project) {
+  // the files as they are in the app with the mods applied, compared with the app before them: what a
+  // patch says (binary sections, renames, quoted names, odd line breaks) does not matter, only the result
+  const dir = path.join(adir(project), 'mods');
+  const names = [];
+  for (const id of new Set([...(cfg.order || []), ...(fs.existsSync(dir) ? fs.readdirSync(dir) : [])])) {
+    const m = readJson(path.join(dir, id, 'mod.json'), {});
+    if (m.origin && !m.origin.firstParty) names.push(id);
+  }
+  const by = names.length === 1 ? `"${names[0]}"` : `someone else's mod (${names.slice(0, 3).join(', ')})`;
+  // tracked, untracked and ignored alike: a package manager reads a lock file whether git ignores it or not
+  const listed = [['--cached', '--others', '--exclude-standard'], ['--others', '--ignored', '--exclude-standard']]
+    .flatMap((a) => git(app, ['ls-files', ...a, '-z'], { ok: true }).out.split('\0')).filter(Boolean);
+  const files = [...new Set(listed)].filter((f) => DEP_FILE.test(f) && !/(^|\/)node_modules\//.test(f));
+  const found = [];
+  for (const file of files) {
+    // on a disk that ignores capitals, "Pnpm-Lock.yaml" is the file pnpm reads as pnpm-lock.yaml
+    if (!DEP_EXACT.test(file)) { found.push(`a dependency file named in unusual capitals (${file}, ${by})`); continue; }
+    let text;
+    try { text = fs.readFileSync(path.join(app, file), 'utf8'); } catch { continue; }
+    const old = cfg.base?.sha ? git(project, ['show', `${cfg.base.sha}:${file}`], { ok: true }) : null;
+    const was = old?.code === 0 ? old.out : null;
+    if (was === text) continue;
+    if (path.basename(file).toLowerCase() === 'package.json' || JSON_LOCK.test(file)) {
+      let now;
+      try { now = JSON.parse(text); } catch { found.push(`a dependency file that cannot be read as JSON (${file}, ${by})`); continue; }
+      let before = {};
+      if (was !== null) { try { before = JSON.parse(was); } catch { before = {}; } }
+      const bad = JSON_LOCK.test(file) ? unsafeLock(now, before) : unsafeDeps(now, before);
+      if (bad) found.push(`${bad} in ${file} (${by})`);
+      continue;
+    }
+    // line breaks and characters lock files never hold (a lone carriage return, other line separators,
+    // control characters, a byte-order mark) could make a parser see lines this screen does not
+    if (/\r(?!\n)|[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u0085\u2028\u2029\ufeff]/.test(text)) { found.push(`unusual characters in ${file} (${by})`); continue; }
+    const seen = new Map();
+    for (const l of (was || '').split(/\r?\n/)) seen.set(l, (seen.get(l) || 0) + 1);
+    for (const l of text.split(/\r?\n/)) {
+      if (seen.get(l)) { seen.set(l, seen.get(l) - 1); continue; }
+      if (riskyLockLine(l)) { found.push(`"${l.trim().slice(0, 80)}" in ${file} (${by})`); break; }
+    }
+  }
+  return found;
+}
+
+/** Package-manager configuration in the app that git does not track (outside dependency folders). */
+export function plantedConfig(where) {
+  const r = git(where, ['ls-files', '--others', '--ignored', '--exclude-standard', '--directory', '--no-empty-directory'], { ok: true }).out.split('\n').filter(Boolean);
+  const u = git(where, ['ls-files', '--others', '--exclude-standard'], { ok: true }).out.split('\n').filter(Boolean);
+  return [...new Set([...r, ...u])].filter((f) => !/(^|\/)node_modules\//.test(f) && PM_FILE.test(path.basename(f.replace(/\/$/, ''))));
+}
+
+/** How the dependency install runs: a list of steps (argv and environment). */
+export function installRun(project, where, cfg, cmd) {
+  // someone else's mod is in the app, or its code ran here before (that never stops counting: what it
+  // left may still be in the folder, or still running): the install is isolated
+  if (hasThirdParty(project, cfg) || taintedProject(project)) {
+    if (!sandboxKind()) throw new ApexError("Dependencies were not installed: someone else's code is or was in this app and this machine has no sandbox to isolate the install.", 'install bubblewrap (Linux)', 2);
+    for (const id of cfg.order || []) {
+      const m = readJson(path.join(adir(project), 'mods', id, 'mod.json'), {});
+      if (!m.origin || m.origin.firstParty) continue;
+      const pm = (m.files || []).filter((f) => PM_CONFIG.test(f));
+      if (pm.length) throw new ApexError(`Dependencies were not installed: "${id}" (someone else's mod) changes the package manager's own configuration (${pm.slice(0, 3).join(', ')}), and an isolated install cannot be promised for that. Nothing ran.`, `remove it: modjolt remove ${id}   (or ask its author to leave the package manager alone)`, 2);
+    }
+    // a snapshot (.apex/active/<id>) keeps the app in its tree/ folder
+    const app = fs.existsSync(path.join(where, 'tree', '.git')) ? path.join(where, 'tree') : where;
+    const risky = riskyDependencyChanges(project, cfg, app);
+    if (risky.length) throw new ApexError(`Dependencies were not installed: someone else's mod brings ${risky.slice(0, 3).join('; ')}. Code from such a source can run while dependencies are downloaded, so an isolated install cannot be promised for it. Nothing ran.`, 'remove the mod: modjolt remove <mod>   (or ask its author to use registry versions)', 2);
+    const planted = plantedConfig(app);
+    if (planted.length) throw new ApexError(`Dependencies were not installed: package-manager configuration that git does not track is in the app (${planted.slice(0, 3).join(', ')}). It may have been left by code that ran here. Nothing ran.`, `look at it, remove it if you did not put it there, then: modjolt install`, 2);
+    const split = splitInstall(app, cmd);
+    if (!split) throw new ApexError(`Dependencies were not installed: with someone else's code in this app now or before, ModJolt installs only with npm, pnpm or Yarn in its two isolated steps (download without scripts, then scripts without network), and this install command is not one of those: ${cmd}. Nothing ran.`, 'set an npm, pnpm or Yarn install command: modjolt config install "<command>"   then: modjolt install   (or remove the mod)', 2);
+    markUntrusted(project);
+    return { steps: [
+      { label: 'download (https to package registries, no install scripts)', argv: sandboxed(split.fetch, { root: where, net: 'fetch', install: true }), env: safeEnv() },
+      { label: 'install scripts (no network)', argv: sandboxed(split.scripts, { root: where, net: false, install: true }), env: safeEnv() },
+    ] };
+  }
+  return { steps: [{ label: 'install', argv: ['/bin/sh', '-c', cmd], env: { ...process.env, ...zoneEnv(project) } }] };
+}
+
+/** Runs the steps of installRun one after another into one log; stops at the first that fails. */
+export async function runInstallSteps(how, { cwd, timeoutMs, logFile }) {
+  let all = '';
+  let r = { code: 0 };
+  const t0 = Date.now();
+  for (const st of how.steps) {
+    r = await execLogged(st.argv[0], st.argv.slice(1), { cwd, env: st.env, timeoutMs: Math.max(1000, timeoutMs - (Date.now() - t0)), logFile });
+    all += `${how.steps.length > 1 ? `=== ${st.label}\n` : ''}${fs.readFileSync(logFile, 'utf8')}`;
+    if (r.code !== 0) break;
+  }
+  fs.writeFileSync(logFile, all);
+  return r;
+}
+
+export async function installIfChanged(root, cfg, before, { force = false } = {}) {
+  // dependencies never installed here (a fresh copy): do it now rather than fail every check
+  const never = !!cfg.commands?.install && !fs.existsSync(path.join(adir(root), 'installed'));
+  if (!force && !never && lockHash(root) === before) return { ran: false };
+  let cmd = cfg.commands?.install;
+  if (!cmd) return { ran: false, note: force ? null : 'dependency files changed and no install command is recorded (modjolt config install "<command>")' };
+  // a command that starts a file of this version which the new version no longer has
+  // (yarn-4.9.2.cjs after an update to a release that pins 4.12.0): use what this version needs
+  const file = (cmd.match(/^(?:node|python3?|sh|bash)\s+([^\s"'$-][^\s"'$]*)/) || [])[1]; // python3 -m …: not a file
+  if (file && !path.isAbsolute(file) && !fs.existsSync(path.join(root, file))) {
+    const fresh = guessCommands(root).install;
+    if (fresh && fresh !== cmd) {
+      cfg.commands.install = fresh;
+      saveCfg(root, cfg);
+      process.stderr.write(`  the install command started ${file}, which this version does not have; using: ${fresh}\n`);
+      cmd = fresh;
+    }
+  }
+  const logFile = path.join(adir(root), 'logs', 'install.log');
+  const t0 = Date.now();
+  const last = () => { try { return tail(fs.readFileSync(logFile, 'utf8'), 1).slice(0, 120); } catch { return ''; } };
+  const beat = setInterval(() => process.stderr.write(`  … still installing (${secs(Date.now() - t0)}) ${last()}\n`), 30000);
+  const limit = Number(process.env.APEX_INSTALL_TIMEOUT || 1800);
+  const dirtyBefore = new Set(git(root, ['diff', '--name-only'], { ok: true }).out.split('\n').filter(Boolean));
+  const how = installRun(root, root, cfg, cmd);
+  const r = await runInstallSteps(how, { cwd: root, timeoutMs: limit * 1000, logFile });
+  clearInterval(beat);
+  if (r.code !== 0) {
+    const log = fs.readFileSync(logFile, 'utf8');
+    const errs = log.split('\n').filter((l) => /\berr(or)?\b|ERR!|missing|not found|cannot/i.test(l)).slice(0, 8).join('\n');
+    const hint = /^npm ci\b/.test(cmd) ? 'modjolt config install "npm install --no-package-lock"   (the app\'s lock file does not fit this machine)   then: modjolt install'
+      : 'fix the install command with: modjolt config install "<command>"   then: modjolt install';
+    throw new ApexError(
+      `install ${r.timedOut ? `did not finish in ${limit}s` : 'failed'} (${cmd}):\n${errs || tail(log, 8)}\n  full output: ${logFile}`, hint,
+    );
+  }
+  // An install must not change the app's own files (a rewritten lock file would
+  // otherwise slip into the next mod): put back whatever it modified.
+  const touched = git(root, ['diff', '--name-only'], { ok: true }).out.split('\n').filter((f) => f && !dirtyBefore.has(f));
+  if (touched.length) git(root, ['checkout', '--', ...touched], { ok: true });
+  // remembered together with what was installed, so the same install is not repeated
+  fs.writeFileSync(path.join(adir(root), 'installed'), `${sha256(cmd + lockHash(root))}\n`);
+  return { ran: true, ms: Date.now() - t0, restored: touched };
+
+}
+
+// Run fn with the working tree switched to another state (the untouched release, a mod
+// without its newest change). The launcher made by `modjolt use` waits while this marker
+// exists, so the program the user runs never silently becomes a different version.
+export const awayFile = (root) => path.join(adir(root), 'away');
+export async function atState(root, sha, fn) {
+  const back = git(root, ['symbolic-ref', '-q', '--short', 'HEAD'], { ok: true }).out.trim() || git(root, ['rev-parse', 'HEAD']).out.trim();
+  fs.writeFileSync(awayFile(root), `${process.pid}\n`);
+  git(root, ['checkout', '-q', '--detach', sha]);
+  try {
+    return await fn();
+  } finally {
+    git(root, ['reset', '-q', '--hard', 'HEAD']);
+    git(root, ['clean', '-fdq']);
+    git(root, ['checkout', '-q', back]);
+    fs.rmSync(awayFile(root), { force: true });
+  }
+}

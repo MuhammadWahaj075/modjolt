@@ -1,0 +1,435 @@
+// The one primitive: rebuild(base, mods in order), then verify.
+// Update, import, remove and reorder are all this with different inputs.
+// The live branch is base + exactly one commit per mod. It is derived and
+// disposable; intent + checks + patch in .apex are the source of truth.
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { ApexError, git, readJson, writeJson, secs } from './util.mjs';
+import {
+  LIVE, NEXT, adir, engineNote, headSha, installIfChanged, isDirty, loadCfg, lockHash, loadMod, modDir, opFile, patchFile,
+  readIntent, saveCfg, saveMod, snapshot, atState, tookFromWorkingCopy,
+} from './project.mjs';
+import { useState } from './use.mjs';
+import { taintedProject } from './sandbox.mjs';
+import { removeProjectAgentFiles, writeProjectAgentFiles } from './agents.mjs';
+import { checksChanged, describeFailure, describeFailures, failures, proofOf, proveChecks, relock, runChecks } from './checks.mjs';
+
+/** Mods on the current branch, oldest first: [{id, sha}]. */
+export function stackCommits(root, baseSha, tip = 'HEAD') {
+  const fmt = '%H%x1f%(trailers:key=Apex-Mod,valueonly,separator=%x2c)%x1e';
+  const out = git(root, ['log', '--reverse', `--format=${fmt}`, `${baseSha}..${tip}`]).out;
+  return out.split('\x1e').map((s) => s.trim()).filter(Boolean).map((rec) => {
+    const [sha, id] = rec.split('\x1f');
+    return { sha, id: (id || '').trim() };
+  });
+}
+
+export function commitMod(root, id, { worked = false } = {}) {
+  // in a project someone else's code ran in, a replayed mod is committed from what git staged out of
+  // ModJolt's own records, never from files in the working copy (which that code may still change).
+  // Callers that do take the working copy (worked) mark the mod for a person's review.
+  if (worked || !taintedProject(root)) git(root, ['add', '-A']);
+  git(root, ['commit', '-q', '--allow-empty', '-m', `mod: ${id}\n\nApex-Mod: ${id}`]);
+  return headSha(root);
+}
+
+const versionPatch = (root, id, baseSha) => path.join(modDir(root, id), 'patches', `${baseSha.slice(0, 12)}.diff`);
+
+/**
+ * Rewrite a mod's patch and file list from its commit. A copy is kept per app
+ * version the mod has lived on, so moving back to a version it already knows
+ * (or importing it next to the version its author used) needs no repair.
+ */
+export function regenPatch(root, id, sha, base) {
+  git(root, ['diff', '--binary', '--full-index', `--output=${patchFile(root, id)}`, `${sha}^`, sha]);
+  const mod = loadMod(root, id);
+  mod.files = git(root, ['diff', '--name-only', `${sha}^`, sha]).out.trim().split('\n').filter(Boolean);
+  if (base) {
+    mod.base = base;
+    fs.mkdirSync(path.join(modDir(root, id), 'patches'), { recursive: true });
+    fs.copyFileSync(patchFile(root, id), versionPatch(root, id, base.sha));
+  }
+  saveMod(root, mod);
+}
+
+function applyPatch(root, id, baseSha) {
+  const current = patchFile(root, id);
+  if (!fs.existsSync(current) || fs.statSync(current).size === 0) return { ok: true };
+  const known = versionPatch(root, id, baseSha);
+  if (fs.existsSync(known)) {
+    // the code this mod had on exactly this version: it must apply as it is, or not at all
+    if (git(root, ['apply', '--index', '--whitespace=nowarn', known], { ok: true }).code === 0) return { ok: true, known: true };
+    git(root, ['reset', '-q', '--hard', 'HEAD']);
+  }
+  const r = git(root, ['apply', '--3way', '--index', '--whitespace=nowarn', current], { ok: true });
+  if (r.code === 0) return { ok: true };
+  // say whose side is whose in the conflict markers (git calls them "ours" and "theirs")
+  for (const f of git(root, ['diff', '--name-only', '--diff-filter=U'], { ok: true }).out.split('\n').filter(Boolean)) {
+    try {
+      const file = path.join(root, f);
+      fs.writeFileSync(file, fs.readFileSync(file, 'utf8')
+        .replace(/^<<<<<<< ours$/gm, "<<<<<<< the app's new code")
+        .replace(/^>>>>>>> theirs$/gm, `>>>>>>> mod "${id}"`));
+    } catch { /* binary or gone: leave as is */ }
+  }
+  return { ok: false, partial: isDirty(root), why: (r.err || r.out).trim() };
+}
+
+// ---- operations that can stop for the agent and be continued or aborted ------
+
+export const loadOp = (root) => (fs.existsSync(opFile(root)) ? readJson(opFile(root)) : null);
+
+export function requireNoOp(root) {
+  const op = loadOp(root);
+  if (op) {
+    throw new ApexError(
+      `An ${op.type} is in progress.`,
+      'modjolt continue   (after fixing what it asked for)   or   modjolt abort   (back to the last good state)',
+    );
+  }
+}
+
+export function requireClean(root) {
+  if (isDirty(root)) {
+    throw new ApexError(
+      'There are unsaved changes in the app.',
+      'modjolt save <mod-name>   to keep them as a mod, or discard them, then run this again',
+    );
+  }
+}
+
+/**
+ * Start rebuilding on `base` with `order`. `drop` lists mod folders to delete on success.
+ */
+export async function startOp(root, cfg, { type, base, order, drop = [], note = '' }, out) {
+  requireNoOp(root);
+  requireClean(root);
+  const op = {
+    type, note, base, order, drop, idx: 0, phase: 'apply', pending: null,
+    prev: { live: headSha(root), base: cfg.base, order: cfg.order, apex: headSha(adir(root)) },
+    lockBefore: lockHash(root),
+    lockStart: lockHash(root),
+    t0: Date.now(),
+  };
+  removeProjectAgentFiles(root); // ours must never collide with a file the new version brings
+  git(root, ['checkout', '-q', '-B', NEXT, base.sha]);
+  writeProjectAgentFiles(root);
+  writeJson(opFile(root), op);
+  return advanceOp(root, cfg, op, out);
+}
+
+function repairBrief(root, op, id, headline) {
+  const mod = loadMod(root, id);
+  const lines = [
+    headline,
+    `  what "${id}" must do (${path.join('.apex', 'mods', id, 'intent.md')}):`,
+    ...readIntent(root, id).split('\n').slice(0, 12).map((l) => `    ${l}`),
+    `  its previous code: .apex/mods/${id}/patch.diff`,
+  ];
+  if (op.prev.base.sha !== op.base.sha && mod.files?.length) {
+    const stat = git(root, ['diff', '--stat=100', op.prev.base.sha, op.base.sha, '--', ...mod.files], { ok: true }).out.trim();
+    if (stat) {
+      lines.push('  what upstream changed in the files it touches:');
+      lines.push(...stat.split('\n').slice(-8).map((l) => `    ${l}`));
+      lines.push(`  see it: git diff ${op.prev.base.sha.slice(0, 10)} ${op.base.sha.slice(0, 10)} -- ${mod.files.slice(0, 6).join(' ')}`);
+    }
+  }
+  return lines;
+}
+
+async function installStep(root, op, out) {
+  let inst;
+  try {
+    inst = await installIfChanged(root, loadCfg(root), op.lockBefore);
+  } catch (e) {
+    // the operation can go on once the install command is right
+    op.phase = 'install';
+    writeJson(opFile(root), op);
+    if (e instanceof ApexError) e.next = 'correct it: modjolt config install "<command>"   then: modjolt continue   (or: modjolt abort)';
+    throw e;
+  }
+  if (inst.ran) out.lines.push(`dependencies reinstalled (${secs(inst.ms)})`);
+  else if (inst.note) out.lines.push(`note: ${inst.note}`);
+  op.lockBefore = lockHash(root);
+}
+
+export async function advanceOp(root, cfg, op, out) {
+  // 0. the new release's own dependencies first, so a mod that needs repair is repaired and checked on a working copy
+  if (op.base.sha !== op.prev?.base?.sha && !op.baseInstalled && op.idx === 0) {
+    await installStep(root, op, out);
+    op.baseInstalled = true;
+    writeJson(opFile(root), op);
+  }
+  // 1. apply mods one by one
+  while (op.idx < op.order.length) {
+    const id = op.order[op.idx];
+    const r = applyPatch(root, id, op.base.sha);
+    if (!r.ok) {
+      if (!r.partial) git(root, ['reset', '-q', '--hard', 'HEAD']);
+      op.pending = id;
+      writeJson(opFile(root), op);
+      out.lines.push(...repairBrief(root, op, id, r.partial
+        ? `✗ "${id}" conflicts with the new code. The conflict markers are in the files now.`
+        : `✗ "${id}" no longer applies at all (the code it changed moved or is gone). Nothing of it is in the tree.`));
+      { const made = loadMod(root, id).base?.ref;
+        if (op.type === 'import' && made && made !== cfg.base.ref) {
+          out.lines.push(`  This mod was made on ${made}; this copy is on ${cfg.base.ref}. The simple way: modjolt abort, then modjolt update ${made}, then import again.`);
+        } }
+      out.next = r.partial
+        ? `resolve the conflict markers so that "${id}" works as intended — or, if the code moved a lot, restore the files (git checkout HEAD -- <file>) and re-implement it from its intent. Do not touch its checks. Then: modjolt continue`
+        : `re-implement "${id}" from its intent on the current code (do not touch its checks), then: modjolt continue`;
+      out.code = 2;
+      return false;
+    }
+    commitMod(root, id);
+    op.idx += 1;
+    op.pending = null;
+    writeJson(opFile(root), op);
+  }
+
+  // 2. dependencies again, only if the mods changed lockfiles
+  if (!op.installed) {
+    await installStep(root, op, out);
+    op.installed = true;
+  }
+
+  // 3. verify every mod together
+  op.phase = 'verify';
+  writeJson(opFile(root), op);
+  for (const id of op.order) {
+    const mod = loadMod(root, id);
+    if (checksChanged(root, mod)) {
+      out.lines.push(`✗ the checks of "${id}" were changed.`);
+      out.next = `modjolt check edit ${id} --reason "<why the check had to change>"   then: modjolt continue`;
+      out.code = 2;
+      return false;
+    }
+  }
+  const results = await runChecks(root, { ...cfg, order: op.order }, op.order);
+  const bad = failures(results);
+  if (bad.length) {
+    const ids = [...new Set(bad.map((b) => b.id))];
+    op.failing = ids;
+    writeJson(opFile(root), op);
+    out.lines.push(`✗ ${bad.length} check(s) fail after the ${op.type}:`);
+    out.lines.push(...describeFailures(bad));
+    const broken = await brokenWithoutMods(root, cfg, op, bad);
+    if (broken.length) {
+      out.lines.push(`✗ ${broken.length} of these are guard checks that also fail on the untouched ${op.base.ref}, with no mod in place:`);
+      out.lines.push(`    ${broken.map((x) => `${x.id} / ${x.name}`).join(', ')}`);
+      out.lines.push('  So the mods\' code is not what breaks them. It is one of two things; the check output above says which:');
+      out.lines.push(`  1. The app changed how it is started or reached in ${op.base.ref} (start command, set-up, login, an API). Compare how the checks start the app with the app's own start script. Then port the checks without weakening what they assert, and record why: modjolt check edit <mod> --reason "<what changed>"`);
+      out.lines.push('  2. The app does not run in this set-up at this version (dependencies, tool versions). Fix the set-up: modjolt config install "<command>", modjolt install.');
+      const eng = engineNote(root);
+      if (eng) out.lines.push(`  note: ${eng}`);
+      out.lines.push('  If neither can be done: modjolt abort returns to the last good state.');
+      out.next = 'find out which of the two it is, fix that (not the mods\' code), then: modjolt continue   — or: modjolt abort';
+      out.code = 2;
+      return false;
+    }
+    for (const id of ids) out.lines.push(...repairBrief(root, op, id, `repair "${id}":`));
+    out.lines.push('  If the app changed how a check must reach it (login, start-up, an API), port the check and record why:');
+    out.lines.push('    modjolt check edit <mod> --reason "<why>"   — never weaken what a check asserts.');
+    out.next = ids.length === 1
+      ? `fix the code of "${ids[0]}" in the working tree, then: modjolt continue`
+      : 'fix the code of each mod in the working tree, then: modjolt continue   (each changed file goes to the mod that owns it)';
+    out.code = 2;
+    return false;
+  }
+
+  // 4. finish: the new stack becomes the live one
+  await finishOp(root, cfg, op, results, out);
+  return true;
+}
+
+/**
+ * Of the failing checks, those known to pass without their mod (guards) are
+ * run once on the bare release. The ones that fail there too say the app or
+ * its set-up is broken at this version, which no repair of a mod can fix.
+ */
+async function brokenWithoutMods(root, cfg, op, bad) {
+  if (isDirty(root)) return [];
+  const suspects = bad.filter((b) => {
+    const mod = loadMod(root, b.id);
+    return proofOf(root, mod, b.name) === 'guard' || mod.claimedGuards?.includes(b.name);
+  });
+  if (!suspects.length) return [];
+  const broken = [];
+  await atState(root, op.base.sha, async () => {
+    for (const id of [...new Set(suspects.map((s) => s.id))]) {
+      const only = suspects.filter((s) => s.id === id).map((s) => s.name);
+      const r = await runChecks(root, { ...cfg, order: op.order }, [id], { only, useCache: false });
+      broken.push(...r[id].filter((x) => x.status === 'fail' || x.status === 'timeout').map((x) => ({ id, name: x.name })));
+    }
+  });
+  return broken;
+}
+
+async function finishOp(root, cfg, op, results, out) {
+  git(root, ['branch', '-f', LIVE, 'HEAD']);
+  git(root, ['checkout', '-q', LIVE]);
+  git(root, ['branch', '-q', '-D', NEXT], { ok: true });
+  for (const c of stackCommits(root, op.base.sha)) regenPatch(root, c.id, c.sha, op.base);
+  for (const id of op.drop) fs.rmSync(modDir(root, id), { recursive: true, force: true });
+  cfg.base = op.base;
+  cfg.order = op.order;
+  cfg.open = null;
+  // new or changed checks (an imported mod, a ported check) get their proof now
+  const proofs = await proveAll(root, cfg, op.order);
+  for (const [id, got] of Object.entries(proofs)) {
+    if (got.length) out.lines.push(`  proven for "${id}": ${got.join(', ')} (fail without the mod, pass with it)`);
+  }
+  fs.rmSync(opFile(root), { force: true });
+  snapshot(root, cfg, `${op.type}${op.note ? `: ${op.note}` : ''}`);
+  const n = Object.values(results).flat().length;
+  if (op.prev.base.sha !== op.base.sha) {
+    // mods that carried over untouched: upstream may still have changed the code around them
+    for (const id of op.order.filter((i) => !(op.repaired || []).includes(i))) {
+      const files = loadMod(root, id).files || [];
+      if (!files.length) continue;
+      const changed = git(root, ['diff', '--name-only', op.prev.base.sha, op.base.sha, '--', ...files], { ok: true }).out.split('\n').filter(Boolean);
+      if (changed.length) out.lines.push(`  "${id}" carried over, and upstream also changed ${changed.length} file(s) it touches: ${changed.slice(0, 5).join(', ')} — review: git diff ${op.prev.base.sha.slice(0, 10)} ${op.base.sha.slice(0, 10)} -- ${changed.slice(0, 5).join(' ')}`);
+    }
+  }
+  out.lines.push(`✓ ${op.type} finished in ${secs(Date.now() - op.t0)}: ${op.order.length} mod(s) in place, ${n} check(s) green.`);
+  { const u = useState(root, loadCfg(root)); if (u?.stale) out.lines.push(`  ! ${u.line}`); }
+  if (op.type === 'update' && op.order.length) out.lines.push("  (These are the mods' own checks. The app's own tests are a separate question: modjolt test)");
+  out.op = { type: op.type, ms: Date.now() - op.t0, mods: op.order.length, checks: n };
+  { const c = loadCfg(root); out.next = c.order.length && !useState(root, c) ? 'modjolt use   (make this copy the app the user really runs), then tell the user the result in plain words' : 'tell the user the result in plain words; modjolt status shows every mod'; }
+}
+
+/** The agent fixed what the op stopped for. */
+export async function continueOp(root, cfg, { modArg }, out) {
+  const op = loadOp(root);
+  if (!op) throw new ApexError('Nothing is in progress.', 'modjolt status');
+  if (op.phase === 'install' || (op.phase === 'apply' && !op.pending)) {
+    // stopped at installing dependencies, not at a mod: nothing to fold, just go on
+    op.phase = 'apply';
+    writeJson(opFile(root), op);
+  } else if (op.phase === 'apply') {
+    const id = op.pending;
+    git(root, ['add', '-A']);
+    const staged = git(root, ['diff', '--cached']).out;
+    if (/^\+(<<<<<<<|>>>>>>>) /m.test(staged)) {
+      throw new ApexError('There are still conflict markers (<<<<<<< / >>>>>>>) in the files.', 'resolve them, then: modjolt continue', 2);
+    }
+    if (!staged.trim()) {
+      throw new ApexError(`"${id}" has no code in the tree yet.`, `implement "${id}" from its intent, then: modjolt continue   (or: modjolt abort)`, 2);
+    }
+    commitMod(root, id, { worked: true });
+    tookFromWorkingCopy(root, [id]);
+    op.idx += 1;
+    op.pending = null;
+    op.repaired = [...new Set([...(op.repaired || []), id])];
+    writeJson(opFile(root), op);
+  } else if (isDirty(root)) {
+    let id = modArg || (op.failing?.length === 1 ? op.failing[0] : null);
+    if (id && !op.order.includes(id)) id = null;
+    if (id) {
+      foldInto(root, op.base.sha, id, { during: op.type });
+      tookFromWorkingCopy(root, [id]);
+      op.repaired = [...new Set([...(op.repaired || []), id])];
+    } else {
+      // Several mods are being repaired at once: each changed file goes to the one mod that owns it.
+      git(root, ['add', '-A']);
+      const files = git(root, ['diff', '--cached', '--name-only']).out.split('\n').filter(Boolean);
+      const owned = Object.fromEntries(op.order.map((m) => [m, loadMod(root, m).files || []]));
+      const groups = {};
+      const unowned = [];
+      for (const f of files) {
+        const owners = op.order.filter((m) => owned[m].includes(f));
+        if (owners.length === 1) (groups[owners[0]] ||= []).push(f);
+        else unowned.push(f);
+      }
+      if (unowned.length) {
+        git(root, ['reset', '-q']);
+        throw new ApexError(
+          `Cannot tell which mod these changed files belong to: ${unowned.slice(0, 8).join(', ')}.`,
+          `fix one mod at a time: keep only that mod's changes in the tree, then: modjolt continue --mod <${(op.failing || op.order).join(' | ')}>`, 2);
+      }
+      const patches = Object.entries(groups).map(([m, fs_]) => [m, git(root, ['diff', '--cached', '--binary', '--', ...fs_]).out]);
+      git(root, ['reset', '-q', '--hard', 'HEAD']);
+      for (const [m, patch] of patches) {
+        git(root, ['apply', '--index', '--whitespace=nowarn', '-'], { input: patch });
+        foldInto(root, op.base.sha, m, { during: op.type });
+        tookFromWorkingCopy(root, [m]);
+        op.repaired = [...new Set([...(op.repaired || []), m])];
+      }
+      out.lines.push(`  your changes went to: ${patches.map(([m, p]) => m).join(', ')} (each file to the mod that owns it)`);
+    }
+    writeJson(opFile(root), op);
+  }
+  const done = await advanceOp(root, cfg, op, out);
+  if (done && op.repaired?.length) {
+    const carried = op.order.filter((i) => !op.repaired.includes(i));
+    out.lines.push(`  needed a fix during this ${op.type} (made by you): ${op.repaired.join(', ')}${carried.length ? `   carried as is: ${carried.join(', ')}` : ''}`);
+  }
+  return done;
+}
+
+export function abortOp(root, out) {
+  const op = loadOp(root);
+  if (!op) throw new ApexError('Nothing is in progress.', 'modjolt status');
+  git(root, ['rebase', '--abort'], { ok: true });
+  git(root, ['reset', '-q', '--hard', 'HEAD']);
+  git(root, ['clean', '-fdq']);
+  removeProjectAgentFiles(root);
+  git(root, ['checkout', '-q', '-f', LIVE]);
+  git(root, ['reset', '-q', '--hard', op.prev.live]);
+  writeProjectAgentFiles(root);
+  if ((op.installed || op.baseInstalled) && lockHash(root) !== (op.lockStart || op.lockBefore)) out.lines.push('  note: dependencies were reinstalled for the cancelled version: modjolt install');
+  git(root, ['branch', '-q', '-D', NEXT], { ok: true });
+  const a = adir(root);
+  // commands corrected while the operation was stopped (a fixed install command) are not thrown away
+  const cmds = loadCfg(root).commands;
+  git(a, ['reset', '-q', '--hard', op.prev.apex]);
+  git(a, ['clean', '-fdq']);
+  fs.rmSync(opFile(root), { force: true });
+  { const c = loadCfg(root); if (JSON.stringify(c.commands) !== JSON.stringify(cmds)) { c.commands = cmds; snapshot(root, c, 'commands corrected'); } }
+  out.lines.push(`✓ ${op.type} cancelled. Everything is back to the last good state.`);
+}
+
+/**
+ * Put the uncommitted changes into mod `id`'s commit. The top mod is amended;
+ * a lower one is rewritten with git's own autosquash, which reports honestly
+ * when later mods are in the way.
+ */
+export function foldInto(root, baseSha, id, { during = null } = {}) {
+  const commits = stackCommits(root, baseSha);
+  const target = commits.find((c) => c.id === id);
+  if (!target) throw new ApexError(`"${id}" is not in the stack.`);
+  git(root, ['add', '-A']);
+  if (commits[commits.length - 1].id === id) {
+    git(root, ['commit', '-q', '--amend', '--no-edit', '--allow-empty']);
+    return;
+  }
+  git(root, ['commit', '-q', `--fixup=${target.sha}`]);
+  const r = git(root, ['rebase', '-q', '-i', '--autosquash', baseSha], { ok: true, env: { ...process.env, GIT_SEQUENCE_EDITOR: 'true' } });
+  if (r.code !== 0) {
+    git(root, ['rebase', '--abort'], { ok: true });
+    git(root, ['reset', '-q', '--mixed', 'HEAD~1']);
+    const later = commits.slice(commits.findIndex((c) => c.id === id) + 1).map((c) => c.id).join(', ');
+    throw new ApexError(
+      `This change overlaps mods built after "${id}" (${later}), so it cannot go inside "${id}".`,
+      during
+        ? `this fix belongs to a later mod: modjolt continue --mod <${later.split(', ').join(' | ')}>`
+        : `keep it as its own mod on top: modjolt new ${id}-more "<what it adds>" --on ${id}   then: modjolt save`,
+      2,
+    );
+  }
+}
+
+/** Prove unproven checks of every listed mod, updating mod.json. Returns newly proven names per mod. */
+export async function proveAll(root, cfg, ids) {
+  const summary = {};
+  const commits = stackCommits(root, cfg.base.sha);
+  for (const id of ids) {
+    const mod = loadMod(root, id);
+    const at = commits.find((c) => c.id === id);
+    summary[id] = at ? await proveChecks(root, cfg, mod, `${at.sha}^`) : [];
+    relock(root, mod);
+    saveMod(root, mod);
+  }
+  return summary;
+}

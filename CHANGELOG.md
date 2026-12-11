@@ -1,0 +1,127 @@
+# Changelog
+
+## 0.3.0 (release candidate, not published)
+
+rc.18, official home (no change to the engine or its security):
+- Official addresses: releases and the two demonstration mods now live under https://github.com/modjolt. Generated mod pages link to the official release page.
+- README, first-time guide, security contact and generated mod pages describe the sandbox as it is since rc.17 (home folder closed, writes only inside the app copy, no network except the dependency download).
+- Brand files in `docs/brand/`; issue and pull request templates; the release script writes to `./dist` by default.
+
+Trust boundary:
+- Nothing of someone else's mod runs before the user approves it: not its checks, not a dependency install or build of the app with it, not the app's own tests, not the app. `apex import` stops before anything runs; `--preview` shows the code and the check commands and runs nothing. Before, checks of a mod the screen did not flag ran in the sandbox at import, and approval was needed only for the program the user runs.
+- An approval is bound to the code, the checks and their permissions, the check files, the intent, the pinned parents, the commands the mod suggests and the app. Any change asks again; the same content is not asked again in another project. Approvals recorded by earlier versions covered less and no longer count: `apex approve` (no name) asks once for everything waiting.
+- `apex approve` refuses inside an AI agent's environment or when an agent started it, not only without a terminal. Several mods are approved with one answer.
+- Isolated runs keep package caches and temporary files in a per-project untrusted zone and can no longer write the user's own caches (`~/.npm`, `~/.cargo`, `~/go`, `~/.gradle`, `~/Library/Caches`) or per-user temporary and cache folders. A zone someone else's code wrote is emptied before a trusted install uses it. This closes the cache-poisoning path documented in 0.2.9.
+- A dependency install with someone else's mod in the app runs in the sandbox (network on, secrets off); with no sandbox, such a mod is not run at all.
+
+From an independent review of 0.3.0-rc.1 (5 confirmed findings, all fixed in rc.2):
+- A whole set-up's test command from someone else is shown, never taken over (it could run before any approval and lead to code running outside the sandbox).
+- After someone else's code ran in a project and is no longer in it, the untrusted zone is emptied and ignored dependency and build folders are removed before any trusted install, build or use.
+- Checks cannot write instructions AI agents read in the project (`AGENTS.md`, `CLAUDE.md`, `.claude/`, `.cursor/`, `.mcp.json`, …).
+- A copy made on simulated approvals does not run outside the simulation.
+- The approval shows every check command in full, the check files and every version of the code; terminal control codes in someone else's text are shown, not obeyed.
+- From the re-review of rc.2: the "someone else's code ran here" record lives outside the project's history, so undo, abort or rollback cannot clear it; agent, editor and git-hook files are protected at any depth (not only at the top); invisible and direction-changing characters in someone else's text are shown as codes; symlinked dependency folders are removed too; a person's approval lifts a copy waiting on simulated ones.
+- From acceptance of rc.4 and rc.5: apps whose `prepare` runs husky (Excalidraw uses husky 7) install again: isolated installs set `HUSKY=0` for husky 9 and find no repository, so husky 7 and 8 skip their hook set-up too (no hook folder is writable from an isolated run); `apex status` marks a simulated approval as such; a failed install while preparing the copy in use is a plain error.
+- rc.16: a run command written with $MODJOLT_ROOT or $MODJOLT_BUILD now works in the app's own command (found by acceptance of rc.15, which was not released); hints name the MODJOLT_* variables.
+- rc.17, secure by default:
+  - Every isolated step reads with default deny: home folders, other drives and temporary folders are closed as a whole, and only the app, its isolated zone, the toolchains and ModJolt's own code are opened again. The environment is an allow-list.
+  - With someone else's mod in the app, dependencies install in two isolated steps: first the download, with no scripts; then the install scripts, with no network.
+  - Mods that bring a non-registry dependency source are refused. So are package-manager configuration, and dependency files changed in ways a screen cannot read. Checks and builds cannot write package.json or lock files.
+  - A browser for checks is started by ModJolt in a sandbox of its own, with a switch and address allow-list, bounded time and a watchdog.
+  - Once untrusted, never automatically trusted: the record that someone else's code ran for a project is kept in ModJolt's own state, outside every place isolated code can write, written before that code runs and never cleared (removal, rollback, update, restart). The project's installs and builds stay isolated. The record is also kept in the project's `.git`, so a moved folder stays untrusted; with no sandbox nothing of such a project runs. The copy in use now lives outside the project (`~/Library/Application Support/ModJolt/active/`), so nothing planted in or above the project is found from it. It is built in a throwaway folder there, with a zone of its own and no read access to the working copy, then sealed into a new folder from ModJolt's own commits plus fresh copies of the install and build output (absolute links, and links leading out of it, are refused). A process still running from an earlier step cannot change what the user runs. Replayed mods are committed from what git applied out of ModJolt's records, never from the working copy. A simulated review marks the copy SIMULATED. The user's own changes saved in such a working copy run only after the user approves exactly that content. This replaces the earlier clean-up that made a project trusted again after the mod was removed.
+  - When an isolated step ends, its process group and every process seen descending from it are stopped (only those). A process deliberately detached and orphaned within milliseconds can outlive the step inside its sandbox; see SECURITY.md.
+  - Approvals name their two scopes (isolated checks and builds; the app runs with your rights) and are bound to the security policy version. Older approvals ask again.
+  - The test suite and every browser request are time-limited (a test hang on 2026-12-11 is documented in the release evidence).
+- rc.15: ModJolt identity. The command is `modjolt`, the Claude Code skill `modjolt`, new app copies go to `~/modjolt`, documented variables are `MODJOLT_*`. An earlier installation's own `apex` command, `apex-mods` skill, app-folder notes and `~/apex` apps folder are recognised by ModJolt's marks and records and carried over; anything else of those names is never touched. On-disk format, approvals, pinned mods and their hashes are unchanged; checks receive both `MODJOLT_*` and `APEX_*` variables. Uninstall lists what it keeps, including app commands made by `use --link` and how to remove them. Shorter install request; README, first-time guide, security summary and mod pages reworded; mod pages no longer carry install instructions for ModJolt itself, only a link to the official page.
+- rc.14: the copy-paste request asks for a new local copy of the app, so an agent no longer stops to ask whether to reuse an existing one.
+- rc.13: a yarn project whose start script needs yarn is started through corepack when yarn is not installed (Excalidraw now starts with no manual setting); uninstall also removes the agent notes ModJolt wrote into app folders under ~/apex; a shared mod's README follows the launch layout (get this feature, compatibility and verification table, make it yours, update or remove, credits); README follows the launch copy; first-time guide docs/QUICKSTART.md.
+- README opens with a 29-second recording of the real Excalidraw journey; evidence from real GitHub links and real Claude Code sessions added to docs/EVIDENCE.md (rc.12, documentation only).
+- A mod installed before 0.3.0, or approved only in a simulation, is no longer approved as it sits on disk: `apex approve` points to `apex import '<its source>' --replace`, which fetches it again, shows it and asks for approval of exactly what arrived.
+- rc.8 re-ran failing checks once; rc.9 removes that again: the failures it was meant for came from Chrome stalling on the macOS keychain in the simulated users' separate home folders, not from timing, and it doubled the time of every expected failure while a mod is written checks-first.
+- From the re-review of rc.3: dependency folders are writable only during installs, not by checks; ignored `vendor/` and `site-packages/` are cleared too; `apex rollback` clears like `undo`.
+- Also: pack entries must be plain mod names; checks cannot reach the container engine's socket; an install command starting `python3 -m` is no longer replaced.
+
+Other:
+- `apex test` tells a changed snapshot, an assertion and an error the code throws apart. An error is never accepted as intended, and an error accepted earlier no longer counts. Results remembered by older versions compare correctly (a failure on the untouched release could show up as new).
+- A start command with `"$APEX_BUILD/…"` in quotes makes a working launcher; the launcher no longer doubles the snapshot path.
+- `apex check add <mod> <name> <command>` is refused with the right form (the mod's name was taken as the check's).
+- `apex check` and `apex save` say to approve when someone else's mod is waiting, instead of "fix the code".
+- With `CLAUDE_CONFIG_DIR` set, the Claude Code skill is placed there.
+
+## 0.2.9 (release candidate, not published)
+
+From a third independent review:
+- A check that changes the app's own files fails, and `apex save` refuses while those files are still as the check left them. Before, a check of an imported mod could write a file (a `postinstall` script, an `.npmrc`) that the next save committed into the user's own mod and the install then ran.
+- Nothing in `.apex` is open to checks any more, including the Python environment the install command uses (a check could plant code there that ran outside the sandbox). Checks use `$TMPDIR` for scratch space.
+- The tool's git calls switch off Git LFS filters.
+- Linux: `/var/tmp` is writable in the sandbox, as on macOS.
+- `apex test`: an accepted failure matches whether or not the test runner printed a duration (an accepted failure could come back as new).
+
+## 0.2.8 (superseded)
+
+From a second independent review, of the 0.2.7 fixes:
+- Checks cannot write the repository (`.git`). Before, moving `.git` aside let a check rewrite its config (a file-system monitor runs a program on the next `git status`), and replace refs could change what the snapshot checks out. Every git call the tool makes also ignores replace refs and file-system monitors.
+- The user's command is built inside its snapshot, never copied from the working copy's build.
+- Someone else's build command is shown, never taken over; only first-party examples bring theirs.
+- A launcher made before snapshots is upgraded after every command, including one that stopped halfway.
+- Regressions from 0.2.7 fixed: checks can open terminals again (`/dev/ptmx`, used by pexpect and node-pty) and write `/private/var/tmp`. Sibling projects stay protected when the tool's home folder is inside a temporary folder.
+
+## 0.2.7 (superseded)
+
+From an independent review of the security-critical code (9 findings, all fixed):
+- The sandbox denies writes by default: only the project, package caches and temporary folders are writable. Before, a check could write anywhere outside the home folder (for example a folder on PATH).
+- Checks cannot change the tool's state in `.apex`: the snapshot the user's command runs, pending imports, remembered results. Only a build writes its output folder.
+- The snapshot the user runs gets its own fresh dependency install; nothing is copied from the working copy's dependency folders.
+- A whole set-up's start command is shown, never taken over (it would become the program the user runs). A build command is taken over only where a sandbox exists. `--preview` saves nothing.
+- Exporting again into an earlier export replaces only the export's own files (a `.git` folder, a LICENSE and other files stay). A blocked export leaves the earlier one untouched.
+- The archive check reads PAX extended headers as tar does, and the unpacked folder is checked again for links.
+- A launcher made before snapshots is upgraded even while an approval is pending.
+- `apex approve` refuses when a pending mod's files changed after they arrived.
+- Installer: reinstalling the version in use keeps the real previous version and never deletes the folder in use. The Claude Code skill counts as the tool's own only with its mark, not by its name.
+- Bundled examples imported by name are first-party.
+
+## 0.2.6 (superseded)
+
+- `apex import --preview` shows each version of a mod's code once (it repeated the copies kept for other releases). Found in session B1.
+- Migration, rollback and uninstall guide: docs/UPGRADING.md.
+
+## 0.2.5 (superseded)
+
+- The address prefix that stands for a public host in acceptance runs (`MODJOLT_PUBLIC_PREFIX`) is not flagged by the export scan. Real GitHub addresses never were. Found when user A shared an extension of a simulated-GitHub mod.
+
+## 0.2.4 (superseded)
+
+From the golden journey's sessions A1 and A2:
+- `apex import --preview`: see a mod, what it touches and its code, with nothing applied and nothing run.
+- The approval needed before someone else's mod runs as your app is said at import and in `apex status`, not only at `apex use`.
+- `apex approve` treats input that ends without an answer as a refusal (it crashed).
+- Sharing an extension of a received mod carries the parent's public link and its original author; `export --all` no longer relabels other people's mods with the exporter's name; `export --title`; "e.g." no longer ends a generated title.
+
+## 0.2.3 (superseded)
+
+- The official release address (when set) is not flagged by the export scan.
+
+## 0.2.2 (superseded before use)
+
+- Remembered check results are forgotten when the tool's version changes. Found in the golden journey: a guard check's failure caused by the 0.2.0 sandbox bug was reused after the upgrade and shown as proof.
+
+## 0.2.1 (superseded before use)
+
+- Checks may write to the user's own temporary folder when it is inside the home folder (`TMPDIR=~/tmp`, common on Linux). Found in the golden journey: every check of the Prettier example failed with EPERM.
+
+## 0.2.0 (built locally, superseded by 0.2.1 before any use)
+
+- The program you use never runs code that is not finished: `apex use --link` runs an activated snapshot (its own checkout, dependencies and build), switched in one step after a command finishes. Checks, updates, repairs, crashes and stale locks cannot expose stock or unverified code; with no finished snapshot the command refuses instead of falling back.
+- Someone else's mod becomes the program you run only after your own approval of that content.
+- Sharing: exports carry a content hash, pinned parents, author, evidence and licence note, plus a GitHub-ready README with a copy-paste prompt. Secrets and local paths block an export.
+- Importing: archives screened before unpacking; git sources pinned to a commit with hooks, filters and submodules off; parents must match their pin; a different mod with the same name is never overwritten (`--replace` for a newer version, with everything built on it checked again).
+- Arriving with only a link: `apex import <link>` outside an app says which app and version it needs and the next step.
+- `apex find`: optional public GitHub discovery by topic; never installs.
+- Updates warn before a release that changes how the app stores data; abort reinstalls the restored version's dependencies; remembered results are tied to the runtime and install command.
+- `apex discard` keeps the recorded install, build, test and run commands.
+- User-level installer and uninstaller; reproducible release archive with SHA-256.
+- Regression tests for the five problems found in the Prettier product trial.
+
+## 0.1.0
+
+Mods MVP: intent, proven checks and code; update, import, export, undo; app test comparison; `apex use`.

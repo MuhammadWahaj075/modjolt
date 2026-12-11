@@ -1,0 +1,10 @@
+# Contributing
+
+Thank you for helping. Small, focused pull requests are easiest to review.
+
+- **Bugs**: open an issue with what you ran, what you expected and what happened (`modjolt status` output and the relevant `.apex/logs/` file help). Security problems: see [SECURITY.md](SECURITY.md), never a public issue.
+- **Code**: plain Node.js (20+), no dependencies. Run `npm test` before sending. Every fix comes with a test that fails without it. Never weaken a test to make it pass.
+- **Mods**: you do not need to contribute here to share a mod. Publish it in your own GitHub repository (`modjolt export <mod> --author "<you>"` makes the folder and its README) and add the topics `vibe-modding` and `<app>-mod`. To propose it for the curated examples list, open a pull request that links it; it is reviewed for real use, provenance, safety and licence, not for stars.
+- **AI-assisted contributions** are welcome when you have read and run what you submit, and you say so in the pull request. You are responsible for it as if you wrote it.
+- **Licence of a mod**: a mod changes someone else's app, so sharing it follows that app's licence. Respect the upstream project's contribution and AI policies; this project never opens issues or pull requests in other projects on anyone's behalf.
+- **Not wanted**: mods that bypass paid features, licensing, authentication or authorisation, or that enable surveillance or other misuse.

@@ -1,0 +1,144 @@
+#!/usr/bin/env node
+import fs from 'node:fs';
+import { ApexError, printable } from '../src/util.mjs';
+import { findRoot, loadCfg, logEvent } from '../src/project.mjs';
+import { loadOp } from '../src/stack.mjs';
+import { buildCurrent } from '../src/checks.mjs';
+import * as c from '../src/commands.mjs';
+import { exportCmd, importCmd, approve } from '../src/share.mjs';
+import { setup, guide } from '../src/agents.mjs';
+import { appTest } from '../src/apptest.mjs';
+import { use, refreshUse, upgradeLauncher } from '../src/use.mjs';
+import { find } from '../src/find.mjs';
+
+const COMMANDS = {
+  get: c.get, init: c.init, new: c.newMod, edit: c.edit, discard: c.discard, check: c.check, save: c.save,
+  remove: c.remove, update: c.update, continue: c.cont, abort: c.abort, undo: c.rollback, rollback: c.rollback,
+  history: c.history, status: c.status, show: c.show, config: c.config, install: c.install,
+  export: exportCmd, import: importCmd, approve, setup, guide, test: appTest, use, find,
+};
+
+const HELP = `modjolt — the features you want in open-source apps you use, made with your own AI agent and kept working
+
+  modjolt get <url | owner/repo | name> [version]   fetch an app, ready to change (default: latest release)
+  modjolt init                                the same, inside a copy you already have
+  modjolt new <mod> "<intent>" [--on m]       start a change (a mod), optionally on top of another mod
+  modjolt check add <name> "<command>"        add a check to the open mod   (--net, --timeout <s>)
+  modjolt check [mod]                         run checks
+  modjolt save                                prove the mod works, keep the others working, record it
+  modjolt edit <mod>                          extend a mod
+  modjolt remove <mod>                        take a mod out
+  modjolt update [version]                    move to a new release, carrying every mod
+  modjolt continue | abort                    after an update/import/remove stopped for a fix
+  modjolt undo | history | rollback <n>       go back
+  modjolt status | show <mod>                 what is installed and whether it is verified
+  modjolt use [--link [folder] | --note "…" | --off]   make this copy the app the user really runs
+  modjolt test [--accept --reason "…"]        the app's own tests: only failures your mods introduce
+  modjolt export <mod> | --all [folder] [--tar]   share (default folder: ~/modjolt/exports)
+  modjolt import <folder | .tgz | git url | example> [--preview]   add someone's mod (inspected, isolated); --preview: look only, nothing runs
+  modjolt approve <mod>                       the user's own approval for a sensitive imported mod
+  modjolt find "<words>" [--app o/r]          look for public mods on GitHub (optional; never installs)
+  modjolt setup | guide                       teach your agents; print the agent guide
+  modjolt config | install                    how the app installs / builds / tests / runs
+
+Agents: read "modjolt guide" once before the first command. Every command ends with a NEXT: line. Add --json for machine output.`;
+
+const VALUE_FLAGS = new Set(['dir', 'ref', 'on', 'mod', 'reason', 'timeout', 'to', 'note', 'as', 'author', 'url', 'app', 'title']);
+const FLAGS = new Set([...VALUE_FLAGS, 'json', 'net', 'all', 'tar', 'accept', 'fresh', 'remote', 'help', 'h', 'keep-install', 'link', 'off', 'replace', 'preview']);
+
+function parse(argv) {
+  const a = { _: [] };
+  for (let i = 0; i < argv.length; i++) {
+    const t = argv[i];
+    if (t.startsWith('--') && t.length > 2 && !t.includes(' ')) {
+      const [k, v] = t.slice(2).split(/=(.*)/s);
+      if (v !== undefined) a[k] = v;
+      else if (VALUE_FLAGS.has(k)) a[k] = argv[++i];
+      else a[k] = true;
+    } else a._.push(t);
+  }
+  return a;
+}
+
+const [name, ...rest] = process.argv.slice(2);
+const args = parse(rest);
+const out = { lines: [], next: null, code: 0 };
+const t0 = Date.now();
+
+if (!name || name === 'help' || name === '--help' || name === '-h' || args.help || args.h) {
+  console.log(HELP);
+  process.exit(0);
+}
+if (name === 'version' || name === '--version' || name === '-v') {
+  console.log(JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version);
+  process.exit(0);
+}
+if (name === 'undo') args._ = ['1'];
+
+const fn = COMMANDS[name];
+// One command at a time per project: two at once (agents like to run things in
+// parallel) would overwrite each other's records.
+const READ_ONLY = new Set(['status', 'show', 'history', 'guide', 'setup', 'get', 'find']);
+let lockDir = null;
+async function takeLock() {
+  const root0 = findRoot();
+  if (!root0 || READ_ONLY.has(name)) return;
+  const dir = `${root0}/.git/apex.lock`; // outside the records ModJolt snapshots
+  const t = Date.now();
+  for (;;) {
+    try { fs.mkdirSync(dir); fs.writeFileSync(`${dir}/pid`, String(process.pid)); lockDir = dir; return; } catch { /* held */ }
+    let pid = 0;
+    try { pid = Number(fs.readFileSync(`${dir}/pid`, 'utf8')); } catch { /* being written */ }
+    let alive = true;
+    if (pid) { try { process.kill(pid, 0); } catch { alive = false; } }
+    if (pid && !alive) { fs.rmSync(dir, { recursive: true, force: true }); continue; } // left behind by a crash
+    if (Date.now() - t > 15000) throw new ApexError('Another modjolt command is still running in this project.', 'wait for it to finish, then run this again (run modjolt commands one after another, not in parallel)', 3);
+    await new Promise((r) => setTimeout(r, 150));
+  }
+}
+const dropLock = () => { if (lockDir) { fs.rmSync(lockDir, { recursive: true, force: true }); lockDir = null; } };
+process.env.GIT_NO_REPLACE_OBJECTS = '1'; // every git ModJolt starts, however it is started
+process.on('exit', dropLock);
+for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { dropLock(); process.exit(130); });
+try {
+  await takeLock();
+  if (!fn) throw new ApexError(`Unknown command "${name}".`, 'modjolt help');
+  // a flag ModJolt does not know is refused, never silently dropped
+  const unknown = Object.keys(args).filter((k) => k !== '_' && !FLAGS.has(k));
+  if (unknown.length) throw new ApexError(`Unknown option --${unknown[0]}.`, 'modjolt help   (options: --ref --dir --on --mod --reason --timeout --to --net --all --tar --fresh --accept --json)');
+  await fn(args, out);
+  // leave the build folder holding the app as it now is
+  if (out.code === 0 && !args.preview && ['save', 'undo', 'rollback', 'update', 'remove', 'import', 'continue', 'abort', 'reorder', 'approve'].includes(name)) {
+    const root = findRoot();
+    if (root && !loadOp(root)) {
+      const b = await buildCurrent(root, loadCfg(root));
+      if (b && !b.ok) out.lines.push('  ! the build folder could not be brought up to date (see .apex/logs/build.log); the next modjolt check builds again');
+      else if (b) out.lines.push(`  the build folder ($APEX_BUILD) now holds this state (${b.ms > 5000 ? `built in ${Math.round(b.ms / 1000)}s` : 'built'})`);
+      // the command the user runs switches to this state only now that it is finished
+      await refreshUse(root, loadCfg(root), out);
+    }
+  }
+} catch (e) {
+  if (!(e instanceof ApexError)) {
+    out.lines.push(`internal error: ${e.stack || e.message}`);
+    out.code = 70;
+  } else {
+    out.lines.push(`✗ ${e.message}`);
+    out.next = e.next || out.next;
+    out.code = e.exitCode || 1;
+  }
+}
+
+const root = findRoot();
+if (root) { try { upgradeLauncher(root, loadCfg(root)); } catch { /* not a project yet */ } }
+if (root && name !== 'guide') {
+  logEvent(root, { cmd: name, args: args._.slice(0, 2).map((s) => String(s).slice(0, 60)), ms: Date.now() - t0, code: out.code, ...(out.op ? { op: out.op } : {}) });
+}
+if (args.json) {
+  console.log(JSON.stringify({ ok: out.code === 0, code: out.code, lines: out.lines, next: out.next, ...(out.json || {}), ...(out.op ? { op: out.op } : {}) }, null, 2));
+} else {
+  // every line may carry someone else's text (an intent, a check name): codes are shown, not obeyed
+  if (out.lines.length) console.log(out.lines.map(printable).join('\n'));
+  if (out.next) console.log(`NEXT: ${printable(out.next)}`);
+}
+process.exit(out.code);
