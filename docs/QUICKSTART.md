@@ -9,10 +9,10 @@ This guide assumes you have never used git or ModJolt. You talk to Claude Code i
 - **Node.js 20, 22 or 24.** Check: in Terminal, `node --version`. If it is missing or older, install the LTS version from https://nodejs.org. Node 25 and newer are not supported in this preview: they no longer include Corepack, which Excalidraw's setup uses.
 - **git.** Check: `git --version`. If macOS offers to install the "command line developer tools", accept.
 - **Google Chrome**, for the Excalidraw example: its checks open Excalidraw in a hidden Chrome window to confirm the grid is drawn.
-- About **5 GB of free disk space** and a network connection for the Excalidraw example (a small tool like Prettier needs far less).
+- About **10 GB of free disk space** (one Excalidraw journey used about 8.5 GB) and a network connection for the Excalidraw example (a small tool like Prettier needs far less).
 - **Only for private early access:** a GitHub account that has been given access to the ModJolt repositories, and the GitHub command-line tool signed in to it. In Terminal: `brew install gh` (or see https://cli.github.com), then `gh auth login` and follow the prompts, answering **Yes** to "Authenticate Git with your GitHub credentials?" (already signed in? run `gh auth setup-git` once). Claude Code uses it to download from the private links.
 
-Plan on about 10 to 15 minutes the first time for Excalidraw, most of it waiting while Excalidraw downloads and builds.
+Plan on about an hour the first time for Excalidraw, most of it waiting while Excalidraw is installed, built and checked in isolation, then prepared as the copy you run. We measured about 40 to 55 minutes with the app on an external USB SSD; an internal disk is likely faster but has not been measured yet.
 
 **Use a test setup for your first tries.** The customised app runs with your own rights, like any program you install. Best: a separate standard macOS user (System Settings → Users & Groups). At least: a browser profile you don't use for anything else, and only throwaway drawings. Web apps you run on your own computer at the same address (for example `localhost:3000`) share that browser's stored data. Undo puts the app's code back; it does not undo what the app saved.
 
@@ -82,7 +82,7 @@ Note where it stopped and what it said, in your own words. Do not send passwords
 To install ModJolt without any mod, paste this into Claude Code:
 
 ```text
-Install ModJolt from its official release https://github.com/modjolt/modjolt/releases/tag/v0.3.0-rc.19 and, before installing, verify the release and the downloaded file with gh (gh release verify v0.3.0-rc.19 -R modjolt/modjolt, then gh release verify-asset v0.3.0-rc.19 <the file> -R modjolt/modjolt) and check the file against the release's published SHA-256 file. Stop if any check fails. Don't change my shell profile; tell me if a PATH change is needed.
+Install ModJolt from its official release https://github.com/modjolt/modjolt/releases/tag/v0.3.0-rc.20 and, before installing, verify the release and the downloaded file with gh (gh release verify v0.3.0-rc.20 -R modjolt/modjolt, then gh release verify-asset v0.3.0-rc.20 <the file> -R modjolt/modjolt) and check the file against the release's published SHA-256 file. Stop if any check fails. Don't change my shell profile; tell me if a PATH change is needed.
 ```
 
 If anyone gives you a ModJolt link from somewhere else, check that it really is `github.com/modjolt/modjolt` before you use it. An attestation shows the file came from that release; it doesn't make the code safe.

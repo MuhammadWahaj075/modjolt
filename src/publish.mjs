@@ -68,6 +68,8 @@ function ignorePublishFolder(root) {
 
 /** Export the mod into `dest` through the normal export (same screen, same refusals). */
 async function exportInto(id, dest, { author, title, url }) {
+  // always a fresh folder: a file the mod no longer has must never be published from an earlier export
+  fs.rmSync(dest, { recursive: true, force: true });
   const sub = { lines: [], next: null, code: 0 };
   await exportCmd({ _: [id, dest], ...(author ? { author } : {}), ...(title ? { title } : {}), ...(url ? { url } : {}) }, sub);
   if (sub.code !== 0) {
@@ -113,6 +115,29 @@ function repoExists(owner, name) {
   return r.code === 0;
 }
 
+/** The visibility GitHub reports for owner/name now: 'public', 'private', or null (gone or unknown). */
+function liveVisibility(owner, name) {
+  const r = gh(['api', `repos/${owner}/${name}`, '--jq', '.private']);
+  if (r.code !== 0) return null;
+  const v = r.out.trim();
+  return v === 'true' ? 'private' : v === 'false' ? 'public' : null;
+}
+
+/**
+ * git for the published repository: only ModJolt's settings and the plan's identity reach the commits.
+ * The user's global and system git configuration (autocrlf, templates, identity) and identity variables
+ * (GIT_AUTHOR_*, GIT_COMMITTER_*, EMAIL) never change what is committed; dates are UTC. Pushing keeps the
+ * user's own configuration (proxies, the network), with ModJolt's credential helper.
+ */
+function isolatedEnv(plan, acct) {
+  const env = {};
+  for (const [k, v] of Object.entries(process.env)) if (!/^GIT_/.test(k) && k !== 'EMAIL') env[k] = v;
+  const name = plan.author || acct.login;
+  const email = `${acct.id}+${acct.login}@users.noreply.github.com`;
+  const date = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
+  return { ...env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1', GIT_AUTHOR_NAME: name, GIT_AUTHOR_EMAIL: email, GIT_COMMITTER_NAME: name, GIT_COMMITTER_EMAIL: email, GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date, TZ: 'UTC' };
+}
+
 const GIT_ID = (plan, acct) => ['-c', `user.name=${plan.author || acct.login}`, '-c', `user.email=${acct.id}+${acct.login}@users.noreply.github.com`, '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=/dev/null'];
 const PUSH = ['-c', 'credential.helper=', '-c', 'credential.helper=!gh auth git-credential'];
 
@@ -135,13 +160,27 @@ export async function publish(a, out) {
   let state = readJson(stateFile, {});
   // a record of a publication to another repository (another name or account) is kept aside, never reused
   if (state.created && (state.owner !== plan.owner || state.name !== plan.name)) {
-    fs.renameSync(stateFile, path.join(dir, `state-${state.owner}-${state.name}-${Date.now()}.json`));
+    const tag = `${state.owner}-${state.name}-${Date.now()}`;
+    fs.renameSync(stateFile, path.join(dir, `state-${tag}.json`));
+    // its local history belongs to that repository and never goes to another one
+    if (fs.existsSync(path.join(dir, 'repo'))) fs.renameSync(path.join(dir, 'repo'), path.join(dir, `repo-${tag}`));
     state = {};
   }
   const ours = !!state.created;
+  // ModJolt never changes a repository's visibility, and never sends content into one whose visibility is not the plan's
+  const visibilityProblem = () => {
+    if (!ours) return null;
+    if (state.visibility && state.visibility !== plan.visibility) return `github.com/${plan.owner}/${plan.name} was published ${state.visibility}, and this plan says ${plan.visibility}. ModJolt never changes a repository's visibility: publish under another name (--repo <name>)${state.visibility === 'public' ? ' or keep it public (without --private)' : ' or keep it private (--private)'}.`;
+    const live = liveVisibility(plan.owner, plan.name);
+    if (live === null) return `github.com/${plan.owner}/${plan.name}, which ModJolt created for this mod, could not be found or read on GitHub now (deleted, renamed or no access). Nothing was sent; publish under another name (--repo <name>) or try again later.`;
+    if (live !== plan.visibility) return `github.com/${plan.owner}/${plan.name} is ${live} on GitHub now, and this plan says ${plan.visibility}. ModJolt never changes a repository's visibility and never sends a ${plan.visibility} plan into a ${live} repository: publish under another name (--repo <name>), or change the plan to match.`;
+    return null;
+  };
   if (!a.confirm) {
     const block = blockers(root, plan, exportLines).filter((b) => !(a['license-checked'] && /licence/.test(b)));
     if (acct.canCreate === 'no') block.push(`the GitHub login (${acct.login}) cannot create repositories with its current permissions. Ask the user to run in their own terminal: gh auth refresh -s ${plan.visibility === 'public' ? 'public_repo' : 'repo'}`);
+    const vis = visibilityProblem();
+    if (vis) block.push(vis);
     if (!ours && repoExists(plan.owner, plan.name)) block.push(`github.com/${plan.owner}/${plan.name} already exists, and ModJolt never publishes into a repository it did not create for this mod. Choose another name: --repo <name>`);
     writeJson(path.join(dir, 'plan.json'), plan);
     out.lines.push(`Plan to publish "${id}" (nothing has been sent):`);
@@ -170,9 +209,11 @@ export async function publish(a, out) {
   }
   const block = blockers(root, plan, exportLines).filter((b) => !(a['license-checked'] && /licence/.test(b)));
   if (block.length) throw new ApexError(`Not published: ${block[0]}`, 'nothing was sent; tell the user', 2);
+  const vis = visibilityProblem();
+  if (vis) throw new ApexError(`Not published: ${vis}`, 'nothing was sent; show the user this and ask what they want', 2);
   const save = (patch) => { Object.assign(state, patch); writeJson(stateFile, state); };
   // the repository this mod's earlier plan created stays its home; new content is pushed again
-  if (state.planId !== plan.id) save({ planId: plan.id, owner: plan.owner, name: plan.name, created: !!state.created, pinned: null, readme: false, topics: false, done: false });
+  if (state.planId !== plan.id) save({ planId: plan.id, owner: plan.owner, name: plan.name, visibility: state.visibility || (state.created ? undefined : plan.visibility), created: !!state.created, pinned: null, readme: false, topics: false, done: false });
   const full = `${plan.owner}/${plan.name}`;
   const remote = `https://github.com/${full}.git`;
 
@@ -184,17 +225,24 @@ export async function publish(a, out) {
       const why = (c.err || c.out).trim().split('\n').pop();
       throw new ApexError(`Not published: GitHub did not create github.com/${full}: ${why}`, /permission|scope|403|forbidden/i.test(why) ? `the login may lack permission to create repositories; ask the user to run in their own terminal: gh auth refresh -s ${plan.visibility === 'public' ? 'public_repo' : 'repo'}` : 'nothing else was changed; ask again later', 2);
     }
-    save({ created: true });
+    save({ created: true, visibility: plan.visibility });
     out.lines.push(`  created https://github.com/${full} (${plan.visibility})`);
   }
 
   // 2. the mod itself: the first commit, which the pinned link names
   const repo = path.join(dir, 'repo');
+  // history only for the repository this state created; anything older here is never pushed
+  if (!state.pinned && fs.existsSync(repo) && git(repo, ['rev-parse', '-q', '--verify', 'HEAD'], { ok: true }).code === 0) {
+    const remoteHead = git(repo, [...PUSH, 'ls-remote', remote, 'refs/heads/main'], { ok: true }).out.trim().split(/\s+/)[0] || '';
+    const localHead = git(repo, ['rev-parse', 'HEAD']).out.trim();
+    if (remoteHead !== localHead) { fs.renameSync(repo, path.join(dir, `repo-unpublished-${Date.now()}`)); }
+  }
   if (!fs.existsSync(path.join(repo, '.git'))) { fs.mkdirSync(repo, { recursive: true }); git(repo, ['init', '-q', '-b', 'main']); }
   const commitAll = (msg) => {
-    git(repo, ['add', '-A']);
-    if (git(repo, ['diff', '--cached', '--quiet'], { ok: true }).code === 0) return git(repo, ['rev-parse', 'HEAD'], { ok: true }).out.trim();
-    git(repo, [...GIT_ID(plan, acct), 'commit', '-q', '-m', msg]);
+    const env = isolatedEnv(plan, acct);
+    git(repo, ['-c', 'core.autocrlf=false', 'add', '-A'], { env });
+    if (git(repo, ['diff', '--cached', '--quiet'], { ok: true, env }).code === 0) return git(repo, ['rev-parse', 'HEAD'], { ok: true }).out.trim();
+    git(repo, [...GIT_ID(plan, acct), 'commit', '-q', '-m', msg], { env });
     return git(repo, ['rev-parse', 'HEAD']).out.trim();
   };
   const copyIn = (from) => {
@@ -217,7 +265,9 @@ export async function publish(a, out) {
   if (!state.readme) {
     const exp2 = path.join(dir, 'export-linked');
     await exportInto(id, exp2, { author, title, url: pinnedUrl });
-    if (hashOfDir(exp2) !== plan.hash) throw new ApexError('Not finished: the mod changed while it was being published.', `show the user the new plan: ${BRAND.command} publish ${id}`, 2);
+    const now = listFiles(exp2).sort().map((f) => ({ f, sha: sha256(fs.readFileSync(path.join(exp2, f))).slice(0, 16) }));
+    const key = (xs) => JSON.stringify(xs.filter((x) => x.f !== 'README.md'));
+    if (hashOfDir(exp2) !== plan.hash || key(now) !== key(plan.files) || !now.some((x) => x.f === 'README.md') !== !plan.files.some((x) => x.f === 'README.md')) throw new ApexError('Not finished: the files to publish are no longer exactly the ones in the plan the user approved.', `show the user the new plan: ${BRAND.command} publish ${id}`, 2);
     copyIn(exp2);
     commitAll('Add the pinned link to the README');
     push();

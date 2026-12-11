@@ -2,6 +2,15 @@
 
 ## 0.3.0 (release candidate, not published)
 
+rc.20, safer publishing (from an independent review of rc.19's `publish`):
+- A plan never goes into a repository of another visibility: if the repository ModJolt created for the mod is public (or private), a plan with the other visibility is refused, and before sending anything `--confirm` asks GitHub for the repository's visibility now and refuses on any difference. ModJolt never changes a repository's visibility.
+- Publishing under a new name starts a new history: the earlier repository's commits never go to the new one.
+- Every export for publishing starts from an empty folder, and the second commit must hold exactly the planned files (the README aside), so a file the mod no longer has is never published.
+- Commits contain only the plan's identity (GitHub noreply address) and UTC dates: the user's git configuration (identity, line endings, templates) and identity variables (`GIT_AUTHOR_*`, `GIT_COMMITTER_*`, `EMAIL`) no longer reach them. In rc.19 such variables replaced the noreply address.
+- SECURITY.md describes publishing, including its limit: the user's yes is asked for by the agent's instructions; the tool cannot tell who typed `--confirm`.
+- The first-time guide and README give measured times and space: about an hour and about 10 GB for the Excalidraw example (40 to 55 minutes measured on an external SSD).
+- The release is published so that GitHub attests it (`gh release verify`); rc.19 was published without an attestation.
+
 rc.19, first use, sharing and discovery:
 - **Share with the community** (`modjolt publish <mod>`): prepares the export, the repository name under the user's own GitHub account, visibility, topics and licence note as a plan, and sends nothing. After the user's yes, `--confirm <plan>` creates the repository, pushes the mod, adds its pinned link to the README, adds the topics and checks that someone without a login gets exactly this content. It refuses: without a GitHub login, with a token that cannot create repositories, into a repository it did not create, with a parent mod others cannot fetch, or when the mod changed after the yes. An interrupted publication continues where it stopped and never creates a second repository. Commits use the GitHub noreply address.
 - Generated mod pages have **one request that works for a first-time visitor**: this exact mod, ModJolt only from the official release named by the tool that made the export (checked with `gh release verify` and `verify-asset`), approval before any third-party code runs. Without a link there is no request at all, never a placeholder. A link that is not pinned to a commit is named as such.

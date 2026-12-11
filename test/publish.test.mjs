@@ -34,7 +34,7 @@ const die = (m, c = 1) => { process.stderr.write(m + '\\n'); process.exit(c); };
 const api = (o, n) => path.join(W, 'api', 'repos', o, n);
 if (a[0] === 'api' && a[1] === 'user') { if (!login) die('gh: To get started with GitHub CLI, please run:  gh auth login', 4); console.log(login + ' 1001'); process.exit(0); }
 if (a[0] === 'auth' && a[1] === 'status') { if (!login) die('You are not logged into any GitHub hosts.'); const sc = fs.existsSync(path.join(W, 'scopes')) ? fs.readFileSync(path.join(W, 'scopes'), 'utf8').trim() : "'gist', 'public_repo', 'read:org'"; process.stderr.write('github.com\\n  ✓ Logged in to github.com account ' + login + '\\n  - Token scopes: ' + sc + '\\n'); process.exit(0); }
-if (a[0] === 'api' && /^repos\\//.test(a[1])) { const [, o, n] = a[1].split('/'); if (fs.existsSync(path.join(W, 'repos', o, n + '.git'))) { console.log(o + '/' + n); process.exit(0); } die('gh: Not Found (HTTP 404)'); }
+if (a[0] === 'api' && /^repos\\//.test(a[1])) { const [, o, n] = a[1].split('/'); if (fs.existsSync(path.join(W, 'repos', o, n + '.git'))) { if (a.includes('.private')) { console.log(String(JSON.parse(fs.readFileSync(api(o, n), 'utf8')).private)); process.exit(0); } console.log(o + '/' + n); process.exit(0); } die('gh: Not Found (HTTP 404)'); }
 if (a[0] === 'repo' && a[1] === 'create') {
   const [o, n] = a[2].split('/');
   if (fs.existsSync(path.join(W, 'deny-create'))) die('HTTP 403: Resource not accessible by personal access token (https://api.github.com/user/repos)');
@@ -275,4 +275,63 @@ test('search: a rate limit, a refusal and being offline are each named; none rea
     const g = spawnSync('node', [BIN, 'get', 'someapp'], { cwd: TMP, encoding: 'utf8', env: { ...ENV(), MODJOLT_SEARCH_URL: `http://127.0.0.1:${port}/limit`, APEX_HOME: path.join(TMP, 'get-home') } });
     assert.match(g.stdout + g.stderr, /Could not look up "someapp" on GitHub: GitHub's search limit/);
   } finally { srv.kill(); }
+});
+
+test('rc.20: a plan never goes into a repository of another visibility, a renamed target gets no earlier history, stale export files are never published, and git identity variables never reach the commits', () => {
+  const p = project('dana');
+  addDouble(p);
+  signIn('dana');
+  const pub = path.join(p.root, '.apex', 'publish', 'double');
+  // 1. published public first
+  const plan1 = ok(p.run('publish', 'double'));
+  const id1 = planId(plan1.out);
+  // identity variables and a global identity in the user's environment never reach the commits
+  const leakCfg = path.join(TMP, 'dana-gitconfig');
+  fs.writeFileSync(leakCfg, fs.readFileSync(path.join(TMP, 'gitconfig'), 'utf8') + '[user]\n\tname = Real Name\n\temail = real@example.com\n[core]\n\tautocrlf = true\n');
+  const leak = { GIT_CONFIG_GLOBAL: leakCfg, GIT_AUTHOR_NAME: 'Real Name', GIT_AUTHOR_EMAIL: 'real@example.com', GIT_COMMITTER_NAME: 'Real Name', GIT_COMMITTER_EMAIL: 'real@example.com', EMAIL: 'real@example.com', TZ: 'Asia/Tokyo' };
+  const runLeak = (...args) => { const r = spawnSync('node', [BIN, ...args], { cwd: p.root, encoding: 'utf8', env: { ...ENV(), APEX_HOME: p.home, ...leak } }); return { code: r.status, out: r.stdout + r.stderr }; };
+  ok(runLeak('publish', 'double', '--confirm', id1));
+  const c1 = path.join(TMP, 'dana-clone-1');
+  sh(TMP, `git clone -q https://github.com/dana/counter-double.git ${c1}`);
+  const log = sh(c1, 'git log --format="%an|%ae|%cn|%ce|%ai|%ci"').trim().split('\n');
+  assert.equal(log.length, 2, log.join('\n'));
+  for (const l of log) {
+    assert.ok(!/real@example\.com|Real Name/.test(l), `identity leaked: ${l}`);
+    assert.match(l, /^dana\|1001\+dana@users\.noreply\.github\.com\|dana\|1001\+dana@users\.noreply\.github\.com\|.* \+0000\|.* \+0000$/, l);
+  }
+  // 2. the same repository, now planned private: refused before anything is sent, in the plan and at --confirm
+  const priv = p.run('publish', 'double', '--private');
+  assert.equal(priv.code, 2, priv.out);
+  assert.match(priv.out, /was published public, and this plan says private\. ModJolt never changes a repository's visibility/);
+  assert.ok(!/plan id:/.test(priv.out), 'no plan id to confirm');
+  const forced = p.run('publish', 'double', '--private', '--confirm', planId(priv.out) || '0'.repeat(12));
+  assert.equal(forced.code, 2, forced.out);
+  // 3. the repository was made private on GitHub since: a public plan is refused, nothing pushed
+  const apiFile = path.join(WORLD, 'api', 'repos', 'dana', 'counter-double');
+  const head = sh(c1, 'git rev-parse HEAD').trim();
+  fs.writeFileSync(apiFile, JSON.stringify({ ...JSON.parse(fs.readFileSync(apiFile, 'utf8')), private: true }));
+  ok(p.run('edit', 'double'));
+  ok(p.run('check', 'add', 'count', 'test "$(sh app --count)" = "3"'));
+  ok(p.run('save', 'double', '--reason', 'adds a guard only'));
+  const drift = p.run('publish', 'double');
+  assert.equal(drift.code, 2, drift.out);
+  assert.match(drift.out, /is private on GitHub now, and this plan says public/);
+  assert.equal(sh(TMP, 'git ls-remote https://github.com/dana/counter-double.git refs/heads/main').split(/\s+/)[0], head, 'nothing pushed');
+  fs.writeFileSync(apiFile, JSON.stringify({ ...JSON.parse(fs.readFileSync(apiFile, 'utf8')), private: false }));
+  // 4. a stale file left in the export folders is never published
+  fs.mkdirSync(path.join(pub, 'export', 'images'), { recursive: true });
+  fs.writeFileSync(path.join(pub, 'export', 'images', 'old-private-screenshot.png'), 'not in the mod any more');
+  fs.mkdirSync(path.join(pub, 'export-linked', 'images'), { recursive: true });
+  fs.writeFileSync(path.join(pub, 'export-linked', 'images', 'old-private-screenshot.png'), 'not in the mod any more');
+  // 5. a new name: the new repository gets only this content, none of the earlier repository's history
+  const plan2 = ok(p.run('publish', 'double', '--repo', 'double-v2'));
+  assert.ok(!/old-private-screenshot/.test(plan2.out), plan2.out);
+  ok(p.run('publish', 'double', '--repo', 'double-v2', '--confirm', planId(plan2.out)));
+  const c2 = path.join(TMP, 'dana-clone-2');
+  sh(TMP, `git clone -q https://github.com/dana/double-v2.git ${c2}`);
+  assert.equal(sh(c2, 'git rev-list --count HEAD').trim(), '2', 'only the two commits of this publication');
+  for (const c of sh(c1, 'git rev-list HEAD').trim().split('\n')) assert.equal(spawnSync('git', ['-C', c2, 'cat-file', '-e', c]).status === 0, false, `earlier history ${c} reached the new repository`);
+  assert.equal(sh(c2, 'git ls-files').includes('old-private-screenshot'), false, 'stale file published');
+  // the first repository was set aside, not changed
+  assert.equal(sh(TMP, 'git ls-remote https://github.com/dana/counter-double.git refs/heads/main').split(/\s+/)[0], head);
 });
