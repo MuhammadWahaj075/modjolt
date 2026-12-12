@@ -10,6 +10,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+// the approval tests answer a real terminal prompt with expect; without it ~19 tests fail with unrelated errors (NaN, ENOENT)
+if (!fs.existsSync('/usr/bin/expect')) throw new Error('these tests need expect at /usr/bin/expect (Debian/Ubuntu: apt install expect; Fedora: dnf install expect; Arch: pacman -S expect)');
 
 const BIN = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'bin', 'modjolt.mjs');
 const TMP = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'modjolt-publish-'));

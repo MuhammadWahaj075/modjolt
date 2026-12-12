@@ -68,10 +68,14 @@ The same profiles and the same two install steps as on macOS, isolated by bubble
 | Debian 13 (trixie), Lima VM | aarch64, 6.12 | 0.12.0 | verified (VM) | npm/pnpm (json-server v1.0.0-beta.15), Go (gotify/server v3.2.0, cgo + SQLite, Go 1.26.12), Rust (fd v10.5.2, rustup 1.91.0), Python with uv (cookiecutter v2.7.1 with Debian's Python 3.13.5 and uv 0.10.9 from its release, SHA-256 checked; the copy you run included), Python from other locks with `python-lock` (jrnl v4.6 from `poetry.lock`, aws-sam-cli v1.175.0 from `requirements/reproducible-linux.txt`; Python 3.13.5, own mod in the sealed copy in use), a shell app; test suite and Linux canaries pass |
 | Ubuntu 24.04, Lima VM, defaults | aarch64, 6.8 | 0.9.0 | fails closed (VM) | AppArmor restricts unprivileged user namespaces (`kernel.apparmor_restrict_unprivileged_userns = 1`): no sandbox, reason shown, nothing of someone else's code runs; browser checks refused with the reason (`modjolt doctor`) |
 | Ubuntu 24.04 with an AppArmor profile for bubblewrap | aarch64, 6.8 | 0.9.0 | canaries pass (VM) | the profile below; full e2e not run there |
-| x86_64, other distributions (Fedora, Arch, …), laptops and desktops with a graphical session | | | not verified | needs real hardware or users; nothing in the profiles is specific to aarch64 |
+| Fedora 45 (SELinux enforcing), Lima VM | aarch64, 7.2 | 0.13.1 | verified (VM) | test suite (91 pass, 1 macOS-only skip) and json-server v1.0.0-beta.15 e2e (pnpm, two isolated install steps, checks, undo); no SELinux denials; Chromium is `chromium-browser` |
+| Ubuntu 26.04, Lima VM, defaults | aarch64, 7.0 | 0.11.1 | verified (VM) | works with no extra setup: `apparmor_restrict_unprivileged_userns = 1`, but the distribution's own `bwrap-userns-restrict` AppArmor profile lets bubblewrap make its namespaces; test suite and e2e pass; Chromium is a snap only, so browser checks fail closed |
+| Debian 13, Lima VM, emulated (QEMU TCG) | x86_64, 6.12 | 0.12.0 | verified (VM) | test suite and e2e pass (about 10× slower than native); Go and Rust profiles covered by the suite only, not built there |
+| Arch Linux (cloud image 2026-12-01), Lima VM, emulated | x86_64, 7.3 | 0.13.1 | verified (VM) | test suite and e2e pass (pacman's bubblewrap, chromium, expect); the closest image to Omarchy's base, without its desktop |
+| laptops and desktops with a graphical session, other distributions | | | not verified | needs real hardware or users (Wayland/X11 sockets, a desktop's D-Bus, Flatpak/portal FUSE mounts) |
 | WSL2 | | | implemented, not verified | needs a Windows machine or a community tester (see below) |
 
-Ubuntu 23.10 and later: allow user namespaces for bubblewrap alone (not system-wide) with `/etc/apparmor.d/bwrap`:
+Ubuntu 23.10 to 24.04 (Ubuntu 26.04 ships and loads `bwrap-userns-restrict`, which already does this; 25.04 and 25.10 not checked): allow user namespaces for bubblewrap alone (not system-wide) with `/etc/apparmor.d/bwrap`:
 
     abi <abi/4.0>,
     include <tunables/global>
