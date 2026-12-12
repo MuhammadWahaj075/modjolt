@@ -688,6 +688,15 @@ test('sandbox: package-manager configuration above the app (as in a home folder)
   assert.match(log, /YARNRC READ/, log);
   assert.doesNotMatch(log, /\bSEEN \//, log);
   assert.equal((log.match(/UNSEEN \//g) || []).length, 3, log);
+  // the copy in use, for the user's own app under a home folder: a build that prints (as most do) still runs.
+  // Its output is logged inside the folder it may write, then copied out (rc.22 logged to the project's
+  // records, outside that folder: every process of the build aborted)
+  run(root, 'discard');
+  ok(run(root, 'config', 'build', 'echo building; node -e "console.log(42)"; mkdir -p "$MODJOLT_BUILD/app"'));
+  ok(run(root, 'config', 'run', 'true'));
+  const linked = run(root, 'use', '--link', path.join(home, 'bin'));
+  assert.equal(linked.code, 0, linked.out + fs.readFileSync(path.join(root, '.apex/logs/activate.log'), 'utf8'));
+  assert.match(fs.readFileSync(path.join(root, '.apex/logs/activate.log'), 'utf8'), /building\n42/);
 });
 
 test('sharing an extension of a received mod: the parent keeps its author and travels as a link, not a copy', () => {

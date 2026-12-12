@@ -1,5 +1,10 @@
 # Changelog
 
+
+## 0.3.0-rc.23
+
+- **Fixed:** for your own mods, `modjolt use --link` failed (`Abort trap: 6`, exit 1, and the log held only a native stack trace) when the app is kept under a home folder, which includes the default `~/modjolt/`, and its build prints anything. The sandboxed build wrote its output to the project's records, outside the one folder it may write. Every build now logs inside its own folder, and the text is copied out afterwards. Found while making the first catalog mod (Excalidraw arrowhead size).
+- Known limitation, not blocking: the exported README always says the app's own tests were "not run by the author" (`share.mjs` reads `appTests`, which is never recorded), and it has no section for the request link or limits.
 ## 0.3.0 (release candidate, not published)
 
 rc.22, apps kept in the home folder (found by measuring the first-time journey on an internal disk):

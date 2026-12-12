@@ -74,10 +74,11 @@ export async function activate(root, cfg, { note = () => {} } = {}) {
   const work = untrusted ? path.join(base, `${name}.work`) : dir;
   const wtree = path.join(work, 'tree');
   const wbuild = path.join(work, 'build');
-  // an isolated step cannot open files outside its own folder, so it logs there; the text is copied out
-  const slog = untrusted ? path.join(work, 'step.log') : log;
-  if (slog !== log) fs.writeFileSync(log, '');
-  const keepLog = () => { if (slog !== log) try { fs.appendFileSync(log, fs.readFileSync(slog)); } catch { /* no output */ } };
+  // an isolated step cannot open files outside its own folder (the user's own build too, when it runs
+  // sandboxed), so every step logs there and the text is copied out; the copy in use keeps no log file
+  const slog = path.join(work, 'step.log');
+  fs.writeFileSync(log, '');
+  const keepLog = () => { try { fs.appendFileSync(log, fs.readFileSync(slog)); fs.rmSync(slog, { force: true }); } catch { /* no output */ } };
   try {
     if (untrusted) {
       if (!sandboxKind()) throw new ApexError("the copy in use was not prepared: someone else's code is or was in this app and this machine has no sandbox to isolate it");
