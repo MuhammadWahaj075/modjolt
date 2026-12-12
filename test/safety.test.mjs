@@ -1170,15 +1170,31 @@ test('canaries: isolated code reads nothing personal, gets no secrets, no networ
       assert.match(outB, /<p>ok<\/p>/, 'checks still drive a browser (started by ModJolt, outside their reach)');
       // the browser takes only allowed switches and local pages (Chrome also reads "-x" as a switch)
       const asB = async (cmd) => { const b2 = sandboxed(cmd, { root }); return new Promise((res) => { const c = spawn(b2[0], b2.slice(1), { cwd: root, env: safeEnv() }); let o = ''; c.stdout.on('data', (d) => { o += d; }); c.stderr.on('data', (d) => { o += d; }); c.on('exit', (code) => res({ code, o })); setTimeout(() => { c.kill(); res({ code: -1, o }); }, 60000).unref(); }); };
-      // a check may keep the browser's profile in its own temporary folder (checks read the port from it), nowhere else
-      const own = await asB('P=$TMPDIR/own-profile; "$CHROME" --headless=new --no-sandbox --disable-gpu --remote-debugging-port=0 --user-data-dir=$P about:blank & c=$!; for i in $(seq 1 40); do [ -s $P/DevToolsActivePort ] && break; sleep 0.5; done; head -1 $P/DevToolsActivePort; kill $c');
+      // a check may keep the browser's profile in its own temporary folder (checks read the port from it), nowhere else;
+      // the switches that would turn the browser's own sandbox off are never passed on
+      const ownP = asB('P=$TMPDIR/own-profile; "$CHROME" --headless=new --no-sandbox --disable-setuid-sandbox --no-zygote --disable-gpu --remote-debugging-port=0 --user-data-dir=$P about:blank & c=$!; for i in $(seq 1 40); do [ -s $P/DevToolsActivePort ] && break; sleep 0.5; done; head -1 $P/DevToolsActivePort; sleep 2; kill $c');
+      let started = '';
+      for (let i = 0; i < 60 && !started; i++) {
+        await new Promise((res) => setTimeout(res, 500));
+        started = spawnSync('ps', ['-axww', '-o', 'command']).stdout.toString().split('\n').filter((l) => l.includes(`user-data-dir=${path.join(zoneDir(root), 'tmp', 'own-profile')}`) && !l.includes('chrome-shim') && !l.startsWith('/bin/sh -c P=')).join('\n');
+      }
+      assert.ok(started, 'the browser was seen running');
+      // (macOS: Chrome's own sandbox cannot start inside a seatbelt profile; ModJolt's profile confines it, and the
+      // one --no-sandbox is ModJolt's, last, never the check's switches)
+      for (const l of started.split('\n')) {
+        assert.doesNotMatch(l, /--disable-setuid-sandbox|--no-zygote(\s|$)/, 'none of the check\'s sandbox switches');
+        assert.ok((l.match(/--no-sandbox/g) || []).length <= 1, l.slice(-300));
+      }
+      assert.match(started, /sandbox-exec -p/, 'the browser runs under ModJolt\'s seatbelt profile');
+      const own = await ownP;
       assert.match(own.o, /^\d+$/m, 'the check reads the port from its own profile folder');
+      assert.match(own.o, /--no-sandbox is not passed on: how the browser for checks is sandboxed is ModJolt's decision/);
       fs.mkdirSync(path.join(home, 'prof'), { recursive: true });
       for (const dir of [path.join(home, 'prof'), '/tmp/x-profile', 'relative-profile', path.join(root, '.git', 'prof')]) {
         const r = await asB(`"$CHROME" --headless=new --dump-dom --user-data-dir=${dir} about:blank`);
         assert.equal(r.code, 2, dir); assert.match(r.o, /browser profile must be/, dir);
       }
-      for (const bad of [`-renderer-cmd-prefix=/bin/sh`, `--renderer-cmd-prefix=/bin/sh`, `--load-extension=${root}`, `file://${home}/personal.txt`, 'https://example.com/']) {
+      for (const bad of [`-renderer-cmd-prefix=/bin/sh`, `--renderer-cmd-prefix=/bin/sh`, `--load-extension=${root}`, '--remote-debugging-pipe', `file://${home}/personal.txt`, 'https://example.com/', 'http://10.0.0.1/', 'http://192.168.1.1:8080/']) {
         const r = await asB(`"$CHROME" --headless=new --dump-dom '${bad}'`);
         assert.equal(r.code, 2, bad); assert.match(r.o, /does not allow/, bad);
       }
@@ -1431,4 +1447,41 @@ test('a parent republished at a new commit with the same content: --replace reco
   ok(run('save'));
   ok(run('export', 'triple', '--to', path.join(TMP, 'repin-out', 'triple')));
   assert.match(JSON.parse(fs.readFileSync(path.join(TMP, 'repin-out', 'triple', 'mod.json'), 'utf8')).requires[0].source, new RegExp(`@${c2}#double$`));
+});
+
+test('the browser for checks (every platform, the same code): Puppeteer\'s launch switches are accepted; the ones that turn its sandbox off are never passed on; unknown features are dropped; dangerous switches, pages and profile folders are refused', async () => {
+  const { browserRequest } = await import('../src/browser.mjs');
+  const root = fs.mkdtempSync(path.join(TMP, 'browser-req-'));
+  const zone = fs.mkdtempSync(path.join(TMP, 'browser-zone-'));
+  const tmp = path.join(zone, 'tmp');
+  fs.mkdirSync(tmp);
+  // what Puppeteer 22-24 sends (ChromeLauncher.defaultArgs plus launch's own), with the usual CI additions
+  const puppeteer = ['--allow-pre-commit-input', '--disable-background-networking', '--disable-background-timer-throttling', '--disable-backgrounding-occluded-windows', '--disable-breakpad',
+    '--disable-client-side-phishing-detection', '--disable-component-extensions-with-background-pages', '--disable-component-update', '--disable-crash-reporter', '--disable-default-apps',
+    '--disable-dev-shm-usage', '--disable-extensions', '--disable-hang-monitor', '--disable-infobars', '--disable-ipc-flooding-protection', '--disable-popup-blocking', '--disable-prompt-on-repost',
+    '--disable-renderer-backgrounding', '--disable-search-engine-choice-screen', '--disable-sync', '--enable-automation', '--export-tagged-pdf', '--force-color-profile=srgb',
+    '--generate-pdf-document-outline', '--metrics-recording-only', '--no-first-run', '--password-store=basic', '--use-mock-keychain',
+    '--disable-features=Translate,AcceptCHFrame,MediaRouter,OptimizationHints,ProcessPerSiteUpToMainFrameThreshold,IsolateSandboxedIframes', '--enable-features=PdfOopif',
+    '--headless=new', '--hide-scrollbars', '--mute-audio', 'about:blank', '--remote-debugging-port=0', `--user-data-dir=${path.join(tmp, 'puppeteer_dev_chrome_profile-x')}`,
+    '--no-sandbox', '--disable-setuid-sandbox'];
+  const r = browserRequest(puppeteer, root, tmp);
+  assert.ok(!r.refuse, r.refuse);
+  assert.ok(!r.fixed.some((a) => /^--?(no-sandbox|disable-setuid-sandbox|no-zygote)$/.test(a)), 'the sandbox-off switches are not passed on');
+  assert.ok(r.fixed.includes('--disable-features=Translate,AcceptCHFrame,MediaRouter,OptimizationHints,ProcessPerSiteUpToMainFrameThreshold'), 'features that keep processes apart stay on');
+  assert.ok(r.fixed.includes('--enable-features=PdfOopif') && r.fixed.includes(`--user-data-dir=${path.join(fs.realpathSync(tmp), 'puppeteer_dev_chrome_profile-x')}`));
+  assert.ok(r.notes.some((n) => /--no-sandbox is not passed on/.test(n)) && r.notes.some((n) => /IsolateSandboxedIframes/.test(n)));
+  const qunit = browserRequest(['--allow-file-access-from-files', '-allow-file-access-from-files', 'http://127.0.0.1:8009/test/test.html'], root, tmp);
+  assert.ok(!qunit.refuse && !qunit.fixed.some((a) => /allow-file-access/.test(a)) && qunit.notes.some((n) => /allow-file-access-from-files is not passed on/.test(n)), 'file access between file:// pages is never passed on (QUnit\'s runner asks for it)');
+  assert.ok(!browserRequest(['--enable-features=NetworkServiceInProcess2', 'about:blank'], root, tmp).fixed.some((a) => /NetworkServiceInProcess/.test(a)), 'the network service stays in its own process');
+  for (const bad of ['--renderer-cmd-prefix=/bin/sh', '-renderer-cmd-prefix=/bin/sh', '--utility-cmd-prefix=x', '--gpu-launcher=x', '--load-extension=/x', '--disable-web-security', '--remote-debugging-pipe',
+    '--remote-debugging-address=0.0.0.0', '--proxy-server=http://x', '--host-resolver-rules=MAP * 1.2.3.4', '--js-flags=--allow-natives-syntax', '--enable-features=x', '--headless --no-sandbox',
+    'file:///etc/passwd', `file://${os.homedir()}/x`, 'https://example.com/', 'http://10.0.0.1/', 'http://localhost.evil.com/', 'chrome://settings', 'javascript:alert(1)']) {
+    const x = browserRequest([bad], root, tmp);
+    if (bad === '--enable-features=x') { assert.ok(!x.refuse && !x.fixed.some((a) => a.startsWith('--enable-features')), bad); continue; }
+    assert.match(x.refuse || '', /does not allow/, bad);
+  }
+  for (const dir of [path.join(os.homedir(), 'prof'), '/tmp/x', 'relative', path.join(root, '.git', 'p'), path.join(root, 'node_modules', 'p'), zone, root]) {
+    assert.match(browserRequest([`--user-data-dir=${dir}`, 'about:blank'], root, tmp).refuse || '', /browser profile must be/, dir);
+  }
+  assert.ok(!browserRequest([`--user-data-dir=${path.join(root, 'prof')}`, 'http://127.0.0.1:3000/x', 'http://[::1]/', 'data:text/html,x'], root, tmp).refuse, 'a profile in the project and local pages are fine');
 });

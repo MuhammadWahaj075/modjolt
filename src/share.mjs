@@ -445,6 +445,7 @@ function locate(work) {
   throw new ApexError('That is not a ModJolt mod (no mod.json found).');
 }
 
+const BUILD_OUTPUT = /^target(\/|$)|(^|\/)target\/(.+\/)?build\/[^/]+\/out(\/|$)/;
 function validate(dir) {
   let bytes = 0;
   const walk = (d) => {
@@ -494,6 +495,10 @@ function validate(dir) {
     if (path.isAbsolute(f) || n.startsWith('..') || /(^|\/)\.git(\/|$)/.test(n) || /^\.apex(\/|$)/.test(n)) {
       throw new ApexError(`Refused: the mod tries to write outside the app's own files (${f}).`);
     }
+    // build output is never part of a mod, made here or arriving: the build folder (target/, where Rust and Maven
+    // build, and where Linux lets a build script's output folder hold a crate's .github/workflows) and any build
+    // script's output folder at any depth. What isolated code wrote there must not travel to anyone else.
+    if (BUILD_OUTPUT.test(n)) throw new ApexError(`Refused: the mod contains build output (${f}); build output is never part of a mod.`, 'make git ignore the build folder (for example target/ in .gitignore) and take those files out of the mod (modjolt edit <mod>, delete them, modjolt save), then export again', 2);
   }
   return { mod, patch, shown, files: [...files].sort() };
 }
@@ -689,6 +694,8 @@ export async function importCmd(a, out) {
         throw new ApexError(`"${id}" was made for ${v.mod.app}, and this app is ${cfg.app}.`);
       }
       const theirs = v.mod.setup && typeof v.mod.setup === 'object' ? v.mod.setup : {};
+      // the build command exactly as it arrived (what the person approves), before {copy} is filled in
+      const arrivedBuild = typeof theirs.build === 'string' ? theirs.build : null;
       for (const k of Object.keys(theirs)) theirs[k] = local(theirs[k], root);
       // a config overlay (src/overlay.mjs): where its files go in the user's home is the user's own decision, never taken over
       if (typeof theirs.overlay === 'string' && !cfg.overlay) out.lines.push(`  "${id}" is a config overlay: its author installs the files it changes in ${JSON.stringify(theirs.overlay)} (template folder, then user folder). Not taken over; to install it later, set this copy up yourself: modjolt config overlay <folder> <user folder>, modjolt config version "<command>"${typeof theirs.version === 'string' ? ` (the author's: ${JSON.stringify(theirs.version.slice(0, 200))})` : ''}, modjolt config version --pin`);
@@ -722,7 +729,7 @@ export async function importCmd(a, out) {
         stage(from, depth + 1, r);
       }
       seen.add(id);
-      staged.push({ dir, v, source: pinned || source, hash, approval });
+      staged.push({ dir, v, source: pinned || source, hash, approval, build: arrivedBuild });
     }
   };
 
@@ -775,6 +782,24 @@ export async function importCmd(a, out) {
       out.next = `show the user what it touches (above) and ask them to run, in their own terminal (not through you):  cd ${root} && ${process.env.MODJOLT_INVOKE || process.env.APEX_INVOKE || BRAND.command} approve   then run: modjolt import ${src}`;
       out.code = 2;
       return;
+    }
+
+    // Someone else's build command, approved with the mod: the person was shown it in the approval as the command
+    // this copy will build with (bound to it: the approval covers the mod's commands, and the record names this
+    // exact command), so it is set now, where the copy has no build command or no mods yet (as for a first-party
+    // example). Elsewhere it is shown, as before. An approval given before builds were applied this way does not set it.
+    for (const s of staged) {
+      if (isBundled(s.source) || typeof s.build !== 'string' || s.build.length >= 500 || !sandboxKind()) continue;
+      const rec = approvalOf(s.approval);
+      if (!approvedHash(s.approval) || !rec || rec.build !== s.build) continue;
+      const theirs = local(s.build, root);
+      if (theirs === cfg.commands.build || (cfg.commands.build && cfg.order.length)) continue;
+      const had = cfg.commands.build;
+      cfg.commands.build = theirs;
+      fs.rmSync(path.join(adir(root), 'cache.json'), { force: true });
+      saveCfg(root, cfg);
+      if (theirBuild === s.v.mod.setup?.build) theirBuild = null;
+      out.lines.push(`  build command set from "${s.v.mod.id}", as approved with it (a build runs isolated, like the checks; what it builds is what your command runs)${had ? `, in place of ${JSON.stringify(had.slice(0, 200))}` : ''}: ${JSON.stringify(theirs.slice(0, 300))}`);
     }
 
     // add to the stack: applied, verified with everything else, proven — or nothing changes
@@ -848,7 +873,7 @@ export async function approve(a, out) {
       if (identity !== rec.hash || approvalHash(identity, v.mod) !== rec.approval) {
         throw new ApexError(`"${id}" changed after it arrived; it is not the content that was screened. Nothing was approved.`, 'modjolt import <its source> again, then show it to the user', 2);
       }
-      items.push({ id, hash: rec.approval, source: rec.source, v, intent: fs.existsSync(path.join(pend, 'intent.md')) ? fs.readFileSync(path.join(pend, 'intent.md'), 'utf8').trim() : '', where: path.join(pend, 'patch.diff') });
+      items.push({ id, hash: rec.approval, source: rec.source, v, build: typeof v.mod.setup?.build === 'string' && v.mod.setup.build.length < 500 ? v.mod.setup.build : null, intent: fs.existsSync(path.join(pend, 'intent.md')) ? fs.readFileSync(path.join(pend, 'intent.md'), 'utf8').trim() : '', where: path.join(pend, 'patch.diff') });
     } else if (ownWaiting.includes(id)) {
       items.push({ id, own: true, ownSeen: ownContentHash(root, id), where: path.join(modDir(root, id), 'patch.diff') });
     } else throw new ApexError(`There is no mod "${id}" from someone else waiting for approval.`, 'modjolt status');
@@ -883,7 +908,12 @@ export async function approve(a, out) {
       // exactly what is approved, in full: every command, every check file, every version of the code
       for (const c of it.v.mod.checks) say(`  runs, as a check${c.net ? ' (WITH NETWORK ACCESS)' : ''}: ${c.run}`);
       const setup = it.v.mod.setup && typeof it.v.mod.setup === 'object' ? it.v.mod.setup : {};
-      for (const [k, c] of Object.entries(setup)) if (typeof c === 'string') say(`  suggests a ${k} command (shown only; not run unless you set it yourself): ${c}`);
+      for (const [k, c] of Object.entries(setup)) {
+        if (typeof c !== 'string') continue;
+        // its build command is applied with the approval (import, above), in a copy with no build command or no mods yet
+        if (k === 'build' && c.length < 500) say(`  builds the app with this command, set as this copy's build command when it is imported into a copy that has no build command or no mods yet (it runs isolated, like the checks; what it builds is what your command runs, with your rights): ${c}`);
+        else say(`  suggests a ${k} command (shown only; not run unless you set it yourself): ${c}`);
+      }
       const dir = path.dirname(it.where);
       for (const f of listFiles(path.join(dir, 'checks'))) {
         const buf = fs.readFileSync(path.join(dir, 'checks', f));
@@ -899,10 +929,11 @@ export async function approve(a, out) {
   }
   say('What approving allows, for exactly the content above (anything changed asks again):');
   say('  1. fetching it: done already; nothing of it has run');
-  say('  2. its checks, the build and the dependency install, isolated by macOS: no access to your home folder,');
-  say('     other projects, drives, clipboard, keychain or local sockets; no starting programs outside it; no');
-  say('     network except this machine (the dependency download alone reaches package registries over https and');
-  say('     runs nothing; install scripts and builds then run without network); writes only inside this app copy');
+  say('  2. its checks, the build (with the build command shown above, if it brings one) and the dependency install,');
+  say('     isolated by the operating system: no access to your home folder, other projects, drives, clipboard,');
+  say('     keychain or local sockets; no starting programs outside it; no network except this machine (the');
+  say('     dependency download alone reaches package registries over https and runs nothing; install scripts and');
+  say('     builds then run without network); writes only inside this app copy');
   say('  3. the app with this code, when you start it: it runs with your own rights (your files, network and');
   say('     accounts), NOT sandboxed, like any program you install. Passing checks show it works, not that it is safe.');
   const word = items.length === 1 ? items[0].id : `approve ${items.length}`;

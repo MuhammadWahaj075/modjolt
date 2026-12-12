@@ -100,10 +100,14 @@ test('what isolated steps may not write: the macOS patterns, as rules on path co
   // installs write the packages they unpack as published, and the dependency files themselves
   for (const s of ['node_modules/q/.claude', 'node_modules/p/.github/workflows', '.venv/lib/site-packages/x/.npmrc', 'package.json', 'sub/go.sum']) assert.ok(!p(s, { install: true }), `install: ${s}`);
   for (const s of ['.husky', 'sub/CLAUDE.md', '.npmrc']) assert.ok(p(s, { install: true }), `install: ${s}`);
-  // Linux: a Rust build script's own output folder holds the C sources it compiles as published (jemalloc's .github)
+  // Linux: a Rust build script's own output folder holds the C sources it compiles as published (jemalloc's
+  // .github/workflows): that CI folder alone is exempt there; everything else stays protected, inside it too
   if (process.platform === 'linux') {
-    assert.ok(!p('.apex/build/target/release/build/tikv-jemalloc-sys-1/out/build/.github/workflows', { build: true }));
-    for (const s of ['target/CLAUDE.md', 'target/release/CLAUDE.md', 'build/x/out/.npmrc', 'target/release/build/x/.npmrc']) assert.ok(p(s), s);
+    for (const s of ['.apex/build/target/release/build/tikv-jemalloc-sys-1/out/build/.github/workflows', 'target/debug/build/x/out/.github/workflows/x.yml', 'target/debug/build/x/out/.github']) assert.ok(!p(s, { build: true }), s);
+    for (const s of ['target/CLAUDE.md', 'target/release/CLAUDE.md', 'build/x/out/.npmrc', 'target/release/build/x/.npmrc', 'x/build/y/out/.github/workflows', 'target/debug/build/x/.github/workflows',
+      'target/debug/build/x/out/AGENTS.md', 'target/debug/build/x/out/.git', 'target/debug/build/x/out/.cargo/config.toml', 'target/debug/build/x/out/sub/CLAUDE.md', 'target/debug/build/x/out/.claude',
+      'target/debug/build/x/out/.github/CLAUDE.md', 'target/debug/build/x/out/.github/workflows/AGENTS.md', 'target/debug/build/x/out/.github/copilot-instructions.md', 'target/debug/build/x/out/.github/prompts',
+      'target/debug/build/x/out/.GITHUB/workflows', 'target/debug/build/x/out/package.json', 'target/debug/build/x/out/sub/.npmrc']) assert.ok(p(s, { build: true }), s);
   }
 });
 
@@ -196,15 +200,124 @@ test('Linux canaries: isolated code reads nothing personal, gets no secrets, no 
     const lr = await execLogged(...(() => { const b = sb.sandboxed(leave, { root }); return [b[0], b.slice(1)]; })(), { cwd: root, env: sb.safeEnv(), timeoutMs: 60000, logFile: path.join(TMP, 'left.log') });
     assert.equal(lr.code, 0);
     assert.equal(spawnSync('pgrep', ['-f', 'sleep 120']).status, 1, 'no leftover process');
-    // the browser for checks runs inside the check's sandbox and reads nothing personal
-    if (sb.linuxBrowser()) {
-      const page = run('"$CHROME" --headless --disable-gpu --dump-dom "data:text/html,<p>ok</p>" 2>/dev/null');
-      assert.match(page.stdout, /<p>ok<\/p>/, 'checks still drive a browser');
-      assert.doesNotMatch(run(`"$CHROME" --headless --disable-gpu --dump-dom "file://${home}/personal.txt" 2>/dev/null`).stdout, /CANARY-PERSONAL/, 'the browser reads nothing personal');
-      assert.doesNotMatch(run('"$CHROME" --headless --disable-gpu --dump-dom https://example.com/ 2>/dev/null').stdout, /Example Domain/, 'nor reaches the network');
-    }
   } finally {
     fs.rmSync(home, { recursive: true, force: true });
     fs.rmSync(shared, { recursive: true, force: true });
+  }
+});
+
+test('Linux, a build script\'s output folder: only its .github/workflows may be written; agent instructions, git data and package-manager configuration there are moved aside and the step fails', { skip: !isBwrap && 'no working bubblewrap here', timeout: 5 * 60 * 1000 }, () => {
+  const root = fs.mkdtempSync(path.join(TMP, 'rust-out-'));
+  fs.writeFileSync(path.join(root, 'Cargo.toml'), '[package]\nname = "x"\n');
+  const out = 'target/debug/build/x-1/out';
+  const build = (cmd) => { const a = sb.sandboxed(cmd, { root, build: true }); return spawnSync(a[0], a.slice(1), { cwd: root, env: sb.safeEnv(), encoding: 'utf8' }); };
+  const blocked = (rel) => fs.readdirSync(path.join(root, path.dirname(rel))).some((n) => n.startsWith(`${path.basename(rel)}.modjolt-blocked-`));
+  const ok = build(`mkdir -p ${out}/.github/workflows ${out}/build/.github/workflows && echo x > ${out}/.github/workflows/x.yml && echo y > ${out}/build/.github/workflows/y.yml && echo c > ${out}/lib.c`);
+  assert.equal(ok.status, 0, ok.stderr);
+  assert.ok(fs.existsSync(path.join(root, out, '.github/workflows/x.yml')) && fs.existsSync(path.join(root, out, 'build/.github/workflows/y.yml')), 'a crate\'s CI folder, copied as published, stays');
+  for (const rel of [`${out}/AGENTS.md`, `${out}/.git/config`, `${out}/.cargo/config.toml`, `${out}/sub/CLAUDE.md`, `${out}/.github/CLAUDE.md`, `${out}/.github/copilot-instructions.md`, `${out}/package.json`]) {
+    const r = build(`mkdir -p "$(dirname ${rel})" && echo planted > ${rel}`);
+    assert.notEqual(r.status, 0, `${rel}: the step fails`);
+    const top = rel.includes('/.git/') ? `${out}/.git` : rel.includes('/.cargo/') ? `${out}/.cargo/config.toml` : rel;
+    assert.ok(!fs.existsSync(path.join(root, top)) && blocked(top), `${rel} moved aside`);
+    assert.match(r.stderr, /moved aside as \*\.modjolt-blocked-\*/);
+  }
+});
+
+test('Linux, the probe of the browser for checks: active with its own sandbox, or refused with the reason', { skip: process.platform !== 'linux' && 'Linux only', timeout: 3 * 60 * 1000 }, () => {
+  const pr = sb.linuxBrowserProbe();
+  if (isBwrap && sb.linuxBrowser()) assert.ok(pr.ok && pr.renderers >= 1, JSON.stringify(pr));
+  else assert.ok(!pr.ok && typeof pr.why === 'string' && pr.why.length > 10, JSON.stringify(pr));
+});
+
+test('Linux, the browser for checks: started by ModJolt in a sandbox of its own, with Chromium\'s sandbox on; switches, pages and profile folders outside the allow-list are refused; nothing personal, no network, no session sockets; gone when the check ends', { skip: !(isBwrap && sb.linuxBrowser() && sb.linuxBrowserStatus().chrome) && 'no working bubblewrap with a browser here', timeout: 10 * 60 * 1000 }, async () => {
+  const { chromiumSandboxState } = await import('../src/browser.mjs');
+  const root = fs.mkdtempSync(path.join(TMP, 'browser-'));
+  fs.writeFileSync(path.join(root, 'package.json'), '{"name":"app"}\n');
+  const home = fs.mkdtempSync(path.join(os.homedir(), '.modjolt-canary-'));
+  fs.writeFileSync(path.join(home, 'personal.txt'), 'CANARY-PERSONAL');
+  fs.mkdirSync(process.env.MODJOLT_STATE_HOME, { recursive: true });
+  const stateSentinel = path.join(process.env.MODJOLT_STATE_HOME, 'sentinel.txt');
+  fs.writeFileSync(stateSentinel, 'CANARY-STATE');
+  const chrome = sb.linuxBrowser();
+  const zoneTmp = path.join(sb.zoneDir(root), 'tmp');
+  // asynchronous: the test looks at the browser's processes while the check runs
+  const check = (cmd, env = {}) => new Promise((res) => {
+    const saved = { ...process.env }; Object.assign(process.env, env);
+    let a; try { a = sb.sandboxed(cmd, { root }); } finally { process.env = saved; }
+    const c = spawn(a[0], a.slice(1), { cwd: root, env: sb.safeEnv() });
+    let o = ''; let e = '';
+    c.stdout.on('data', (d) => { o += d; }); c.stderr.on('data', (d) => { e += d; });
+    c.on('close', (code) => res({ code, o, e }));
+  });
+  const procs = (needle) => fs.readdirSync('/proc').filter((p) => /^\d+$/.test(p)).filter((p) => { try { return fs.readFileSync(`/proc/${p}/cmdline`, 'utf8').includes(needle); } catch { return false; } });
+  // a listener on this machine's own address, not loopback: a page must not reach it
+  const ip = Object.values(os.networkInterfaces()).flat().find((i) => i && i.family === 'IPv4' && !i.internal)?.address;
+  let hits = 0;
+  const http = await import('node:http');
+  const srv = http.createServer((q, r) => { hits++; r.writeHead(200, { 'access-control-allow-origin': '*' }); r.end('CANARY-NET'); });
+  await new Promise((r) => srv.listen(0, ip || '0.0.0.0', r));
+  const port = srv.address().port;
+  try {
+    // it works, and the switches that turn its sandbox off are not passed on
+    const page = await check('"$CHROME" --headless --no-sandbox --disable-setuid-sandbox --no-zygote --disable-gpu --dump-dom "data:text/html,<p>ok</p>"');
+    assert.match(page.o, /<p>ok<\/p>/, 'checks drive a browser');
+    assert.match(page.e, /--no-sandbox is not passed on/);
+    // while it runs: its command line, its sandbox and what it sees
+    fs.writeFileSync(path.join(root, 'cdp.js'), "const p=process.argv[2];fetch('http://127.0.0.1:'+require('fs').readFileSync(p+'/DevToolsActivePort','utf8').split('\\n')[0]+'/json/version').then(r=>r.json()).then(j=>console.log('CDP', j.Browser))\n");
+    const probe = check('P=$TMPDIR/prof; "$CHROME" --headless=new --no-sandbox --disable-setuid-sandbox --no-zygote --disable-gpu --remote-debugging-port=0 --user-data-dir=$P "data:text/html,<p>x</p>" 2>/dev/null & for i in $(seq 1 60); do [ -s $P/DevToolsActivePort ] && break; sleep 0.5; done; node cdp.js $P; sleep 6');
+    let seen = null;
+    for (let i = 0; i < 60 && !seen; i++) {
+      await new Promise((r) => setTimeout(r, 500));
+      const ps = procs(`--user-data-dir=${zoneTmp}/prof`);
+      const top = ps.map(Number).find((p) => { try { return fs.readFileSync(`/proc/${p}/cmdline`, 'utf8').split('\0')[0] === chrome; } catch { return false; } });
+      if (!top) continue;
+      const parent = Number(fs.readFileSync(`/proc/${top}/stat`, 'utf8').split(') ')[1].split(' ')[1]);
+      const st = chromiumSandboxState(Number(fs.readFileSync(`/proc/${parent}/stat`, 'utf8').split(') ')[1].split(' ')[1]), chrome);
+      if (st.renderers.length) seen = { top, ps, st };
+    }
+    assert.ok(seen, 'the browser and a renderer were seen');
+    // (the check's own stand-in, which asked with those switches, aside: what ModJolt started never has them)
+    for (const p of seen.ps) { let cl = ''; try { cl = fs.readFileSync(`/proc/${p}/cmdline`, 'utf8'); } catch { continue; } if (cl.includes('chrome-shim.mjs')) continue; assert.doesNotMatch(cl, /--no-sandbox(\s|\0|$)|--disable-setuid-sandbox|--no-zygote(\s|\0|$)/, `never started with its sandbox off: ${cl.slice(0, 120)}`); }
+    assert.ok(seen.st.renderers.every((r) => r.ok), `Chromium's own sandbox is active: ${JSON.stringify(seen.st)}`);
+    const rootOf = (rel) => `/proc/${seen.top}/root${rel}`;
+    assert.ok(!fs.existsSync(rootOf(`${home}/personal.txt`)) && !fs.existsSync(rootOf(stateSentinel)), 'the browser sees nothing in the home folder or ModJolt\'s state');
+    for (const s of ['/run/dbus/system_bus_socket', '/run/user', '/tmp/.X11-unix', '/run/systemd/resolve']) assert.ok(!fs.existsSync(rootOf(s)), `${s} is absent for the browser`);
+    assert.doesNotMatch(fs.readFileSync(`/proc/${seen.top}/environ`, 'utf8'), /DBUS_SESSION_BUS_ADDRESS|DISPLAY=|WAYLAND_DISPLAY|XDG_RUNTIME_DIR/, 'no session variables');
+    assert.deepEqual(fs.readFileSync(`/proc/${seen.top}/net/dev`, 'utf8').split('\n').slice(2).map((l) => l.split(':')[0].trim()).filter(Boolean), ['lo'], 'its network namespace has a loopback and nothing else');
+    const p = await probe;
+    assert.match(p.o, /CDP (Headless)?Chrom/, 'the check reaches the browser\'s debugging port over its loopback');
+    await new Promise((r) => setTimeout(r, 1500));
+    assert.deepEqual(procs(`--user-data-dir=${zoneTmp}/prof`), [], 'the browser is gone once its check ended');
+    // refused: switches outside the allow-list, pages that are not local, profile folders outside the check's own
+    for (const bad of ['-renderer-cmd-prefix=/bin/sh', '--renderer-cmd-prefix=/bin/sh', `--load-extension=${root}`, '--remote-debugging-pipe', `file://${home}/personal.txt`, `file://${stateSentinel}`, 'https://example.com/', ...(ip ? [`http://${ip}:${port}/`] : [])]) {
+      const r = await check(`"$CHROME" --headless=new --dump-dom '${bad}'`);
+      assert.equal(r.code, 2, bad); assert.match(r.e, /does not allow/, bad);
+    }
+    for (const dir of [path.join(home, 'prof'), '/tmp/x-profile', 'relative-profile', path.join(root, '.git', 'prof'), path.join(process.env.MODJOLT_STATE_HOME, 'prof')]) {
+      const r = await check(`"$CHROME" --headless=new --dump-dom --user-data-dir=${dir} about:blank`);
+      assert.equal(r.code, 2, dir); assert.match(r.e, /browser profile must be/, dir);
+    }
+    // a page served by the check cannot reach this machine's other address (no network but the loopback)
+    if (ip) {
+      fs.writeFileSync(path.join(root, 'net.html'), `<body><script>var t;try{var x=new XMLHttpRequest();x.open('GET','http://${ip}:${port}/',false);x.send();t=x.responseText}catch(e){t='BLOCKED '+e.name}document.body.textContent=t</script></body>`);
+      fs.writeFileSync(path.join(root, 'serve.js'), "const s=require('http').createServer((q,r)=>r.end(require('fs').readFileSync('net.html'))).listen(0,'127.0.0.1',()=>{const c=require('child_process').spawn(process.env.CHROME,['--headless=new','--disable-gpu','--dump-dom','http://127.0.0.1:'+s.address().port+'/'],{stdio:['ignore','inherit','ignore']});c.on('exit',()=>s.close())})\n");
+      const r = await check('node serve.js');
+      assert.match(r.o, /BLOCKED/, r.o + r.e);
+      assert.doesNotMatch(r.o, /CANARY-NET/);
+      assert.equal(hits, 0, 'nothing reached the listener');
+    }
+    // a browser that never ends on its own is stopped after its lifetime
+    const forever = await check('"$CHROME" --headless=new --disable-gpu --remote-debugging-port=0 about:blank; echo rc=$?', { MODJOLT_BROWSER_MAX_S: '4' });
+    assert.match(forever.e, /stopped after 4 s/);
+    // the detector itself: a Chromium started bare with --no-sandbox (by this test, outside ModJolt) is seen as unsandboxed
+    const bare = spawn(chrome, ['--headless=new', '--no-sandbox', '--disable-gpu', `--user-data-dir=${path.join(TMP, 'bare-prof')}`, 'data:text/html,x'], { stdio: 'ignore', detached: true });
+    let st = { renderers: [] };
+    for (let i = 0; i < 40 && !st.renderers.length; i++) { await new Promise((r) => setTimeout(r, 500)); st = chromiumSandboxState(process.pid, chrome); }
+    process.kill(-bare.pid, 'SIGKILL');
+    assert.ok(st.renderers.length && st.renderers.every((r) => !r.ok), `an unsandboxed renderer is recognised: ${JSON.stringify(st)}`);
+  } finally {
+    srv.close();
+    fs.rmSync(home, { recursive: true, force: true });
   }
 });

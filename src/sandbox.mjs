@@ -21,7 +21,7 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 import { run, ApexError } from './util.mjs';
 import { fileURLToPath } from 'node:url';
-import { browserBroker, realBrowser, writeShim } from './browser.mjs';
+import { browserBroker, realBrowser, writeShim, browserLifetimeS, sweepBrokerDirs } from './browser.mjs';
 
 /** Version of the isolation rules above; an approval made under other rules does not count. */
 export const SANDBOX_POLICY = 4;
@@ -294,7 +294,15 @@ function linuxProbe() {
     const fail = canaryVerdict(out);
     if (r.code !== 0 || !/CANARY_DONE/.test(out)) return { ...base, reason: bwrapFailureReason({ bwrap, sysctl, stderr: r.err || out, wsl }) };
     if (fail || fs.existsSync(outside)) return { ...base, reason: bwrapFailureReason({ bwrap, sysctl, canary: fail === 'interop' ? 'interop' : (fail || 'a write outside the app reached the disk'), wsl }) };
-    return { ...base, kind: 'bwrap', reason: null };
+    // where checks may drive a browser, they run inside a network namespace made around them and the browser
+    // (OUTER_ARGS): the same canary there, or checks get no browser (they still run, as above)
+    if (!linuxBrowser()) return { ...base, kind: 'bwrap', reason: null, nest: false, nestWhy: 'no browser' };
+    const nargs = bwrapArgs(app, false, { zone, sharedNet: true }, { ...linuxSystem(), wsl });
+    const n = run(bwrap.path, [...OUTER_ARGS, bwrap.path, ...nargs, '/usr/bin/env', '-i', 'PATH=/usr/bin:/bin', `HOME=${path.join(zone, 'home')}`, '/bin/sh', '-c', script], { timeout: 60000 });
+    const nfail = canaryVerdict(n.out || '');
+    const nestWhy = n.code !== 0 || !/CANARY_DONE/.test(n.out || '') ? `bubblewrap inside a network namespace of its own could not start: ${((n.err || '').trim().split('\n').pop() || `exit ${n.code}`).slice(0, 300)}`
+      : nfail || fs.existsSync(outside) ? `its canary failed (${nfail || 'a write outside the app reached the disk'})` : null;
+    return { ...base, kind: 'bwrap', reason: null, nest: !nestWhy, nestWhy };
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
 
@@ -504,18 +512,27 @@ const PM_NAMES = ['.npmrc', '.yarnrc', '.yarnrc.yml', '.pnpmfile.js', '.pnpmfile
 const DEP_DIRS = ['node_modules', 'site-packages', '.venv', 'vendor'];
 const PROTECTED_SEQS = [...AGENT_DIRS, ...AGENT_FILES, ...PM_NAMES].map((s) => s.toLowerCase().split('/'));
 const DEP_LC = DEP_FILES.map((s) => s.toLowerCase());
+/** The index of `out` in a Rust build script's output folder (target/…/build/<crate>/out) within `segs`, or -1. */
+export function buildOutIndex(segs) {
+  for (let i = 3; i < segs.length; i++) if (segs[i] === 'out' && segs[i - 2] === 'build' && segs.slice(0, i - 2).includes('target')) return i;
+  return -1;
+}
 /** Whether an isolated step may not write this path of the project (path components relative to it). */
 export function protectedRel(segs, { install = false } = {}) {
   const lc = segs.map((s) => s.toLowerCase());
   const parents = segs.slice(0, -1);
   // installs write the packages they unpack as published (some ship a .github or a CLAUDE.md)
   if (install && parents.some((s) => DEP_DIRS.includes(s))) return false;
-  // Linux only so far: a Rust build script's own output folder (target/…/build/<crate>/out/), where crates copy
-  // the C sources they compile as published (jemalloc's, with its .github/workflows, for fd on Linux). macOS keeps
-  // refusing these (no app verified there reaches them)
-  if (process.platform !== 'darwin' && /(^|\/)target\/(.+\/)?build\/[^/]+\/out\//.test(`${parents.join('/')}/`)) return false;
-  const ends = (seq) => seq.length <= lc.length && seq.every((x, i) => lc[lc.length - seq.length + i] === x);
-  if (PROTECTED_SEQS.some(ends)) return true;
+  // Linux only: a .github folder inside a Rust build script's output folder (target/…/build/<crate>/out/…/.github),
+  // where crates copy the C sources they compile as published (jemalloc's has .github/workflows, for fd). Only its
+  // CI folder (.github/workflows) is exempt there; everything else in that folder, inside .github too, stays
+  // protected (agent instructions, Copilot's among them, .git, package-manager configuration, dependency files). macOS refuses these as
+  // well (no app verified there reaches them). Build output never enters an exported mod (share.mjs, validate).
+  const out = process.platform === 'darwin' ? -1 : buildOutIndex(parents);
+  const at = (seq) => lc.length - seq.length;
+  const ends = (seq) => seq.length <= lc.length && seq.every((x, i) => lc[at(seq) + i] === x);
+  const exempt = (seq) => out >= 0 && seq.join('/') === '.github/workflows' && at(seq) > out && segs[at(seq)] === '.github';
+  if (PROTECTED_SEQS.some((seq) => ends(seq) && !exempt(seq))) return true;
   // the dependency files ModJolt screened: only install steps write them (dependency folders aside)
   return !install && DEP_LC.includes(lc.at(-1)) && !parents.includes('node_modules');
 }
@@ -579,6 +596,8 @@ export function bwrapArgs(root, net, opts, sys = linuxSystem()) {
   if (net && sys.resolv && hidden(sys.resolv) && sys.exists(sys.resolv)) a.push('--ro-bind', sys.resolv, sys.resolv);
   a.push('--bind', r, r);
   a.push('--bind', opts.zone, opts.zone);
+  // a check that may drive a browser: the folder of the socket it asks ModJolt for one on (its own, read-only)
+  if (opts.brokerDir) a.push('--ro-bind', opts.brokerDir, opts.brokerDir);
   // known secret places, where something opened above contains them
   const bound = [r, real(opts.zone), ...readableRoots(r, opts.zone)];
   for (const s of SECRET_PATHS) {
@@ -601,12 +620,15 @@ export function bwrapArgs(root, net, opts, sys = linuxSystem()) {
   // masks become read-only only now: their mount points are made
   for (const m of masks) a.push('--remount-ro', m);
   // no network at all (loopback of its own), so no abstract sockets either; a download step keeps the network
-  // (Linux has no per-port or per-host filter here: see SECURITY.md)
-  if (!net) a.push('--unshare-net');
+  // (Linux has no per-port or per-host filter here: see SECURITY.md). A check that may drive a browser and the
+  // browser share one such namespace, made around both (opts.sharedNet: see OUTER_ARGS)
+  if (!net && !opts.sharedNet) a.push('--unshare-net');
   // no view of the machine's other processes (/proc/<pid>/root, /proc/<pid>/environ), its IPC, and no user
-  // namespaces of its own (the most common way into kernel bugs) where bubblewrap can refuse them
+  // namespaces of its own (the most common way into kernel bugs) where bubblewrap can refuse them. The browser
+  // ModJolt starts for a check alone may make them: Chromium's own sandbox is built from them (browser.mjs)
   a.push('--unshare-pid', '--unshare-ipc', '--unshare-uts', '--new-session', '--die-with-parent');
-  if (sys.disableUserns) a.push('--unshare-user', '--disable-userns');
+  if (opts.browser) a.push('--unshare-user');
+  else if (sys.disableUserns) a.push('--unshare-user', '--disable-userns');
   return a;
 }
 
@@ -674,8 +696,22 @@ export function sandboxed(shellCommand, { root, net = false, build = false, inst
     const b = browserBroker(real(root), browserProfile);
     if (b) { opts.brokerSocket = b.socket; env.push(`CHROME=${writeShim(opts.zone)}`, `MODJOLT_BROWSER_SOCKET=${b.socket}`, `PUPPETEER_EXECUTABLE_PATH=${path.join(opts.zone, 'bin', 'chrome')}`); }
   }
-  // Linux: the browser runs inside the check's own sandbox (see linuxBrowser); never one named by the environment
-  if (kind === 'bwrap' && !install) env.push(`CHROME=${writeLinuxShim(opts.zone)}`, `PUPPETEER_EXECUTABLE_PATH=${path.join(opts.zone, 'bin', 'chrome')}`);
+  // Linux: the same stand-in, asking a broker beside the check (bwrap-host.mjs) that starts Chromium in a sandbox
+  // of its own with Chromium's own sandbox on; where that cannot be, a stand-in that says why (never a browser
+  // without its sandbox, never one named by the environment)
+  let host = null;
+  if (kind === 'bwrap' && !install) {
+    const b = net ? { chrome: null, why: 'checks with network access get no browser on Linux (the browser for checks has no network)' } : linuxBrowserStatus();
+    if (b.chrome) {
+      try { sweepBrokerDirs('/tmp'); } catch { /* nothing to sweep */ }
+      const dir = fs.mkdtempSync(path.join('/tmp', `modjolt-b-${process.pid}-`));
+      fs.chmodSync(dir, 0o700);
+      host = { dir, socket: path.join(dir, 's'), chrome: b.chrome };
+      opts.brokerDir = dir;
+      opts.sharedNet = true;
+      env.push(`CHROME=${writeShim(opts.zone)}`, `MODJOLT_BROWSER_SOCKET=${host.socket}`, `PUPPETEER_EXECUTABLE_PATH=${path.join(opts.zone, 'bin', 'chrome')}`);
+    } else env.push(`CHROME=${writeLinuxShim(opts.zone, b.why)}`, `PUPPETEER_EXECUTABLE_PATH=${path.join(opts.zone, 'bin', 'chrome')}`);
+  }
   shellCommand = limited(shellCommand);
   if (kind === 'seatbelt') return ['/usr/bin/sandbox-exec', '-p', seatbeltProfile(root, net, opts), ...env, '/bin/sh', '-c', shellCommand];
   // Linux: started by a small runner outside the sandbox that moves aside, afterwards, any protected path the
@@ -683,7 +719,55 @@ export function sandboxed(shellCommand, { root, net = false, build = false, inst
   recoverSweeps();
   const scan = protectedScan(real(root), opts);
   const spec = JSON.stringify({ root: real(root), install: !!install, build: !!build, records: sweepRecords() });
-  return [process.execPath, RUNNER, spec, '--', bwrapInfo().path, ...bwrapArgs(root, net, { ...opts, scan }), ...env, '/bin/sh', '-c', shellCommand];
+  const check = [bwrapInfo().path, ...bwrapArgs(root, net, { ...opts, scan }), ...env, '/bin/sh', '-c', shellCommand];
+  if (!host) return [process.execPath, RUNNER, spec, '--', ...check];
+  // the check and its browser, each in a sandbox of its own, inside one network namespace with only a loopback
+  const hostSpec = { ...host, root: real(root), tmp: path.join(opts.zone, 'tmp'), bwrap: bwrapInfo().path, lifetimeS: browserLifetimeS(), ...browserLaunch(root, opts, scan) };
+  return [process.execPath, RUNNER, spec, '--', bwrapInfo().path, ...OUTER_ARGS, process.execPath, HOST, JSON.stringify(hostSpec), '--', ...check];
+}
+
+// ---- Linux: the browser for checks (browser.mjs, bwrap-host.mjs) ------------------------------------------
+const HOST = path.join(path.dirname(fileURLToPath(import.meta.url)), 'bwrap-host.mjs');
+// around a check that may drive a browser, and its browser: a user and network namespace (only a loopback) and
+// nothing else; the check's and the browser's own sandboxes inside it set every file system limit
+export const OUTER_ARGS = ['--dev-bind', '/', '/', '--unshare-user', '--unshare-net', '--die-with-parent'];
+/** The browser's sandbox: the check's reads, writes and masks (its zone's home and temporary folder), its own user namespaces. */
+function browserLaunch(root, opts, scan) {
+  const z = opts.zone;
+  return {
+    browserArgs: bwrapArgs(root, false, { ...opts, brokerDir: null, browser: true, sharedNet: true, scan }),
+    // (TMPDIR: the sandbox's own /tmp, for Chromium's single-instance socket, whose path must be short)
+    env: [`HOME=${path.join(z, 'home')}`, 'TMPDIR=/tmp', 'PATH=/usr/bin:/bin', 'LANG=C.UTF-8'],
+  };
+}
+/** Whether checks here get a browser: { chrome } or { chrome: null, why }. */
+export function linuxBrowserStatus() {
+  const chrome = linuxBrowser();
+  if (!chrome) return { chrome: null, why: 'no browser is available to isolated checks on this Linux machine (install chromium from your distribution, not as a snap)' };
+  const s = sandboxStatus() || {};
+  if (s.kind !== 'bwrap') return { chrome: null, why: `no sandbox on this machine${noSandboxWhy()}` };
+  if (!s.nest) return { chrome: null, why: `the browser for checks cannot be isolated here (${s.nestWhy || 'unknown'}); see modjolt doctor` };
+  return { chrome };
+}
+/**
+ * modjolt doctor: start the browser exactly as for a check (in a probe project in ModJolt's own state) and look at
+ * its renderers: { ok, chrome, renderers } or { ok: false, chrome, why }.
+ */
+export function linuxBrowserProbe() {
+  const b = linuxBrowserStatus();
+  if (!b.chrome) return { ok: false, chrome: linuxBrowser(), why: b.why };
+  let dir;
+  try { fs.mkdirSync(stateHome(), { recursive: true, mode: 0o700 }); dir = real(fs.mkdtempSync(path.join(stateHome(), 'probe-'))); } catch (e) { return { ok: false, chrome: b.chrome, why: `the probe could not prepare its folder: ${e.message}` }; }
+  try {
+    const app = path.join(dir, 'app'); const zone = path.join(dir, 'zone');
+    for (const d of [app, path.join(zone, 'home'), path.join(zone, 'tmp')]) fs.mkdirSync(d, { recursive: true });
+    const opts = { zone };
+    const spec = { root: app, tmp: path.join(zone, 'tmp'), chrome: b.chrome, bwrap: bwrapInfo().path, ...browserLaunch(app, opts, protectedScan(app, opts)) };
+    const r = run(bwrapInfo().path, [...OUTER_ARGS, process.execPath, HOST, JSON.stringify(spec), '--probe'], { timeout: 90000 });
+    let res = null;
+    try { res = JSON.parse((r.out || '').trim().split('\n').pop()); } catch { /* none */ }
+    return { chrome: b.chrome, ...(res || { ok: false, why: `the probe did not answer: ${(r.err || '').trim().split('\n').slice(-2).join(' | ').slice(0, 400)}` }) };
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
 
 // ---- Linux: protected paths a step made are moved aside after it (bwrap-run.mjs) ------------------------
@@ -725,29 +809,26 @@ export function recoverSweeps() {
 }
 
 /**
- * The browser for checks on Linux: Chromium or Chrome from the system (never a snap, which cannot start inside
- * another sandbox), run by the check inside the check's own sandbox: same reads, writes and (no) network. Its own
- * sandbox needs user namespaces, which isolated steps are refused where bubblewrap can refuse them, so it runs
- * with --no-sandbox there: a page that took the browser over gets exactly what the check's own code already has.
+ * The browser for checks on Linux: Chromium or Chrome from the system, as the program itself (never a launcher
+ * script: those read settings from folders a check can write, and add switches of their own; never a snap,
+ * which cannot start inside another sandbox). ModJolt starts it in a sandbox of its own (browser.mjs).
  */
 export function linuxBrowser() {
-  for (const c of ['/usr/bin/chromium', '/usr/lib/chromium/chromium', '/usr/bin/chromium-browser', '/usr/bin/google-chrome-stable', '/usr/bin/google-chrome', '/opt/google/chrome/chrome']) {
+  for (const c of ['/usr/lib/chromium/chromium', '/usr/lib64/chromium-browser/chromium-browser', '/usr/lib/chromium-browser/chromium-browser', '/opt/google/chrome/chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser', '/usr/bin/google-chrome-stable', '/usr/bin/google-chrome']) {
     let p;
     try { p = fs.realpathSync(c); } catch { continue; }
     if (p.includes('/snap/')) continue;
-    let head = '';
-    try { const fd = fs.openSync(p, 'r'); const b = Buffer.alloc(4096); head = b.toString('latin1', 0, fs.readSync(fd, b, 0, 4096, 0)); fs.closeSync(fd); } catch { continue; }
-    if (head.startsWith('#!') && /\bsnap\b/.test(head)) continue; // Ubuntu's chromium-browser: a snap launcher
-    return c;
+    let head = null;
+    try { const fd = fs.openSync(p, 'r'); const b = Buffer.alloc(4); fs.readSync(fd, b, 0, 4, 0); fs.closeSync(fd); head = b; } catch { continue; }
+    if (head[0] !== 0x7f || head.toString('latin1', 1, 4) !== 'ELF') continue; // a launcher script (Debian's /usr/bin/chromium, Ubuntu's snap launcher)
+    return p;
   }
   return null;
 }
-function writeLinuxShim(zone) {
+// "$CHROME" where checks get no browser: it says why, and fails
+function writeLinuxShim(zone, why) {
   const f = path.join(zone, 'bin', 'chrome');
   fs.mkdirSync(path.dirname(f), { recursive: true });
-  const b = linuxBrowser();
-  const noSb = bwrapInfo() && bwrapInfo().disableUserns ? ' --no-sandbox' : '';
-  fs.writeFileSync(f, b ? `#!/bin/sh\nexec "${b}"${noSb} "$@"\n`
-    : '#!/bin/sh\necho "modjolt: no browser is available to isolated checks on this Linux machine (install chromium from your distribution, not as a snap)" >&2\nexit 2\n', { mode: 0o755 });
+  fs.writeFileSync(f, `#!/bin/sh\necho ${JSON.stringify(`modjolt: ${why}`).replace(/[`$]/g, '')} >&2\nexit 2\n`, { mode: 0o755 });
   return f;
 }

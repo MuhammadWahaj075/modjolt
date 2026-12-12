@@ -518,15 +518,88 @@ test('modjolt use --link makes a command that runs the customised copy and follo
   ok(p.run('use', '--off'));
 });
 
-test('a run command may name the copy as $MODJOLT_ROOT or, as recorded before the rename, $APEX_ROOT', () => {
-  for (const v of ['MODJOLT_ROOT', 'APEX_ROOT']) {
+test('a run command may name the copy as $MODJOLT_ROOT, as {copy} (the way an export writes it), or, as recorded before the rename, $APEX_ROOT', () => {
+  for (const [v, run] of [['MODJOLT_ROOT', 'sh "$MODJOLT_ROOT/greet"'], ['APEX_ROOT', 'sh "$APEX_ROOT/greet"'], ['copy', 'sh "{copy}/greet"']]) {
     const p = project(`vars-${v}`);
     addShout(p);
-    ok(p.run('config', 'run', 'sh "$' + v + '/greet"'));
+    ok(p.run('config', 'run', run));
     const bin = path.join(TMP, `vars-${v}-bin`);
     ok(p.run('use', '--link', bin));
-    assert.doesNotMatch(fs.readFileSync(path.join(bin, 'greeter'), 'utf8'), /\$\{?(MODJOLT|APEX)_ROOT/, 'the launcher names the copy itself');
+    assert.doesNotMatch(fs.readFileSync(path.join(bin, 'greeter'), 'utf8'), /\$\{?(MODJOLT|APEX)_ROOT|\{copy\}/, 'the launcher names the copy itself');
     // the app reads ./lib, so it is started from inside the copy in use
     assert.equal(sh(path.join(activeHome(p.root), 'current', 'tree'), `${path.join(bin, 'greeter')} --shout amy`).trim(), 'HELLO AMY');
   }
+});
+
+test('build output never enters a mod: an export with files under target/ (or a build script\'s output folder) is refused, and one after git ignores it holds nothing from there', () => {
+  const p = project('build-output');
+  ok(p.run('new', 'out', 'A --shout flag.'));
+  fs.writeFileSync(path.join(p.root, '.apex/mods/out/checks/shout.sh'), 'test "$(sh greet --shout bob)" = "HELLO BOB"\n');
+  ok(p.run('check', 'add', 'shout', 'sh "$MODJOLT_CHECKS/shout.sh"'));
+  fs.writeFileSync(path.join(p.root, 'greet'), '#!/bin/sh\n. ./lib\nif [ "$1" = "--shout" ]; then shift; upper "hello ${1:-world}"; exit; fi\nname=${1:-world}\necho "hello $name"\n');
+  // what a build left in the working copy, as on Linux where a build script's output folder may hold a crate's CI folder
+  const out = path.join(p.root, 'target/debug/build/x-1/out/.github/workflows');
+  fs.mkdirSync(out, { recursive: true });
+  fs.writeFileSync(path.join(out, 'x.yml'), 'on: push\n');
+  ok(p.run('save'));
+  const dest = path.join(TMP, 'build-output-export');
+  const r = p.run('export', 'out', '--to', dest);
+  assert.notEqual(r.code, 0);
+  assert.match(r.out, /build output \(target\/debug\/build\/x-1\/out\/\.github\/workflows\/x\.yml\); build output is never part of a mod/);
+  assert.ok(!fs.existsSync(path.join(dest, 'mod.json')), 'nothing was exported');
+  // an app whose git ignores its build folder (as Rust apps do): the same build leftovers, and the export holds nothing from there
+  const g = project('build-output-ignored');
+  fs.appendFileSync(path.join(g.root, '.git', 'info', 'exclude'), 'target/\n');
+  ok(g.run('new', 'out', 'A --shout flag.'));
+  fs.writeFileSync(path.join(g.root, '.apex/mods/out/checks/shout.sh'), 'test "$(sh greet --shout bob)" = "HELLO BOB"\n');
+  ok(g.run('check', 'add', 'shout', 'sh "$MODJOLT_CHECKS/shout.sh"'));
+  fs.writeFileSync(path.join(g.root, 'greet'), '#!/bin/sh\n. ./lib\nif [ "$1" = "--shout" ]; then shift; upper "hello ${1:-world}"; exit; fi\nname=${1:-world}\necho "hello $name"\n');
+  fs.mkdirSync(path.join(g.root, 'target/debug/build/x-1/out/.github/workflows'), { recursive: true });
+  fs.writeFileSync(path.join(g.root, 'target/debug/build/x-1/out/.github/workflows/x.yml'), 'on: push\n');
+  ok(g.run('save'));
+  ok(g.run('export', 'out', '--to', dest));
+  const files = [];
+  const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) walk(f); else files.push(f); } };
+  walk(dest);
+  for (const f of files) assert.doesNotMatch(fs.readFileSync(f, 'utf8'), /target\/debug|x-1\/out|on: push/, `${path.relative(dest, f)} holds nothing from the build folder`);
+  // and a mod that arrives with build output is refused before anything of it is used
+  const evil = path.join(TMP, 'build-output-evil');
+  fs.cpSync(dest, evil, { recursive: true });
+  fs.appendFileSync(path.join(evil, 'patch.diff'), 'diff --git a/target/release/build/y/out/AGENTS.md b/target/release/build/y/out/AGENTS.md\nnew file mode 100644\n--- /dev/null\n+++ b/target/release/build/y/out/AGENTS.md\n@@ -0,0 +1 @@\n+planted\n');
+  const q = project('build-output-reader');
+  const imp = q.run('import', evil);
+  assert.notEqual(imp.code, 0);
+  assert.match(imp.out, /build output/);
+});
+
+test('import: someone else\'s build command is shown in the approval as the one this copy will build with, and set with it; an approval that did not show it leaves it shown only', () => {
+  const a = project('build-author');
+  const cmd = 'mkdir -p "$MODJOLT_BUILD" && cp greet lib "$MODJOLT_BUILD/"';
+  ok(a.run('config', 'build', cmd));
+  addShout(a);
+  const dest = path.join(TMP, 'build-share');
+  ok(a.run('export', 'shout', '--to', dest));
+  const cfgOf = (p) => JSON.parse(fs.readFileSync(path.join(p.root, '.apex', 'apex.json'), 'utf8'));
+  const b = project('build-reader');
+  assert.notEqual(cfgOf(b).commands.build, cmd);
+  const first = b.run('import', dest);
+  assert.equal(first.code, 2, first.out);
+  assert.notEqual(cfgOf(b).commands.build, cmd, 'nothing is set before the approval');
+  const ap = approveAs(b.home, b.root);
+  assert.match(ap.out, /builds the app with this command, set as this copy's build command when it is imported into a copy that has no build command or no mods yet/);
+  assert.ok(ap.out.includes(cmd), 'the exact command is shown');
+  const r = ok(b.run('import', dest));
+  assert.match(r.out, /build command set from "shout", as approved with it/);
+  assert.equal(cfgOf(b).commands.build, cmd);
+  // an approval recorded without it (before builds were applied this way) does not set it
+  const c = project('build-reader-old');
+  assert.equal(c.run('import', dest).code, 2);
+  ok(approveAs(c.home, c.root));
+  const file = path.join(c.home, '.approvals.json');
+  const j = JSON.parse(fs.readFileSync(file, 'utf8'));
+  for (const v of Object.values(j.approvals)) delete v.build;
+  fs.writeFileSync(file, JSON.stringify(j));
+  const r2 = c.run('import', dest);
+  assert.doesNotMatch(r2.out, /build command set from/);
+  assert.notEqual(cfgOf(c).commands.build, cmd);
 });

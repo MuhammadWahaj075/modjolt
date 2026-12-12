@@ -173,7 +173,8 @@ export function useState(root, cfg) {
 
 // ModJolt's variables in a recorded command, replaced by the paths they stand for (quotes as written)
 // both names: MODJOLT_BUILD / MODJOLT_ROOT (documented) and APEX_BUILD / APEX_ROOT (run commands recorded before the rename)
-const expandVars = (cmd, root) => cmd.replace(/\$\{?(?:MODJOLT|APEX)_BUILD\}?/g, path.join(root, '.apex', 'build')).replace(/\$\{?(?:MODJOLT|APEX)_ROOT\}?/g, root);
+// (and {copy}, the copy's folder as an export writes it, which the user may also use in their own command)
+const expandVars = (cmd, root) => cmd.replace(/\$\{?(?:MODJOLT|APEX)_BUILD\}?/g, path.join(root, '.apex', 'build')).replace(/\$\{?(?:MODJOLT|APEX)_ROOT\}?/g, root).split('{copy}').join(root);
 const firstWord = (cmd) => ((cmd || '').trim().match(/^"([^"]*)"|^'([^']*)'|^(\S+)/) || []).slice(1).find((x) => x !== undefined) || '';
 
 export async function use(a, out) {

@@ -17,7 +17,7 @@ import {
   abortOp, commitMod, continueOp, foldInto, loadOp, proveAll, regenPatch, requireClean, requireNoOp,
   stackCommits, startOp,
 } from './stack.mjs';
-import { linuxBrowser, noSandboxWhy, sandboxKind, sandboxStatus } from './sandbox.mjs';
+import { linuxBrowserProbe, noSandboxWhy, sandboxKind, sandboxStatus } from './sandbox.mjs';
 import { searchRepos, searchTrouble } from './find.mjs';
 import { removeProjectAgentFiles, writeProjectAgentFiles } from './agents.mjs';
 
@@ -763,10 +763,14 @@ export async function doctor(a, out) {
   }
   out.lines.push(kind ? `sandbox: ${kind}, working${kind === 'bwrap' ? ' (checked just now with the flags every step uses: ModJolt\'s state unreadable, no write outside the app, no network' + (s.wsl && s.wsl.wsl ? ', no Windows program' : '') + ')' : ''}`
     : `sandbox: none (${s.reason || 'unknown'}). Your own mods work; someone else's mods, and the checks of a config overlay (Omarchy), are refused on this machine.`);
-  if (kind === 'bwrap') {
-    const b = linuxBrowser();
-    out.lines.push(b ? `browser for checks: ${b}, inside the check's own sandbox` : 'browser for checks: none (checks that start "$CHROME" fail with a message; install chromium from your distribution, not as a snap)');
+  // Linux: the browser for checks is started exactly as for a check, and its own sandbox looked at
+  let browser = null;
+  if (process.platform === 'linux') {
+    browser = linuxBrowserProbe();
+    out.lines.push(browser.ok
+      ? `browser for checks: ${browser.chrome}, started by ModJolt in a sandbox of its own; Chromium's own sandbox: active (checked just now: ${browser.renderers} renderer(s) in user, PID and network namespaces of their own, with a seccomp-bpf filter)`
+      : `browser for checks: refused (${browser.why}). Checks that start "$CHROME" fail with this reason; ModJolt never starts the browser without its own sandbox.`);
   }
-  out.json = { platform: process.platform, sandbox: kind, reason: s.reason || null, wsl: !!(s.wsl && s.wsl.wsl) };
+  out.json = { platform: process.platform, sandbox: kind, reason: s.reason || null, wsl: !!(s.wsl && s.wsl.wsl), ...(browser ? { browser: { ok: !!browser.ok, chrome: browser.chrome || null, reason: browser.ok ? null : browser.why } } : {}) };
   if (!kind) out.code = 1;
 }

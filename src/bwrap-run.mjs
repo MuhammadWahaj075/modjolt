@@ -38,7 +38,8 @@ const stop = () => { if (!stopping) { stopping = true; try { child.kill('SIGKILL
 for (const s of ['SIGTERM', 'SIGINT', 'SIGHUP']) process.on(s, stop);
 // it did not start (nothing ran: no sweep needed); other errors (a failed kill) leave the sweep to 'close'
 child.on('error', (e) => { if (child.pid) return; fs.rmSync(record, { force: true }); process.stderr.write(`modjolt: the sandbox could not start: ${e.message}\n`); process.exit(127); });
-child.on('close', (code, signal) => {
+// (a step stopped by force: its sandboxes end with it, a moment later; the sweep waits for that moment)
+child.on('close', (code, signal) => setTimeout(() => {
   let res = { moved: [], gone: [] };
   try { res = sweepAfter(spec.root, before, opts); } finally { fs.rmSync(record, { force: true }); }
   if (res.moved.length || res.gone.length) {
@@ -50,4 +51,4 @@ child.on('close', (code, signal) => {
     process.exit(code && code !== 0 ? code : 126);
   }
   process.exit(stopping ? 143 : code ?? (signal ? 128 + 9 : 1));
-});
+}, stopping ? 500 : 0));

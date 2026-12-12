@@ -60,7 +60,8 @@ export function approvalOf(hash) { return load().approvals[hash] || null; }
 
 export function recordApprovals(items) {
   const j = load();
-  for (const it of items) j.approvals[it.hash] = { id: it.id, source: it.source || null, by: simulating() ? 'simulated' : 'person', at: new Date().toISOString(), policy: SANDBOX_POLICY, scopes: SCOPES };
+  // build: the mod's build command the person was shown as the one this copy will build with (share.mjs, import)
+  for (const it of items) j.approvals[it.hash] = { id: it.id, source: it.source || null, by: simulating() ? 'simulated' : 'person', at: new Date().toISOString(), policy: SANDBOX_POLICY, scopes: SCOPES, ...(it.build ? { build: it.build } : {}) };
   fs.mkdirSync(path.dirname(FILE()), { recursive: true });
   writeJson(FILE(), j);
 }
