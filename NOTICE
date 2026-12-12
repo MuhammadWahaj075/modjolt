@@ -7,3 +7,8 @@ The example mods in examples/ change other people's applications. Each example's
 change is a modification of that application and is offered under the application's own
 licence, which is included as UPSTREAM-LICENSE in the example's folder (see
 examples/NOTICE.md). Those projects do not endorse ModJolt or these mods.
+
+The ModJolt name, logo and wordmarks (docs/brand/) identify this project. The Apache
+licence does not grant permission to use them to suggest endorsement of, or affiliation
+with, another project or product (Apache-2.0, section 6). Describing your own mod as
+"made with ModJolt" is welcome.
