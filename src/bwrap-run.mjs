@@ -19,7 +19,7 @@ import { protectedScan, sweepAfter } from './sandbox.mjs';
 const [specJson, dash, file, ...args] = process.argv.slice(2);
 if (dash !== '--' || !file) { process.stderr.write('modjolt: bwrap-run: bad arguments\n'); process.exit(2); }
 const spec = JSON.parse(specJson);
-const opts = { install: spec.install, build: spec.build };
+const opts = { install: spec.install, build: spec.build, outputs: spec.outputs || [] };
 const before = protectedScan(spec.root, opts);
 fs.mkdirSync(spec.records, { recursive: true, mode: 0o700 });
 const record = path.join(spec.records, `${process.pid}-${crypto.randomBytes(4).toString('hex')}.json`);

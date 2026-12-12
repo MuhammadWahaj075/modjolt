@@ -395,10 +395,32 @@ export function readableRoots(root, zone) {
   const broad = (p) => { const rel = path.relative(home, p); if (rel.startsWith('..') || path.isAbsolute(rel)) return false; const segs = rel.split(path.sep).filter(Boolean); return segs.length < 2 || (['Library', '.local'].includes(segs[0]) && segs.length < 3); };
   // the app's own folder, its project and its zone are opened wherever they are (an app kept right inside the home
   // folder, ~/myapp, is two levels shallower than the toolchain rule above allows)
-  const own = new Set([real(root), projectOf(root), real(zone)]);
+  // ModJolt's own code too (run from a clone at ~/modjolt, checks need its "$CHROME" stand-in), never the home folder
+  // itself or above it (filtered below)
+  const own = new Set([real(root), projectOf(root), real(zone), real(TOOL_ROOT)]);
   return [...new Set(out)].filter((p) => p !== '/' && !(home === p || home.startsWith(p + path.sep)) && (own.has(p) || !broad(p)));
 }
 const ancestors = (p) => { const out = []; let d = path.dirname(p); while (d !== path.dirname(d)) { out.push(d); d = path.dirname(d); } return out; };
+/**
+ * The commands on PATH that are links into a toolchain opened above, where the link itself lies in a closed folder
+ * (npm install -g --prefix ~/.local puts ~/.local/bin/yarn → ../lib/node_modules/yarn/bin/yarn.js): [{ link, to }].
+ * The link alone is made readable (macOS) or made again (Linux), never its folder.
+ */
+export function toolLinks(root, zone) {
+  const open = readableRoots(root, zone);
+  const out = [];
+  for (const d of (process.env.PATH || '').split(':')) {
+    if (!d || !path.isAbsolute(d)) continue;
+    for (const t of TOOLS) {
+      const b = path.join(d, t);
+      let to;
+      try { if (!fs.lstatSync(b).isSymbolicLink()) continue; to = fs.readlinkSync(b); } catch { continue; }
+      const target = real(b);
+      if (open.some((o) => target.startsWith(`${o}/`)) && !open.some((o) => b.startsWith(`${o}/`)) && !out.some((x) => x.link === b)) out.push({ link: b, to });
+    }
+  }
+  return out;
+}
 
 function seatbeltProfile(root, net, opts) {
   const home = real(os.homedir());
@@ -410,7 +432,9 @@ function seatbeltProfile(root, net, opts) {
   const open = readableRoots(r, opts.zone);
   lines.push(`(allow file-read* ${open.map((p) => `(subpath ${q(p)})`).join(' ')})`);
   // finding one's own folder (getcwd, realpath) needs to see the folders above it, not what else is in them
-  const above = [...new Set(open.flatMap(ancestors))];
+  const links = toolLinks(r, opts.zone).map((x) => x.link);
+  if (links.length) lines.push(`(allow file-read* ${links.map((p) => `(literal ${q(p)})`).join(' ')})`);
+  const above = [...new Set([...open, ...links].flatMap(ancestors))];
   if (above.length) lines.push(`(allow file-read-metadata ${above.map((p) => `(literal ${q(p)})`).join(' ')})`);
   // the browser started for checks: its own app only (not the per-user temporary folder, where the
   // user's own Chrome keeps the socket that would let it open pages outside any sandbox)
@@ -469,6 +493,10 @@ function seatbeltProfile(root, net, opts) {
   lines.push(`(deny mach-lookup (global-name-regex #"${MACH_DENY_RE}"))`);
   // LaunchServices starts any program outside the sandbox: only the browser ModJolt starts gets it
   if (!opts.browser) lines.push('(deny mach-lookup (global-name "com.apple.coreservices.launchservicesd"))');
+  // the screen: WindowServer and Core Animation's render server hand out what is on the display (CGDisplayCreateImage)
+  // to any process the app that started ModJolt is allowed to record the screen for (a terminal or an agent's app
+  // often is). Closed to every step; the browser keeps WindowServer alone (Chrome crashes without it, headless too)
+  lines.push(`(deny mach-lookup (global-name "com.apple.CARenderServer") (global-name "com.apple.replayd")${opts.browser ? '' : ' (global-name-regex #"^com\\.apple\\.windowserver")'})`);
   if (!net) lines.push(`(deny mach-lookup ${DNS_DENY.map((n) => `(global-name ${q(n)})`).join(' ')})`);
   // ("target others" is not enforced for signals on macOS; same-sandbox is: its own children still can)
   lines.push('(deny signal)');
@@ -480,26 +508,36 @@ function seatbeltProfile(root, net, opts) {
   lines.push('(allow file-write* (literal "/dev/null") (literal "/dev/zero") (literal "/dev/dtracehelper") (literal "/dev/ptmx") (regex #"^/dev/tty") (regex #"^/dev/fd/"))');
   lines.push(`(allow file-write* (subpath ${q(opts.zone)}))`);
   lines.push(`(allow file-write* (subpath ${q(r)}))`);
-  // the app's dependency files (what the next install fetches) are written by install steps only: a check, a
-  // build or anything they leave running cannot change them after ModJolt screened them (in any capitals;
-  // dependency folders keep their packages' own files, and the denials below still apply there)
-  if (!opts.install) {
-    lines.push(`(deny file-write* (regex #"^${rx(r)}/(.*/)?(${['package.json', 'package-lock.json', 'npm-shrinkwrap.json', 'yarn.lock', 'pnpm-lock.yaml', 'bun.lock', 'bun.lockb', 'go.mod', 'go.sum', 'Cargo.toml', 'Cargo.lock', 'pyproject.toml', 'uv.lock'].map(ci).join('|')})$"))`);
-    lines.push(`(allow file-write* (regex #"^${rx(r)}/(.*/)?node_modules/"))`);
-  }
+  // (the last rule that matches decides: the guards below come after every folder they apply in)
+  const guards = (base) => {
+    const g = [];
+    // the app's dependency files (what the next install fetches) are written by install steps only: a check, a
+    // build or anything they leave running cannot change them after ModJolt screened them (in any capitals;
+    // dependency folders keep their packages' own files, and the denials below still apply there)
+    if (!opts.install) {
+      g.push(`(deny file-write* (regex #"^${rx(base)}/(.*/)?(${DEP_FILES.map(ci).join('|')})$"))`);
+      g.push(`(allow file-write* (regex #"^${rx(base)}/(.*/)?node_modules/"))`);
+      // a build: a package.json (that name exactly) inside a build-output folder (buildOutputs)
+      if (opts.build) for (const o of opts.outputs || []) if (o === base || o.startsWith(`${base}/`) || base.startsWith(`${o}/`)) g.push(`(allow file-write* (regex #"^${rx(o)}/(.*/)?package\\.json$"))`);
+    }
+    for (const re of agentPathRegexes(r)) g.push(`(deny file-write* (regex #"${re.replace(/"/g, '\\"')}"))`);
+    // what a later install or tool reads as instructions: package-manager configuration and plugins,
+    // compiled Python, and git's own data, at any depth (a snapshot's tree has its own .git file)
+    g.push(`(deny file-write* (regex #"^${rx(r)}/(.*/)?(\\.npmrc|\\.yarnrc|\\.yarnrc\\.yml|\\.pnpmfile\\.[cm]?js|pnpm-workspace\\.yaml|bunfig\\.toml|\\.yarn/(plugins|releases|patches|sdks)|__pycache__|\\.git)(/|$)"))`);
+    // the same for Go, Rust and Python (uv): workspace files, Cargo's configuration and toolchain files, uv and pip settings
+    g.push(`(deny file-write* (regex #"^${rx(r)}/(.*/)?(${['go.work', 'go.work.sum', '.cargo/config', '.cargo/config.toml', 'rust-toolchain', 'rust-toolchain.toml', 'uv.toml', 'pip.conf', 'pip.ini', '.python-version'].map(ci).join('|')})$"))`);
+    // dependency folders hold other people's packages as published (some ship a .github or a CLAUDE.md);
+    // installs must be able to write them, and nothing trusted ever uses a folder untrusted code could write (activate.mjs)
+    if (opts.install) g.push(`(allow file-write* (regex #"^${rx(base)}/(.*/)?(node_modules|site-packages|\\.venv|vendor)/"))`);
+    return g;
+  };
+  lines.push(...guards(r));
   for (const d of prot.dirs) lines.push(`(deny file-write* (subpath ${q(d)}))`);
   for (const f of prot.files) lines.push(`(deny file-write* (literal ${q(f)}))`);
-  for (const re of agentPathRegexes(r)) lines.push(`(deny file-write* (regex #"${re.replace(/"/g, '\\"')}"))`);
-  // what a later install or tool reads as instructions: package-manager configuration and plugins,
-  // compiled Python, and git's own data, at any depth (a snapshot's tree has its own .git file)
-  lines.push(`(deny file-write* (regex #"^${rx(r)}/(.*/)?(\\.npmrc|\\.yarnrc|\\.yarnrc\\.yml|\\.pnpmfile\\.[cm]?js|pnpm-workspace\\.yaml|bunfig\\.toml|\\.yarn/(plugins|releases|patches|sdks)|__pycache__|\\.git)(/|$)"))`);
-  // the same for Go, Rust and Python (uv): workspace files, Cargo's configuration and toolchain files, uv and pip settings
-  lines.push(`(deny file-write* (regex #"^${rx(r)}/(.*/)?(${['go.work', 'go.work.sum', '.cargo/config', '.cargo/config.toml', 'rust-toolchain', 'rust-toolchain.toml', 'uv.toml', 'pip.conf', 'pip.ini', '.python-version'].map(ci).join('|')})$"))`);
-  // dependency folders hold other people's packages as published (some ship a .github or a CLAUDE.md);
-  // installs must be able to write them, and nothing trusted ever uses a folder untrusted code could write (activate.mjs)
-  if (opts.install) lines.push(`(allow file-write* (regex #"^${rx(r)}/(.*/)?(node_modules|site-packages|\\.venv|vendor)/"))`);
-  for (const d of prot.dirs) lines.push(`(deny file-write* (subpath ${q(d)}))`); // never reopened by that
-  for (const o of prot.open) lines.push(`(allow file-write* (subpath ${q(o)}))`);
+  // the folders inside .apex a step may write (.apex/build for builds, .apex/venv for installs), with the same
+  // guards inside them as everywhere else (agent instructions, package-manager configuration, git data, dependency
+  // files; as on Linux, where the same rules are checked there)
+  for (const o of prot.open) lines.push(`(allow file-write* (subpath ${q(o)}))`, ...guards(o));
   return lines.join('\n');
 }
 
@@ -518,7 +556,7 @@ export function buildOutIndex(segs) {
   return -1;
 }
 /** Whether an isolated step may not write this path of the project (path components relative to it). */
-export function protectedRel(segs, { install = false } = {}) {
+export function protectedRel(segs, { install = false, build = false, outRels = [] } = {}) {
   const lc = segs.map((s) => s.toLowerCase());
   const parents = segs.slice(0, -1);
   // installs write the packages they unpack as published (some ship a .github or a CLAUDE.md)
@@ -533,6 +571,10 @@ export function protectedRel(segs, { install = false } = {}) {
   const ends = (seq) => seq.length <= lc.length && seq.every((x, i) => lc[at(seq) + i] === x);
   const exempt = (seq) => out >= 0 && seq.join('/') === '.github/workflows' && at(seq) > out && segs[at(seq)] === '.github';
   if (PROTECTED_SEQS.some((seq) => ends(seq) && !exempt(seq))) return true;
+  // a build may write a package.json (only that name, exactly) inside a build-output folder (buildOutputs: git
+  // ignores it, it holds no tracked file, no workspace can be there): Next.js, Nitro and others write one
+  // into what they build. The same rule as macOS's seatbelt pattern.
+  if (build && !install && segs.at(-1) === 'package.json' && outRels.some((o) => o.length < segs.length && o.every((x, i) => segs[i] === x))) return false;
   // the dependency files ModJolt screened: only install steps write them (dependency folders aside)
   return !install && DEP_LC.includes(lc.at(-1)) && !parents.includes('node_modules');
 }
@@ -546,13 +588,14 @@ export function protectedScan(root, opts = {}) {
   const found = new Map();
   const fp = (st) => `${st.isDirectory() ? 'd' : st.isSymbolicLink() ? 'l' : 'f'}:${st.ino}:${st.size}:${st.ctimeMs}`;
   const open = protectedInProject(r, opts).open.map((o) => path.relative(r, o));
+  const ropts = { ...opts, outRels: outputRels(r, opts) };
   const walk = (rel) => {
     let ents;
     try { ents = fs.readdirSync(path.join(r, rel), { withFileTypes: true }); } catch { return; }
     for (const e of ents) {
       const child = rel ? `${rel}/${e.name}` : e.name;
       if (!rel && (e.name === '.git' || e.name === '.apex')) continue;
-      if (protectedRel(child.split('/'), opts)) {
+      if (protectedRel(child.split('/'), ropts)) {
         try { found.set(child, fp(fs.lstatSync(path.join(r, child)))); } catch { /* gone */ }
         continue;
       }
@@ -560,12 +603,100 @@ export function protectedScan(root, opts = {}) {
     }
   };
   walk('');
-  for (const o of open) if (fs.existsSync(path.join(r, o))) {
-    // .apex/build, .apex/venv: the same rules inside (a build writing a package.json there is refused, as on macOS)
-    const sub = protectedScan(path.join(r, o), opts);
-    for (const [k, v] of sub) found.set(`${o}/${k}`, v);
-  }
+  // .apex/build, .apex/venv: the same rules inside (a build writing an AGENTS.md there is refused, as on macOS)
+  for (const o of open) if (fs.existsSync(path.join(r, o))) walk(o);
   return found;
+}
+/** opts.outputs (absolute folders) as path components relative to the project, for protectedRel. */
+const outputRels = (r, opts) => (opts.build && !opts.install ? (opts.outputs || []).map((o) => path.relative(r, o)).filter((x) => x && !x.startsWith('..') && !path.isAbsolute(x)).map((x) => x.split(path.sep)) : []);
+
+// ---- build output: where a build may write a package.json ---------------------------------------------------
+// Frameworks write a package.json into what they build: Next.js (.next/package.json, .next/standalone/package.json),
+// Nuxt and every Nitro app (.output/server/package.json), SvelteKit and Remix adapters, Angular SSR (dist/<app>/server),
+// Vercel's and Netlify's build output. A package.json there changes nothing a package manager installs (it reads
+// only the app's own manifests and those of its workspaces, never a folder git ignores that is no workspace), and
+// the build output itself is code that runs with the user's rights once they start the app; so only that one name
+// is allowed, only there. Agent instructions, git data, package-manager configuration, lock files and hooks stay
+// protected inside these folders as everywhere else.
+export const OUTPUT_NAMES = ['.next', '.nuxt', '.output', '.svelte-kit', '.vercel', '.netlify', '.vinxi', '.react-router', '.astro', '.docusaurus', '.angular', '.turbo', 'build', 'dist', 'out', 'storybook-static'];
+// one segment of a workspace glob, as a regular expression (generous: "*" also matches names starting with a dot)
+const globSeg = (g) => new RegExp(`^${g.replace(/[.+^$()|\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.').replace(/\{([^}]*)\}/g, (_, x) => `(${x.split(',').join('|')})`)}$`);
+/** Whether a workspace pattern could name `dirSegs` itself or a folder inside it (then it is no build output). */
+export function workspaceCouldMatch(pattern, dirSegs) {
+  if (typeof pattern !== 'string' || pattern.startsWith('!')) return false;
+  const p = pattern.replace(/^\.\//, '').replace(/\/+$/, '').split('/').filter((x) => x && x !== '.');
+  for (let i = 0; i < dirSegs.length; i++) {
+    if (i >= p.length) return false; // the pattern names a folder above it: inside a workspace package, not one
+    if (p[i] === '**' || p[i].includes('..')) return true;
+    let re;
+    try { re = globSeg(p[i]); } catch { return true; }
+    if (!re.test(dirSegs[i])) return false;
+  }
+  return true;
+}
+/** The workspace patterns of an app: package.json workspaces (npm, Yarn, Bun), pnpm-workspace.yaml, lerna.json. */
+export function workspacePatterns(app) {
+  const out = [];
+  const pkg = (() => { try { return JSON.parse(fs.readFileSync(path.join(app, 'package.json'), 'utf8')); } catch { return {}; } })();
+  const ws = Array.isArray(pkg.workspaces) ? pkg.workspaces : pkg.workspaces?.packages;
+  if (Array.isArray(ws)) out.push(...ws);
+  try { const l = JSON.parse(fs.readFileSync(path.join(app, 'lerna.json'), 'utf8')); if (Array.isArray(l.packages)) out.push(...l.packages); } catch { /* none */ }
+  try {
+    let inPk = false;
+    for (const line of fs.readFileSync(path.join(app, 'pnpm-workspace.yaml'), 'utf8').split('\n')) {
+      if (/^packages\s*:/.test(line)) { inPk = true; continue; }
+      if (inPk && /^\S/.test(line)) inPk = false;
+      const m = inPk && line.match(/^\s*-\s*['"]?([^'"#]+?)['"]?\s*(#.*)?$/);
+      if (m) out.push(m[1].trim());
+    }
+  } catch { /* none */ }
+  return out.filter((x) => typeof x === 'string');
+}
+/**
+ * The folders where a build of this app may write a package.json: { dirs: [absolute], refused: [{ dir, why }] }.
+ * A candidate is one of OUTPUT_NAMES right inside the app or inside a folder holding a package.json git tracks (a
+ * package of a monorepo), or a folder ModJolt declared ($MODJOLT_BUILD). Each must be: a folder (or not there yet),
+ * never a link; git-ignored, with its package.json ignored too; holding no tracked file; outside node_modules; and
+ * no workspace pattern of the app may name it or anything inside it (a package manager reads workspaces).
+ */
+export function buildOutputs(app, { declared = [] } = {}) {
+  const a = real(app);
+  const dirs = [];
+  const refused = [];
+  const plain = (p) => { try { return fs.lstatSync(p).isDirectory(); } catch (e) { return e.code === 'ENOENT'; } };
+  for (const d of declared) if (d && plain(d)) dirs.push(path.resolve(d));
+  const g = (args, input) => run('git', ['-C', a, '-c', 'core.quotepath=false', ...args], { input });
+  if (g(['rev-parse', '--is-inside-work-tree']).code !== 0) return { dirs, refused };
+  const pkgDirs = new Set(['']);
+  for (const f of g(['ls-files', '-z', '--', 'package.json', '*/package.json']).out.split('\0').filter(Boolean)) {
+    const d = path.posix.dirname(f);
+    if (!d.split('/').includes('node_modules')) pkgDirs.add(d === '.' ? '' : d);
+  }
+  const ws = workspacePatterns(a);
+  const cands = [];
+  for (const d of pkgDirs) for (const n of OUTPUT_NAMES) cands.push(d ? `${d}/${n}` : n);
+  // ignored: the folder as a folder, and a package.json right inside it (a "!" pattern could take it back)
+  // (never past a link: git stops at a path beyond one; a candidate that is no plain folder is refused anyway)
+  const probes = cands.filter((c) => plain(path.join(a, c)) && !c.split('/').some((x, i, all) => { try { return fs.lstatSync(path.join(a, ...all.slice(0, i + 1))).isSymbolicLink(); } catch { return false; } })).flatMap((c) => [`${c}/`, `${c}/package.json`]);
+  const ign = new Set(g(['check-ignore', '--stdin', '-z'], probes.join('\0') + '\0').out.split('\0').filter(Boolean));
+  const tracked = new Set(g(['ls-files', '-z', '--', ...cands]).out.split('\0').filter(Boolean).map((f) => cands.find((c) => f === c || f.startsWith(`${c}/`))));
+  for (const c of cands) {
+    const abs = path.join(a, c);
+    if (!fs.existsSync(abs) && !ign.has(`${c}/`)) continue; // neither there nor ignored: no candidate (not worth a note)
+    const why = !plain(abs) ? 'it is a link or a file, not a folder'
+      : !(ign.has(`${c}/`) && ign.has(`${c}/package.json`)) ? 'git does not ignore it'
+      : tracked.has(c) ? 'it holds files git tracks'
+      : ws.some((w) => workspaceCouldMatch(w, c.split('/'))) ? `a workspace pattern of the app (${ws.find((w) => workspaceCouldMatch(w, c.split('/')))}) could name it`
+      : null;
+    if (why) { if (fs.existsSync(abs)) refused.push({ dir: abs, why }); } else dirs.push(abs);
+  }
+  return { dirs, refused };
+}
+/** The build-output folders for an isolated build of `root` (a project, or a snapshot with its app in tree/). */
+export function buildOutputsFor(root) {
+  const r = real(root);
+  const snap = fs.existsSync(path.join(r, 'tree', '.git'));
+  return buildOutputs(snap ? path.join(r, 'tree') : r, { declared: [snap ? path.join(r, 'build') : path.join(r, '.apex', 'build')] });
 }
 
 const under = (p, d) => p === d || p.startsWith(d.endsWith('/') ? d : `${d}/`);
@@ -593,6 +724,8 @@ export function bwrapArgs(root, net, opts, sys = linuxSystem()) {
   // opened again (only where a mask hid them: elsewhere they are readable already)
   for (const p of readableRoots(r, opts.zone)) if (hidden(p) && sys.exists(p)) a.push('--ro-bind', p, p);
   for (const p of RUN_KEEP) if (sys.exists(p)) a.push('--ro-bind', p, p);
+  // a command on PATH that is a link into a toolchain opened above, inside a closed folder: the link alone, made again
+  for (const { link, to } of toolLinks(r, opts.zone)) if (hidden(link)) a.push('--symlink', to, link);
   if (net && sys.resolv && hidden(sys.resolv) && sys.exists(sys.resolv)) a.push('--ro-bind', sys.resolv, sys.resolv);
   a.push('--bind', r, r);
   a.push('--bind', opts.zone, opts.zone);
@@ -665,7 +798,7 @@ export function unsandboxed(root, shellCommand) {
 
 /** Returns the argv that runs `shellCommand` isolated, or null when no sandbox exists here. */
 /** Profile and environment for the browser ModJolt starts for a check of this project (browser.mjs). */
-function browserProfile(root) {
+export function browserProfile(root) {
   const chrome = realBrowser();
   if (!chrome || sandboxKind() !== 'seatbelt') return null;
   const opts = { zone: zoneDir(root), browser: chrome };
@@ -677,6 +810,9 @@ export function sandboxed(shellCommand, { root, net = false, build = false, inst
   const kind = sandboxKind();
   if (!kind) return null;
   const opts = { build, install, zone: zoneDir(root) };
+  // a build may write a package.json inside the app's build-output folders only (buildOutputs), decided here,
+  // outside the sandbox, before the build runs
+  if (build && !install) opts.outputs = buildOutputsFor(root).dirs;
   // caches and temporary files go to the zone, whatever the caller's environment says
   // git hooks are never installed from an isolated run (hook folders are not writable there): husky 9
   // skips on HUSKY=0; husky 7 and 8 skip when they find no repository, which GIT_DIR ensures for
@@ -718,7 +854,7 @@ export function sandboxed(shellCommand, { root, net = false, build = false, inst
   // step made (bubblewrap cannot refuse a name that does not exist yet); see bwrap-run.mjs
   recoverSweeps();
   const scan = protectedScan(real(root), opts);
-  const spec = JSON.stringify({ root: real(root), install: !!install, build: !!build, records: sweepRecords() });
+  const spec = JSON.stringify({ root: real(root), install: !!install, build: !!build, outputs: opts.outputs || [], records: sweepRecords() });
   const check = [bwrapInfo().path, ...bwrapArgs(root, net, { ...opts, scan }), ...env, '/bin/sh', '-c', shellCommand];
   if (!host) return [process.execPath, RUNNER, spec, '--', ...check];
   // the check and its browser, each in a sandbox of its own, inside one network namespace with only a loopback

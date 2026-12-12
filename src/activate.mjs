@@ -12,10 +12,11 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { ApexError, execLogged, git, readJson, secs, writeJson } from './util.mjs';
+import { ApexError, git, readJson, secs, writeJson } from './util.mjs';
 import { approvalOf } from './trust.mjs';
 import { adir, hasThirdParty, headSha, installRun, isDirty, loadMod, profileFor, runInstallSteps, unreviewed } from './project.mjs';
 import { pickPython, pythonUnchanged, sealPython } from './pyseal.mjs';
+import { runStep } from './checks.mjs';
 import { activeHome, unsandboxed, markUntrusted, noSandboxWhy, safeEnv, sandboxKind, sandboxed, taintedProject, zoneDir } from './sandbox.mjs';
 
 export const activeBase = (root) => activeHome(root);
@@ -109,9 +110,9 @@ export async function activate(root, cfg, { note = () => {} } = {}) {
       note('  preparing the copy in use: building it…');
       const kind = sandboxKind();
       const argv = (kind && sandboxed(cfg.commands.build, { root: work, net: false, build: true })) || unsandboxed(root, cfg.commands.build);
-      const r = await execLogged(argv[0], argv.slice(1), { cwd: wtree, env: safeEnv({ APEX_ROOT: wtree, APEX_BUILD: wbuild }), logFile: slog, timeoutMs: 1800 * 1000 });
+      const r = await runStep(argv, { root: argv[0] === '/bin/sh' ? root : work, cwd: wtree, env: safeEnv({ APEX_ROOT: wtree, APEX_BUILD: wbuild }), logFile: slog, timeoutMs: 1800 * 1000, build: true, note });
       keepLog();
-      if (r.code !== 0) throw new ApexError(`building the copy in use failed; see ${log}`);
+      if (r.code !== 0) throw new ApexError(`building the copy in use failed${r.diag ? `: ${r.diag}` : ''}; see ${log}`);
     }
     if (untrusted) {
       note('  preparing the copy in use: sealing it…');

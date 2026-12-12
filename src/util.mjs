@@ -88,10 +88,16 @@ export function listFiles(dir, base = dir) {
 
 export const secs = (ms) => (ms < 950 ? `${Math.round(ms)}ms` : `${(ms / 1000).toFixed(ms < 9500 ? 1 : 0)}s`);
 
-/** Processes as [pid, ppid, start time] (the start time tells a reused process number apart). */
+/** Processor time as ps prints it ("1:02.50" on macOS, "[DD-]HH:MM:SS" on Linux), in seconds. */
+export function cpuSeconds(t) {
+  const m = String(t || '').match(/^(?:(\d+)-)?([\d:.]+)$/);
+  if (!m) return 0;
+  return Number(m[1] || 0) * 86400 + m[2].split(':').reduce((acc, x) => acc * 60 + (Number(x) || 0), 0);
+}
+/** Processes as [pid, ppid, start time, processor seconds] (the start time tells a reused process number apart). */
 function processTable() {
-  const r = spawnSync('/bin/ps', ['-axo', 'pid=,ppid=,lstart='], { encoding: 'utf8', timeout: 5000 });
-  return (r.stdout || '').split('\n').map((l) => l.trim().match(/^(\d+)\s+(\d+)\s+(.+)$/)).filter(Boolean).map((m) => [Number(m[1]), Number(m[2]), m[3]]);
+  const r = spawnSync('/bin/ps', ['-axo', 'pid=,ppid=,time=,lstart='], { encoding: 'utf8', timeout: 5000 });
+  return (r.stdout || '').split('\n').map((l) => l.trim().match(/^(\d+)\s+(\d+)\s+(\S+)\s+(.+)$/)).filter(Boolean).map((m) => [Number(m[1]), Number(m[2]), m[4], cpuSeconds(m[3])]);
 }
 
 /**
@@ -101,7 +107,13 @@ function processTable() {
  * found through the process tree, which is followed while the command runs:
  * every descendant seen is stopped at the end, and only those.
  */
-export function execLogged(file, args, { cwd, env, timeoutMs, logFile, idleMs = 0, beat = null }) {
+/**
+ * Optional, for steps that may hang without a word (a build retrying a write the sandbox refused, say):
+ * `stallMs` stops the run when for that long it printed nothing AND its processes used almost no processor time
+ * (resolves with stalled: true); `watchLog(newText)` is shown what the run printed since the last look and may
+ * return a reason to stop it at once (resolves with stopped: <reason>).
+ */
+export function execLogged(file, args, { cwd, env, timeoutMs, logFile, idleMs = 0, beat = null, stallMs = 0, watchLog = null }) {
   return new Promise((resolve) => {
     fs.mkdirSync(path.dirname(logFile), { recursive: true });
     const fd = fs.openSync(logFile, 'w');
@@ -121,8 +133,12 @@ export function execLogged(file, args, { cwd, env, timeoutMs, logFile, idleMs = 
         grew = false;
         for (const [pid, ppid, start] of table) if (!seen.has(pid) && seen.has(ppid)) { seen.set(pid, start); grew = true; }
       }
+      return table;
     };
-    const tracker = setInterval(follow, 400);
+    let lastTable = [];
+    const follow0 = follow;
+    const followT = () => { lastTable = follow0(); };
+    const tracker = setInterval(followT, 400);
     const killGroup = () => {
       try { process.kill(-child.pid, 'SIGKILL'); } catch { /* already gone */ }
     };
@@ -140,6 +156,7 @@ export function execLogged(file, args, { cwd, env, timeoutMs, logFile, idleMs = 
       for (const [pid, start] of seen) if (pid !== child.pid && start && now.get(pid) === start) { try { process.kill(pid, 'SIGKILL'); } catch { /* gone */ } }
     };
     const timer = setTimeout(() => { timedOut = true; stopGroup(); }, timeoutMs);
+    const tickMs = Math.max(250, Math.min(15000, Math.floor((stallMs || 60000) / 4)));
     // optional: a sign of life for the person waiting, and an end to runs that
     // print nothing for a long time (a hung test keeps a suite alive for ever)
     let idle = false;
@@ -152,8 +169,35 @@ export function execLogged(file, args, { cwd, env, timeoutMs, logFile, idleMs = 
       if (beat) beat(Date.now() - t0, Date.now() - lastChange);
       if (idleMs && Date.now() - lastChange > idleMs) { idle = true; stopGroup(); }
     }, 15000) : null;
+    // no progress: nothing printed and (almost) no processor time used by any of its processes, for stallMs
+    let stalled = false;
+    let stopped = null;
+    let cpuMark = -1;
+    let quietSince = Date.now();
+    let sizeMark = -1;
+    let readAt = 0;
+    const cpuNow = () => lastTable.filter(([pid, , start]) => seen.has(pid) && (pid === child.pid || seen.get(pid) === start)).reduce((a, x) => a + x[3], 0);
+    const tick = (stallMs || watchLog) ? setInterval(() => {
+      let size = 0;
+      try { size = fs.statSync(logFile).size; } catch { /* not yet */ }
+      if (watchLog && size > readAt) {
+        let text = '';
+        try { const h = fs.openSync(logFile, 'r'); const n = Math.min(size - readAt, 1 << 20); const b = Buffer.alloc(n); fs.readSync(h, b, 0, n, size - n); fs.closeSync(h); text = b.toString('utf8'); } catch { /* gone */ }
+        readAt = size;
+        const why = text && watchLog(text);
+        if (why && !stopped) { stopped = why; stopGroup(); return; }
+      }
+      if (!stallMs) return;
+      const cpu = cpuNow();
+      const busy = cpuMark >= 0 && cpu - cpuMark > Math.max(0.05, (tickMs / 1000) * 0.05);
+      if (size !== sizeMark || busy || cpuMark < 0) quietSince = Date.now();
+      sizeMark = size;
+      cpuMark = cpu;
+      if (Date.now() - quietSince >= stallMs && !stalled) { stalled = true; stopGroup(); }
+    }, tickMs) : null;
     child.on('error', (e) => {
       clearTimeout(timer);
+      if (tick) clearInterval(tick);
       clearInterval(tracker);
       fs.closeSync(fd);
       resolve({ code: 127, timedOut: false, ms: Date.now() - t0, error: e.message });
@@ -161,10 +205,11 @@ export function execLogged(file, args, { cwd, env, timeoutMs, logFile, idleMs = 
     child.on('close', (code) => {
       clearTimeout(timer);
       if (watch) clearInterval(watch);
+      if (tick) clearInterval(tick);
       killGroup();
       killSeen();
       fs.closeSync(fd);
-      resolve({ code: code ?? 1, timedOut, idle, ms: Date.now() - t0 });
+      resolve({ code: code ?? 1, timedOut, idle, stalled, stopped, ms: Date.now() - t0 });
     });
   });
 }

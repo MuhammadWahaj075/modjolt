@@ -15,8 +15,8 @@ import {
 } from './project.mjs';
 import { approveStep, isApproved, lockedChanges, modState, proofOf } from './checks.mjs';
 import { SIMULATION, agentContext, approvalOf, approvedHash, recordApprovals } from './trust.mjs';
-import { loadOp, requireClean, requireNoOp, startOp } from './stack.mjs';
-import { activeHome, noSandboxWhy, sandboxKind } from './sandbox.mjs';
+import { loadOp, requireClean, requireNoOp, stackCommits, startOp } from './stack.mjs';
+import { OUTPUT_NAMES, activeHome, noSandboxWhy, sandboxKind } from './sandbox.mjs';
 import { BRAND, officialTag, releaseHome, releaseRepo } from './brand.mjs';
 
 const MAX_BYTES = 20 * 1024 * 1024;
@@ -125,7 +125,22 @@ export function scanExport(dir, { allow = [] } = {}) {
 
 // ---- the page that makes a shared mod an entry point -------------------------------------------
 
-export function modReadme(meta, intent, { url, review: flags = [], license, images = [] } = {}) {
+/** What a mod adds or changes among the dependencies of the app's package.json files: ["name@range", …] (from its own commit). */
+export function addedDeps(root, cfg, id) {
+  const fields = ['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies'];
+  const c = stackCommits(root, cfg.base?.sha || cfg.base?.ref || 'HEAD').filter((x) => x.id === id).pop();
+  if (!c) return [];
+  const out = [];
+  for (const f of (loadMod(root, id).files || []).filter((x) => /(^|\/)package\.json$/.test(x))) {
+    const read = (rev) => { const r = git(root, ['show', `${rev}:${f}`], { ok: true }); try { return r.code === 0 ? JSON.parse(r.out) : {}; } catch { return {}; } };
+    const was = read(`${c.sha}^`);
+    const now = read(c.sha);
+    for (const k of fields) for (const [n, v] of Object.entries(now?.[k] || {})) if (was?.[k]?.[n] !== v) out.push(`${n}@${v}${k === 'dependencies' ? '' : ` (${k})`}${f === 'package.json' ? '' : ` in ${f}`}`);
+  }
+  return out;
+}
+
+export function modReadme(meta, intent, { url, review: flags = [], license, images = [], deps: added = [] } = {}) {
   const app = String(meta.app || '').replace(/^https:\/\/github\.com\//, '');
   const upstream = meta.upstream || `https://github.com/${app}`;
   const ev = meta.evidence || {};
@@ -158,7 +173,7 @@ export function modReadme(meta, intent, { url, review: flags = [], license, imag
   const parents = meta.requires?.length ? meta.requires.map((r) => `\`${r.id}\`${r.author ? ` by ${r.author}` : ''}${r.source ? ` (${r.source})` : ' (not public: whoever imports needs it too)'}${r.hash ? `, pinned to \`${r.hash.slice(0, 12)}\`` : ''}`).join('; ') : '';
   // the app's own dependencies the mod adds or changes (installed by the isolated download, after approval)
   const pkgFiles = (meta.files || []).filter((f) => DEPENDENCY_FILE.test(f));
-  const deps = [parents && `built on ${parents}`, pkgFiles.length && `changes the app's dependencies: ${pkgFiles.map((f) => `\`${f}\``).join(', ')} (installed by the isolated download)`].filter(Boolean).join('; ') || 'none';
+  const deps = [parents && `built on ${parents}`, added.length && `adds ${added.slice(0, 12).map((d) => `\`${d}\``).join(', ')}${added.length > 12 ? ', …' : ''}`, pkgFiles.length && `changes the app's dependencies: ${pkgFiles.map((f) => `\`${f}\``).join(', ')} (installed by the isolated download)`].filter(Boolean).join('; ') || 'none';
   L.push('## Compatibility and verification', '', '| Field | Value |', '|---|---|');
   L.push(`| Upstream source | ${upstream} |`);
   L.push(`| Base / mod version | ${ref}${meta.base?.sha ? ` (\`${meta.base.sha.slice(0, 12)}\`)` : ''} / mod \`${String(meta.hash || '').slice(0, 12)}\` |`);
@@ -191,14 +206,16 @@ function writeMod(root, cfg, id, dest, opts) {
   writeJson(path.join(dest, 'mod.json'), meta);
   meta.hash = hashOfDir(dest);
   writeJson(path.join(dest, 'mod.json'), meta);
-  const v = validate(dest);
+  const v = validate(dest, root);
   const intent = fs.existsSync(path.join(dest, 'intent.md')) ? fs.readFileSync(path.join(dest, 'intent.md'), 'utf8') : meta.title || '';
   const license = appLicense(root);
   // the app's own licence text travels with the code taken from it (MIT, BSD and Apache ask for the notice)
   if (license.file && license.file !== 'package.json') fs.copyFileSync(path.join(root, license.file), path.join(dest, 'UPSTREAM-LICENSE'));
   const imgDir = path.join(dest, 'images');
   const images = fs.existsSync(imgDir) ? fs.readdirSync(imgDir).filter((f) => /^(before|after)[^/]*\.(png|jpe?g|gif|webp)$/i.test(f)).sort((x, y) => (/^before/i.test(x) ? -1 : 1) - (/^before/i.test(y) ? -1 : 1)).map((f) => `images/${f}`) : [];
-  fs.writeFileSync(path.join(dest, 'README.md'), modReadme(meta, intent, { url: opts.url, review: review(v), license, images }));
+  let deps = [];
+  try { deps = addedDeps(root, cfg, id); } catch { /* the mod's commit is not on this branch: the files say it */ }
+  fs.writeFileSync(path.join(dest, 'README.md'), modReadme(meta, intent, { url: opts.url, review: review(v), license, images, deps }));
   return meta;
 }
 
@@ -446,7 +463,26 @@ function locate(work) {
 }
 
 const BUILD_OUTPUT = /^target(\/|$)|(^|\/)target\/(.+\/)?build\/[^/]+\/out(\/|$)/;
-function validate(dir) {
+// what web frameworks build into, at any depth: never source (the build sandbox lets a build write a package.json there)
+const FRAMEWORK_OUTPUT = /(^|\/)(\.next|\.nuxt|\.output|\.svelte-kit|\.vercel\/output|\.netlify|\.vinxi|\.react-router|\.docusaurus|\.angular|\.turbo)(\/|$)/;
+/** Mod files inside a folder this app builds into: the frameworks' own folders, and build/, dist/, out/ … where git ignores them. */
+export function buildOutputFiles(files, root = null) {
+  const hit = files.filter((f) => FRAMEWORK_OUTPUT.test(f));
+  if (root && fs.existsSync(path.join(root, '.git'))) {
+    // every folder of a known output name above a file, asked of the app's own ignore rules (whatever git tracks)
+    const dirs = new Map();
+    for (const f of files) {
+      const segs = f.split('/');
+      for (let i = 0; i < segs.length - 1; i++) if (OUTPUT_NAMES.includes(segs[i])) dirs.set(`${segs.slice(0, i + 1).join('/')}/`, f);
+    }
+    if (dirs.size) {
+      const r = run('git', ['-C', root, 'check-ignore', '--no-index', '--stdin', '-z'], { input: [...dirs.keys()].join('\0') + '\0' });
+      for (const d of r.out.split('\0').filter(Boolean)) for (const f of files) if (f.startsWith(d) && !hit.includes(f)) hit.push(f);
+    }
+  }
+  return hit;
+}
+function validate(dir, root = null) {
   let bytes = 0;
   const walk = (d) => {
     for (const e of fs.readdirSync(d, { withFileTypes: true })) {
@@ -500,18 +536,31 @@ function validate(dir) {
     // script's output folder at any depth. What isolated code wrote there must not travel to anyone else.
     if (BUILD_OUTPUT.test(n)) throw new ApexError(`Refused: the mod contains build output (${f}); build output is never part of a mod.`, 'make git ignore the build folder (for example target/ in .gitignore) and take those files out of the mod (modjolt edit <mod>, delete them, modjolt save), then export again', 2);
   }
+  // the same for what a web framework builds (.next/, .output/ …, and build/, dist/, out/ where the app's git ignores them)
+  const out = buildOutputFiles([...files].map((f) => path.posix.normalize(f)), root);
+  if (out.length) throw new ApexError(`Refused: the mod contains build output (${out[0]}); build output is never part of a mod.`, 'take those files out of the mod (modjolt edit <mod>, delete them, modjolt save; they are made by the build), then export again', 2);
   return { mod, patch, shown, files: [...files].sort() };
 }
 
 // ---- what an imported mod touches ---------------------------------------------------------
 
+// a file or folder name that says sign-in, permissions or secrets, word by word (camelCase, kebab-case, snake_case):
+// not just any name holding "token" (tokenizer.ts, design-tokens.css, tokens.json), "session" or "auth" (author.js)
+const SIGN_IN_WORDS = /^(auth|authn|authz|authenticat\w*|authori[sz]\w*|login|logout|logon|signin|signup|sso|session|sessions|passw\w*|credential\w*|secret|secrets|crypt\w*|encrypt\w*|decrypt\w*|permission\w*|oauth\w*|oidc|saml|jwt|jwks|keychain|keystore|apikeys?|csrf)$/;
+const SIGN_IN_TOKEN = /(access|refresh|auth|api|id|bearer|csrf|session|personal|oauth)tokens?$/;
+export const SIGN_IN_PATH = { test: (f) => {
+  const words = String(f).split(/[/._\-\s]+/).flatMap((w) => w.replace(/([a-z0-9])([A-Z])/g, '$1 $2').split(' ')).map((w) => w.toLowerCase()).filter(Boolean);
+  if (words.some((w, i) => SIGN_IN_WORDS.test(w) || (i > 0 && SIGN_IN_WORDS.test(`${words[i - 1]}${w}`)))) return true;
+  // "token" only next to what makes it a credential: accessToken.ts, refresh-token.js, api_tokens/
+  return words.some((w, i) => w.startsWith('token') && i > 0 && SIGN_IN_TOKEN.test(`${words[i - 1]}${w}`)) || words.some((w) => SIGN_IN_TOKEN.test(w));
+} };
 const SENSITIVE_PATHS = [
   [/(^|\/)\.github\/|\.gitlab-ci|(^|\/)\.circleci\//, 'automation that runs on its own (CI)'],
   [/(^|\/)(package\.json|package-lock\.json|pnpm-lock\.yaml|yarn\.lock|bun\.lockb?|requirements[^/]*\.txt|pyproject\.toml|setup\.(py|cfg)|Pipfile(\.lock)?|poetry\.lock|uv\.lock|go\.(mod|sum)|Cargo\.(toml|lock)|Gemfile(\.lock)?|composer\.(json|lock))$/, 'dependencies or install scripts'],
   [/(^|\/)(Makefile|Dockerfile[^/]*|docker-compose[^/]*|compose\.ya?ml)$|\.(sh|bash|zsh|ps1|bat|cmd)$/, 'build or shell scripts'],
   [/(^|\/)\.(husky|githooks)\/|(^|\/)\.env|(^|\/)\.npmrc$/, 'hooks or environment files'],
   [/(^|\/)(AGENTS|CLAUDE|GEMINI)\.md$|(^|\/)\.(claude|cursor|codex|gemini|vscode)\//, 'instructions or settings for AI agents and editors'],
-  [/auth|login|session|passw|credential|secret|token|crypt|permission|oauth|saml|jwt/i, 'sign-in, permissions or secrets code'],
+  [SIGN_IN_PATH, 'sign-in, permissions or secrets code'],
 ];
 const RUNS_CODE = /\b(child_process|execSync|spawnSync|execFile|subprocess|os\.system|popen|Runtime\.getRuntime|ProcessBuilder|os\/exec|Command::new)\b|\b(exec|spawn|eval|system)\s*\(|new Function\s*\(/;
 // the author's folder must not travel inside a command: it is written as {copy} and filled in on import
@@ -655,7 +704,7 @@ export async function importCmd(a, out) {
     const sameApp = (x) => String(x || '').toLowerCase().replace(/\.git$/, '').replace(/^https:\/\/github\.com\//, '');
     const appMatches = (theirs) => (String(theirs).startsWith('local:') ? String(theirs).slice(6).toLowerCase() === path.basename(String(cfg.app)).toLowerCase() : sameApp(theirs) === sameApp(cfg.app));
     for (const dir of found.mods) {
-      const v = validate(dir);
+      const v = validate(dir, root);
       const id = v.mod.id;
       const hash = contentHash(dir, v.mod, v.patch);
       // bound to the mod exactly as it arrived (staging adapts its setup to this copy afterwards)
@@ -866,7 +915,7 @@ export async function approve(a, out) {
     const pend = path.join(pendBase, id);
     const installed = fs.existsSync(modDir(root, id)) ? loadMod(root, id) : null;
     if (fs.existsSync(pend)) {
-      const v = validate(pend);
+      const v = validate(pend, root);
       const rec = readJson(path.join(pend, '.pending.json'), {});
       // what is shown is what is approved: the files on disk must still be the ones that arrived
       const identity = contentHash(pend, v.mod, v.patch);

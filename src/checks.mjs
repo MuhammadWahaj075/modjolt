@@ -8,10 +8,44 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ApexError, execLogged, git, listFiles, readJson, secs, sha256, tail, writeJson } from './util.mjs';
 import { adir, apexHome, atState, isDirty, loadMod, modDir, patchFile, treeSha } from './project.mjs';
-import { markUntrusted, noSandboxWhy, safeEnv, sandboxed, sandboxKind, taintedProject, unsandboxed } from './sandbox.mjs';
+import { buildOutputsFor, markUntrusted, noSandboxWhy, safeEnv, sandboxed, sandboxKind, taintedProject, unsandboxed, zoneDir } from './sandbox.mjs';
+import { blockedAdvice, blockedWrites, leftoversBefore, retryWatcher } from './blocked.mjs';
 import { approvedHash } from './trust.mjs';
 
 const DEFAULT_TIMEOUT_S = 600;
+/** How long a build or check may go without progress (no output, almost no processor time) before it is stopped. */
+export const stallMs = () => Math.max(2, Number(process.env.MODJOLT_STALL_S) || 300) * 1000;
+
+/**
+ * One isolated step (a build, or a check) that cannot hang without a word: stopped when it retries a write the
+ * sandbox refuses, or makes no progress for stallMs(); when it fails, the refused writes it reported are named with
+ * the rule that refused each one and what to do, in `diag` and at the end of its log.
+ */
+export async function runStep(argv, { root, cwd = root, env, logFile, timeoutMs, build = false, what = build ? 'the build' : 'the check', note = (t) => process.stderr.write(`${t}\n`) }) {
+  const isolated = argv[0] !== '/bin/sh';
+  const outs = isolated && build ? buildOutputsFor(root) : { dirs: [], refused: [] };
+  const ctx = { root: fs.realpathSync(root), cwd, zone: isolated ? zoneDir(root) : null, build, outputs: outs.dirs };
+  const left = isolated && build ? leftoversBefore(root, outs) : [];
+  const leftWords = left.map((l) => `${l.path} (${l.rule}${l.why && l.why.includes('not a build-output folder') ? `; ${l.why}` : ''})`).join('; ');
+  const leftFix = [...new Set(left.map((l) => l.dir))].join(', ');
+  if (left.length) note(`  note: left by an earlier build, and not changed by an isolated build: ${leftWords}. A build that empties its output folder stops there; delete ${leftFix} first (build output, made again by the build).`);
+  const r = await execLogged(argv[0], argv.slice(1), { cwd, env, logFile, timeoutMs, stallMs: stallMs(), watchLog: isolated ? retryWatcher(ctx) : null });
+  let diag = '';
+  if (r.code !== 0 || r.stalled || r.stopped || r.timedOut) {
+    let text = '';
+    try { text = fs.readFileSync(logFile, 'utf8'); } catch { /* no output */ }
+    const head = r.stopped ? `${what} was stopped: ${r.stopped}`
+      : r.stalled ? `${what} was stopped: no progress for ${secs(stallMs())} (no output and almost no processor time); it may have been waiting on something the sandbox refuses`
+      : r.timedOut ? `${what} ran out of time (${secs(timeoutMs)})` : '';
+    const list = isolated ? blockedWrites(text, ctx) : [];
+    const advice = blockedAdvice(list, what.replace(/^the /, 'The '));
+    // nothing printed about it (Next.js retries a refused delete without a word): what was there before it started
+    const guess = !list.length && left.length ? `    probably on what an earlier build left in its output folder, which an isolated build may not change or delete: ${leftWords}. What to do: delete ${leftFix} (build output git ignores; the build makes it again), then run this again.` : '';
+    diag = [head, advice, guess].filter(Boolean).join('\n');
+    if (diag) try { fs.appendFileSync(logFile, `\nmodjolt: ${diag}\n`); } catch { /* no log */ }
+  }
+  return { ...r, diag };
+}
 
 /** Hash of everything that defines a mod's checks: the commands and every file under checks/. */
 export function checksHash(root, mod) {
@@ -143,17 +177,20 @@ export async function runChecks(root, cfg, ids, { only = null, useCache = true, 
   // The build command runs at most once per code state, right before the first
   // check that really has to run; checks use its output instead of each building.
   let built = !cfg.commands?.build || (tree && cache.builtTree === tree) ? 'ok' : null;
+  let buildWhy = '';
   const ensureBuilt = async () => {
     if (built) return built;
+    fs.mkdirSync(buildDir, { recursive: true });
     const argv = (kind && sandboxed(cfg.commands.build, { root, net: false, build: true })) || unsandboxed(root, cfg.commands.build);
     const logFile = path.join(adir(root), 'logs', 'build.log');
-    fs.mkdirSync(buildDir, { recursive: true });
     const t0 = Date.now();
     // a long build says that it is alive
     const beat = setInterval(() => process.stderr.write(`  … still building (${secs(Date.now() - t0)})\n`), 30000);
-    const r = await execLogged(argv[0], argv.slice(1), { cwd: root, env: safeEnv({ APEX_ROOT: root, APEX_BUILD: buildDir }), logFile, timeoutMs: 1800 * 1000 });
+    const r = await runStep(argv, { root, env: safeEnv({ APEX_ROOT: root, APEX_BUILD: buildDir }), logFile, timeoutMs: 1800 * 1000, build: true });
     clearInterval(beat);
     if (Date.now() - t0 > 5000) process.stderr.write(`  ${r.code === 0 ? 'built' : 'build failed'} in ${secs(Date.now() - t0)}\n`);
+    if (r.diag) process.stderr.write(`  ${r.diag.split('\n').join('\n  ')}\n`);
+    buildWhy = r.diag ? r.diag.split('\n')[0] : '';
     built = r.code === 0 ? 'ok' : logFile;
     cache.builtTree = r.code === 0 && tree && !isDirty(root) ? tree : null;
     // built from unsaved changes: if exactly this code is committed next, the build is still good
@@ -177,7 +214,8 @@ export async function runChecks(root, cfg, ids, { only = null, useCache = true, 
       } else if (check.net && !trusted) {
         res.reason = 'needs the network and the mod is not approved';
       } else if ((await ensureBuilt()) !== 'ok') {
-        Object.assign(res, { status: 'fail', reason: `the build failed: ${cfg.commands.build}`, log: built });
+        // (not a result of the check: a failed build says nothing about the behaviour it tests)
+        Object.assign(res, { status: 'fail', build: true, reason: `the build failed: ${cfg.commands.build}${buildWhy ? `; ${buildWhy}` : ''}`, log: built });
       } else {
         const env = safeEnv({
           APEX_ROOT: root,
@@ -189,13 +227,13 @@ export async function runChecks(root, cfg, ids, { only = null, useCache = true, 
         const argv = (kind && sandboxed(check.run, { root, net: !!check.net })) || unsandboxed(root, check.run);
         const logFile = path.join(adir(root), 'logs', `${id}--${check.name}.log`);
         const before = projectFiles(root);
-        const r = await execLogged(argv[0], argv.slice(1), {
-          cwd: root, env, logFile, timeoutMs: (check.timeout || DEFAULT_TIMEOUT_S) * 1000,
-        });
+        const r = await runStep(argv, { root, env, logFile, timeoutMs: (check.timeout || DEFAULT_TIMEOUT_S) * 1000 });
         res.ms = r.ms;
         res.log = logFile;
         res.sandbox = kind || 'none';
         res.status = r.timedOut ? 'timeout' : r.code === 0 ? 'pass' : 'fail';
+        // stopped without an answer (no progress, or retrying a refused write): not a clear failure of the behaviour
+        if (r.stalled || r.stopped) { res.status = 'timeout'; res.reason = r.diag.split('\n')[0]; }
         // a check uses the app; it does not change it. What a check leaves in the project would be
         // saved into a mod, installed and run with the user's rights, so it is a failure, not a pass.
         const now = projectFiles(root);
@@ -270,8 +308,9 @@ export async function buildCurrent(root, cfg) {
   const argv = (kind && sandboxed(cfg.commands.build, { root, net: false, build: true })) || unsandboxed(root, cfg.commands.build);
   const t0 = Date.now();
   const beat = setInterval(() => process.stderr.write(`  … still building (${secs(Date.now() - t0)})\n`), 30000);
-  const r = await execLogged(argv[0], argv.slice(1), { cwd: root, env: safeEnv({ APEX_ROOT: root, APEX_BUILD: buildDir }), logFile: path.join(adir(root), 'logs', 'build.log'), timeoutMs: 1800 * 1000 });
+  const r = await runStep(argv, { root, env: safeEnv({ APEX_ROOT: root, APEX_BUILD: buildDir }), logFile: path.join(adir(root), 'logs', 'build.log'), timeoutMs: 1800 * 1000, build: true });
   clearInterval(beat);
+  if (r.diag) process.stderr.write(`  ${r.diag.split('\n').join('\n  ')}\n`);
   const now = loadCache(root, cfg);
   now.builtTree = r.code === 0 ? tree : null;
   now.builtDirty = false;
@@ -362,7 +401,7 @@ export async function proveChecks(root, cfg, mod, parentSha) {
     const c = mod.checks.find((x) => x.name === r.name);
     // only a clear answer counts: a check that did not run, or ran out of time
     // without the mod, proves nothing about the mod
-    if (r.status === 'notrun' || r.status === 'timeout') continue;
+    if (r.status === 'notrun' || r.status === 'timeout' || r.build) continue;
     const kind = r.status === 'pass' ? 'guard' : 'proven';
     mod.proven[r.name] = { kind, def: defHash(c), files: now.files };
     if (kind === 'proven') proven.push(r.name);
@@ -389,7 +428,7 @@ export async function resultsAt(root, cfg, mod, sha, names) {
     if (isDirty(root)) throw new ApexError('internal: needs a clean tree');
     await atState(root, sha, async () => {
       const ran = await runChecks(root, cfg, [mod.id], { only: torun, useCache: false });
-      for (const r of ran[mod.id]) (r.status === 'pass' ? res.pass : r.status === 'fail' ? res.fail : res.unclear).push(r.name);
+      for (const r of ran[mod.id]) (r.status === 'pass' ? res.pass : r.status === 'fail' && !r.build ? res.fail : res.unclear).push(r.name);
     });
   }
   return res;

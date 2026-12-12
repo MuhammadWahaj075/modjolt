@@ -296,7 +296,9 @@ export async function check(a, out) {
   printResults(results, out);
   const bad = failures(results);
   const total = Object.values(results).flat().length;
-  const before = cfg.open && !cfg.order.includes(cfg.open) && !isDirty(root) && bad.length > 0 && bad.every((b) => b.id === cfg.open);
+  // a build that failed, or a check stopped without an answer, says nothing about the behaviour: never "as expected"
+  const noAnswer = bad.filter((b) => b.build || b.status === 'timeout' || b.status === 'notrun');
+  const before = cfg.open && !cfg.order.includes(cfg.open) && !isDirty(root) && bad.length > 0 && !noAnswer.length && bad.every((b) => b.id === cfg.open);
   if (before) {
     // a new mod, no code yet: failing behaviour checks are exactly what should happen
     out.lines.push(...bad.map((b) => `  ✗ ${b.id} / ${b.name}: fails before the change. It said: ${lastLine(b.log)}\n      full output: ${b.log}`));
@@ -310,6 +312,10 @@ export async function check(a, out) {
     out.lines.push(...describeFailures(bad));
     out.code = 1;
     out.next = cfg.open ? 'fix the code, or the check if it is the check that is wrong (allowed until the mod is saved), then: modjolt save' : 'fix the code (not the checks), then: modjolt check';
+    if (noAnswer.some((b) => b.build)) {
+      out.lines.push(`  ! The build failed${cfg.open && !cfg.order.includes(cfg.open) && !isDirty(root) ? ' before any change' : ''}: no check could say anything about the behaviour (a failed build is not "failing as expected").`);
+      out.next = `make the build work first (modjolt config build "<command>"; its output: ${noAnswer.find((b) => b.build).log}), then: modjolt check`;
+    }
   }
   if (!total) {
     out.lines.push('? nothing was checked: no checks are registered.');
