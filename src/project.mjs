@@ -7,6 +7,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { ApexError, execLogged, git, listFiles, readJson, run, secs, sha256, tail, writeJson } from './util.mjs';
 import { markUntrusted, noSandboxWhy, safeEnv, sandboxKind, sandboxed, taintedProject, zoneEnv } from './sandbox.mjs';
+import { DRIVER, Refusal, parseLockCommand, readLock } from './pylock.mjs';
+import { pickPython } from './pyseal.mjs';
 
 export const LIVE = 'apex/live';
 export const NEXT = 'apex/next';
@@ -132,12 +134,14 @@ export function logEvent(root, rec) {
 
 const LOCKFILES = [
   'package-lock.json', 'pnpm-lock.yaml', 'yarn.lock', 'bun.lockb', 'bun.lock', 'package.json',
-  'requirements.txt', 'poetry.lock', 'uv.lock', 'Pipfile.lock', 'pyproject.toml',
+  'requirements.txt', 'poetry.lock', 'uv.lock', 'Pipfile.lock', 'pyproject.toml', 'pdm.lock', 'pylock.toml',
   'go.sum', 'Cargo.lock', 'Gemfile.lock', 'composer.lock',
 ];
 
 export function lockHash(root) {
-  const have = LOCKFILES.filter((f) => fs.existsSync(path.join(root, f)));
+  // and the files a python-lock install command names (requirements/prod.txt, say)
+  const named = parseLockCommand(readJson(path.join(adir(root), 'apex.json'), {})?.commands?.install || '')?.files || [];
+  const have = [...new Set([...LOCKFILES, ...named])].filter((f) => fs.existsSync(path.join(root, f)));
   if (!have.length) return '';
   return git(root, ['hash-object', '--', ...have]).out.trim().split('\n').join('.');
 }
@@ -169,7 +173,7 @@ export function guessCommands(root) {
   const c = {};
   const py = has('pyproject.toml') || has('setup.py') || has('requirements.txt');
   // a Python app that also carries a package.json (front-end assets) is still a Python app
-  const pyFirst = py && (!has('package.json') || has('manage.py') || has('uv.lock') || has('poetry.lock'));
+  const pyFirst = py && (!has('package.json') || has('manage.py') || has('uv.lock') || has('poetry.lock') || has('pdm.lock') || has('pylock.toml'));
   const nodeInstall = has('pnpm-lock.yaml') ? 'pnpm install --frozen-lockfile'
     : has('yarn.lock') ? yarnInstall(root)
     : has('bun.lockb') || has('bun.lock') ? 'bun install --frozen-lockfile'
@@ -180,7 +184,12 @@ export function guessCommands(root) {
     // a private environment inside .apex, so it is never part of the app or of a mod
     const uv = run('/bin/sh', ['-c', 'command -v uv']).code === 0;
     const what = has('pyproject.toml') || has('setup.py') ? '-e .' : '-r requirements.txt';
+    // another lock: read by ModJolt, installed with uv in the same two steps (pylock.mjs)
+    let hashed = false;
+    try { hashed = /--hash[=\s]+sha256:/.test(fs.readFileSync(path.join(root, 'requirements.txt'), 'utf8')); } catch { /* none */ }
+    const lockFile = ['poetry.lock', 'pdm.lock', 'pylock.toml'].find(has) || (hashed ? 'requirements.txt' : null);
     c.install = has('uv.lock') && uv ? 'UV_PROJECT_ENVIRONMENT=.apex/venv uv sync --frozen'
+      : lockFile && uv ? `python-lock ${lockFile}`
       : uv ? `uv venv -q --allow-existing .apex/venv && uv pip install -q -p .apex/venv/bin/python ${what}`
       : `python3 -m venv .apex/venv && .apex/venv/bin/pip install -q ${what}`;
     c.hints = ['Python runs from the private environment: .apex/venv/bin/python'];
@@ -220,7 +229,7 @@ export function guessCommands(root) {
     c.hints = [`checks should run the built program: "$MODJOLT_BUILD/target/release/${name || '<name>'}"`];
     if (name) c.run = path.join(root, '.apex', 'build', 'target', 'release', name); // ModJolt keeps that build current
   }
-  else if (c.install?.includes('.apex/venv') && (has('tests') || has('test'))) c.test = '.apex/venv/bin/python -m pytest -q';
+  else if ((c.install?.includes('.apex/venv') || /^python-lock /.test(c.install || '')) && (has('tests') || has('test'))) c.test = '.apex/venv/bin/python -m pytest -q';
   return c;
 }
 
@@ -392,8 +401,32 @@ export const profileEnv = (app) => { const p = profileFor(app); return p ? p.env
 /** Every file that steers a package manager, all ecosystems (for the sandbox's write rules). */
 export const PM_CONFIG_ANY = new RegExp(`${PM_CONFIG.source}|${PROFILES.map((p) => p.config.source).join('|')}`);
 /** Files that declare or pin an app's dependencies, all ecosystems. */
-export const DEPENDENCY_FILE = /(^|\/)(package\.json|package-lock\.json|npm-shrinkwrap\.json|pnpm-lock\.yaml|yarn\.lock|bun\.lockb?|requirements[\w.-]*\.txt|pyproject\.toml|poetry\.lock|uv\.lock|Pipfile(\.lock)?|go\.mod|go\.sum|Cargo\.toml|Cargo\.lock|Gemfile(\.lock)?|composer\.(json|lock))$/;
-const SUPPORTED = 'npm, pnpm or Yarn (package lock), Go (go.sum), Rust (Cargo.lock) or Python with uv (uv.lock)';
+export const DEPENDENCY_FILE = /(^|\/)(package\.json|package-lock\.json|npm-shrinkwrap\.json|pnpm-lock\.yaml|yarn\.lock|bun\.lockb?|requirements[\w.-]*\.txt|pyproject\.toml|poetry\.lock|pdm\.lock|pylock(\.[\w-]+)?\.toml|uv\.lock|Pipfile(\.lock)?|go\.mod|go\.sum|Cargo\.toml|Cargo\.lock|Gemfile(\.lock)?|composer\.(json|lock))$/;
+const SUPPORTED = 'npm, pnpm or Yarn (package lock), Go (go.sum), Rust (Cargo.lock), Python with uv (uv.lock) or Python from another lock (python-lock: poetry.lock, pdm.lock, pylock.toml or hashed requirements)';
+
+/**
+ * A Python app installed from poetry.lock, pdm.lock, pylock.toml or hashed requirements (pylock.mjs): the lock
+ * read by ModJolt, its requirements, settings and script written to `opts.stage` (a folder no isolated step
+ * can write), and the two steps that run the script. Returns { fetch, scripts, pm } or { refused }.
+ */
+function pythonLockSplit(root, cmd, opts = {}) {
+  if (run('/bin/sh', ['-c', 'command -v uv']).code !== 0) return { refused: 'uv is not installed on this machine (ModJolt installs Python locks with uv)' };
+  let lock;
+  try { lock = readLock(root, cmd, buildRequires); } catch (e) { if (e instanceof Refusal || e instanceof ApexError) return { refused: e.message }; throw e; }
+  // the interpreter: the one recorded for a sealed copy, else a system Python ModJolt picks the same way
+  let py = opts.python;
+  if (!py) { try { py = pickPython(root, cmd).path; } catch (e) { return { refused: e.message.replace(/^the copy in use was not prepared: /, '') }; } }
+  const stage = opts.stage || path.join(root, '.apex', 'tmp', 'pylock');
+  fs.rmSync(stage, { recursive: true, force: true });
+  fs.mkdirSync(stage, { recursive: true });
+  fs.writeFileSync(path.join(stage, 'modjolt-pylock.py'), DRIVER);
+  writeJson(path.join(stage, 'settings.json'), {
+    kind: lock.kind, files: lock.files, project: lock.project, copy: !!opts.sealed, editable: !opts.sealed,
+    reqs: lock.reqs.map(({ name, version, line, hashes, sdist }) => ({ name, version, line, hashes, sdist })),
+  });
+  const step = (m) => `${quoteArg(py)} -I -S ${quoteArg(path.join(stage, 'modjolt-pylock.py'))} ${m} ${quoteArg(path.join(stage, 'settings.json'))}`;
+  return { fetch: step('fetch'), scripts: step('offline'), pm: lock.kind };
+}
 
 /**
  * A dependency install with someone else's code in the app, in two isolated steps:
@@ -406,6 +439,8 @@ const SUPPORTED = 'npm, pnpm or Yarn (package lock), Go (go.sum), Rust (Cargo.lo
 export function splitInstall(root, cmd, opts = {}) {
   const c = cmd.trim();
   if (/[;&|`]|\$\((?!sed -n 's\/\^yarnPath: \*\/\/p' \.yarnrc\.yml\))/.test(c.replace(/^npm ci \|\| npm install --no-package-lock$/, 'npm ci'))) return null;
+  // Python from poetry.lock, pdm.lock, pylock.toml or hashed requirements
+  if (parseLockCommand(c)) return pythonLockSplit(root, c, opts);
   // Go, Rust, Python with uv: the profile's own two steps stand in for the recorded command
   const prof = PROFILES.find((p) => p.install.test(c));
   if (prof) {
@@ -669,11 +704,11 @@ export function installRun(project, where, cfg, cmd, opts = {}) {
     if (risky.length) throw new ApexError(`Dependencies were not installed: someone else's mod brings ${risky.slice(0, 3).join('; ')}. Code from such a source can run while dependencies are downloaded, so an isolated install cannot be promised for it. Nothing ran.`, 'remove the mod: modjolt remove <mod>   (or ask its author to use registry versions)', 2);
     const planted = plantedConfig(app);
     if (planted.length) throw new ApexError(`Dependencies were not installed: package-manager configuration that git does not track is in the app (${planted.slice(0, 3).join(', ')}). It may have been left by code that ran here. Nothing ran.`, `look at it, remove it if you did not put it there, then: modjolt install`, 2);
-    const split = splitInstall(app, cmd, opts);
+    const split = splitInstall(app, cmd, { ...opts, stage: path.join(where, '.apex', 'tmp', 'pylock') });
     if (split?.refused) throw new ApexError(`Dependencies were not installed: with someone else's code in this app now or before, ModJolt installs only in its two isolated steps, and ${split.refused}. Nothing ran.`, 'fix that (or remove the mod), then: modjolt install', 2);
-    // a Python app without uv.lock: nothing pins and hashes what pip or uv would fetch, and building a
-    // source package or running setup.py runs its code while it downloads
-    if (!split && /(^|\s|&&\s*)(uv (sync|pip|venv)|\S*pip3? install|python3? -m (venv|pip))\b/.test(cmd)) throw new ApexError(`Dependencies were not installed: with someone else's code in this app now or before, a Python app is installed only from a uv.lock (pinned, hashed versions; wheels downloaded without running anything, the rest built without network). requirements.txt, setup.py or a pyproject.toml without uv.lock cannot be installed that way: ${cmd}. Nothing ran.`, 'an app with a uv.lock: modjolt config install "UV_PROJECT_ENVIRONMENT=.apex/venv uv sync --frozen"   then: modjolt install   (or remove the mod)', 2);
+    // a Python app installed by pip or uv directly: nothing pins and hashes what they would fetch, and
+    // building a source package or running setup.py runs its code while it downloads
+    if (!split && /(^|\s|&&\s*)(uv (sync|pip|venv)|\S*pip3? install|python3? -m (venv|pip)|poetry install|pdm (install|sync))\b/.test(cmd)) throw new ApexError(`Dependencies were not installed: with someone else's code in this app now or before, a Python app is installed only from a lock that pins and hashes every package (uv.lock, poetry.lock, pdm.lock, pylock.toml or requirements with --hash; wheels downloaded without running anything, the rest built without network), never by pip, Poetry or PDM themselves: ${cmd}. Nothing ran.`, 'an app with a uv.lock: modjolt config install "UV_PROJECT_ENVIRONMENT=.apex/venv uv sync --frozen"; with poetry.lock, pdm.lock, pylock.toml or hashed requirements: modjolt config install "python-lock <file>"   then: modjolt install   (or remove the mod)', 2);
     if (!split) throw new ApexError(`Dependencies were not installed: with someone else's code in this app now or before, ModJolt installs only with ${SUPPORTED}, in its two isolated steps (a download that runs no code, then the rest without network), and this install command is not one of those: ${cmd}. Nothing ran.`, 'set one of those install commands: modjolt config install "<command>"   then: modjolt install   (or remove the mod)', 2);
     markUntrusted(project);
     const npmLike = ['npm', 'pnpm', 'yarn'].includes(split.pm);
@@ -682,6 +717,17 @@ export function installRun(project, where, cfg, cmd, opts = {}) {
       // already downloaded and checked against the lock file is kept; nothing from any other zone is used)
       { label: npmLike ? 'download (https to package registries, no install scripts)' : `download (${split.pm}: https to package hosts, pinned by the lock file, nothing built or run)`, argv: sandboxed(split.fetch, { root: where, net: 'fetch', install: true }), env: safeEnv(), retryOnNetwork: true },
       { label: npmLike ? 'install scripts (no network)' : `offline step (${split.pm}: no network)`, argv: sandboxed(split.scripts, { root: where, net: false, install: true }), env: safeEnv() },
+    ] };
+  }
+  // your own app, with nothing of anyone else's in it: a python-lock install runs the same two steps, not isolated
+  if (parseLockCommand(cmd)) {
+    const app = fs.existsSync(path.join(where, 'tree', '.git')) ? path.join(where, 'tree') : where;
+    const split = pythonLockSplit(app, cmd, { ...opts, stage: path.join(where, '.apex', 'tmp', 'pylock') });
+    if (split.refused) throw new ApexError(`Dependencies were not installed: ${split.refused}. Nothing ran.`, 'fix that, then: modjolt install', 2);
+    const env = { ...process.env, ...zoneEnv(project) };
+    return { steps: [
+      { label: `download (${split.pm}: pinned by the lock file, nothing built or run)`, argv: ['/bin/sh', '-c', split.fetch], env, retryOnNetwork: true },
+      { label: `offline step (${split.pm})`, argv: ['/bin/sh', '-c', split.scripts], env },
     ] };
   }
   return { steps: [{ label: 'install', argv: ['/bin/sh', '-c', cmd], env: { ...process.env, ...zoneEnv(project) } }] };
