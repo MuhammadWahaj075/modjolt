@@ -72,9 +72,10 @@ test('a config overlay: pinned, verified, installed into the user folder, undone
   const killed = mj(['use', '--overlay'], { MODJOLT_TEST_OVERLAY_FAIL: '1:kill' });
   assert.equal(killed.signal, 'SIGKILL', killed.out);
   assert.ok(fs.existsSync(EXTRA) && hash(MAIN) === mainBefore, 'killed after the first file: one written, one not');
-  assert.match(mj(['status']).out, /was interrupted/);
+  // the next command (status, here) puts every file back
+  assert.match(mj(['status']).out, /did not finish; every file it touched is back/);
+  assert.equal(fs.existsSync(EXTRA), false);
   const again = ok(mj(['use', '--overlay']));
-  assert.match(again.out, /did not finish; every file it touched is back/);
   assert.match(again.out, /installed into ~\/\.config/);
   assert.equal(fs.readFileSync(MAIN, 'utf8'), `${USERS}include extra.conf\n`, "the mod's line, added to the user's own file (their change kept)");
   assert.equal(fs.readFileSync(EXTRA, 'utf8'), 'speed = 3\n');

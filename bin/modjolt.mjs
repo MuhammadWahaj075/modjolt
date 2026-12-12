@@ -33,7 +33,7 @@ const HELP = `modjolt — the features you want in open-source apps you use, mad
   modjolt continue | abort                    after an update/import/remove stopped for a fix
   modjolt undo | history | rollback <n>       go back
   modjolt status | show <mod>                 what is installed and whether it is verified
-  modjolt use [--link [folder] | --overlay | --note "…" | --off]   make this copy the app the user really runs
+  modjolt use [--link [folder] | --overlay [--preview] | --note "…" | --off]   make this copy the app the user really runs
                                               (--overlay: a config overlay's files, into the user's own folder)
   modjolt test [--accept --reason "…"]        the app's own tests: only failures your mods introduce
   modjolt export <mod> | --all [folder] [--tar]   share (default folder: ~/modjolt/exports)
@@ -45,12 +45,13 @@ const HELP = `modjolt — the features you want in open-source apps you use, mad
   modjolt setup | guide                       teach your agents; print the agent guide
   modjolt doctor                              whether this machine can isolate someone else's mods, and why not
   modjolt config | install                    how the app installs / builds / tests / runs
-  modjolt config overlay <folder> <~/folder>  mods of this copy are user-config files (with: config version "<cmd>" | --pin)
+  modjolt config overlay <in copy> <~/path>   mods of this copy are the user's app configuration (a folder or a file)
+                                              (with: config version "<cmd>" [--match "<re>"] | --pin; config overlay-file <path> <strategy>)
 
 Agents: read "modjolt guide" once before the first command. Every command ends with a NEXT: line. Add --json for machine output.`;
 
-const VALUE_FLAGS = new Set(['dir', 'ref', 'on', 'mod', 'reason', 'timeout', 'to', 'note', 'as', 'author', 'url', 'app', 'title', 'repo', 'confirm', 'publish']);
-const FLAGS = new Set([...VALUE_FLAGS, 'json', 'net', 'all', 'tar', 'accept', 'fresh', 'remote', 'help', 'h', 'keep-install', 'link', 'overlay', 'pin', 'off', 'replace', 'preview', 'private', 'license-checked']);
+const VALUE_FLAGS = new Set(['dir', 'ref', 'on', 'mod', 'reason', 'timeout', 'to', 'note', 'as', 'author', 'url', 'app', 'title', 'repo', 'confirm', 'publish', 'into', 'format', 'match']);
+const FLAGS = new Set([...VALUE_FLAGS, 'json', 'net', 'all', 'tar', 'accept', 'fresh', 'remote', 'help', 'h', 'keep-install', 'link', 'overlay', 'pin', 'off', 'replace', 'preview', 'private', 'license-checked', 'executable', 'file']);
 
 function parse(argv) {
   const a = { _: [] };
