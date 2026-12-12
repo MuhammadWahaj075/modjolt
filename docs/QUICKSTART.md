@@ -10,7 +10,7 @@ This guide assumes you have never used git or ModJolt. You talk to Claude Code i
 - **git.** Check: `git --version`. If macOS offers to install the "command line developer tools", accept.
 - **Google Chrome**, for the Excalidraw example: its checks open Excalidraw in a hidden Chrome window to confirm the grid is drawn.
 - About **10 GB of free disk space** (one Excalidraw journey used about 8.5 GB) and a network connection for the Excalidraw example (a small tool like Prettier needs far less).
-- **Only for private early access:** a GitHub account that has been given access to the ModJolt repositories, and the GitHub command-line tool signed in to it. In Terminal: `brew install gh` (or see https://cli.github.com), then `gh auth login` and follow the prompts, answering **Yes** to "Authenticate Git with your GitHub credentials?" (already signed in? run `gh auth setup-git` once). Claude Code uses it to download from the private links.
+- **The GitHub command-line tool, signed in to any free GitHub account**, to verify that the release came from `github.com/modjolt/modjolt` (GitHub only checks attestations for signed-in users, even on public repositories). In Terminal: `brew install gh` (or see https://cli.github.com), then `gh auth login` and follow the prompts. No access to ModJolt's repositories is needed.
 
 Plan on about an hour the first time for Excalidraw, most of it waiting while Excalidraw is installed, built and checked in isolation, then prepared as the copy you run. We measured about 40 to 55 minutes with the app on an external USB SSD; an internal disk is likely faster but has not been measured yet.
 
