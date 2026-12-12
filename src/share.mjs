@@ -83,7 +83,7 @@ function exportable(root, cfg, id, { author, title } = {}) {
       ...(cfg.testedResult?.on === `${cfg.base.sha}:${cfg.order.join(',')}` && cfg.order.includes(id) ? { appTests: `run by the author with this mod (\`${BRAND.command} test\`): ${cfg.testedResult.text}` } : {}),
     },
     // how the author's copy was set up: shown to whoever imports, never run from here
-    setup: Object.fromEntries(Object.entries(portable(cfg.commands, root)).filter(([, v]) => typeof v !== 'string' || !privateIn(v))),
+    setup: Object.fromEntries(Object.entries({ ...portable(cfg.commands, root), ...(cfg.overlay ? { overlay: `${cfg.overlay.from} ${cfg.overlay.to}`, ...(cfg.overlay.version ? { version: cfg.overlay.version } : {}) } : {}) }).filter(([, v]) => typeof v !== 'string' || !privateIn(v))),
   };
 }
 // an app fetched from a folder on this machine travels by its name only
@@ -165,8 +165,11 @@ export function modReadme(meta, intent, { url, review: flags = [], license, imag
   L.push(`| Last tested | ${String(ev.state || 'unknown').toUpperCase()} on ${ev.on?.version || ref} · ${ev.on?.os || '?'} · Node ${ev.on?.node || '?'} · ${ev.on?.date || '?'} |`);
   L.push(`| Behavioral checks | ${checks} |`);
   L.push(`| Application regression coverage | ${ev.appTests ? ev.appTests : `not run by the author (your agent can run ${app}'s own tests: \`${BRAND.command} test\`)`} |`);
-  L.push(`| Runtime | \`${BRAND.command} use --link\` gives you a command that runs the last verified copy |`);
-  L.push(`| Permissions and trust | Someone else's code. Nothing of it runs before your own approval. Its checks, dependency install and build then run in the macOS sandbox: your home folder, other projects and drives closed, writes only inside the app copy, no network (the dependency download alone reaches package registries, and runs nothing; install scripts and builds then run sandboxed without network). The app then runs with your own rights |`);
+  const overlay = typeof meta.setup?.overlay === 'string' ? meta.setup.overlay.split(' ') : null;
+  L.push(overlay
+    ? `| Runtime | a config overlay: \`${BRAND.command} use --overlay\` writes the files it changes in \`${overlay[0]}/\` into your own \`${overlay[1] || '~/.config'}/\`, only while the installed version is the one it was verified on; \`${BRAND.command} use --off\` puts every file back exactly as it was |`
+    : `| Runtime | \`${BRAND.command} use --link\` gives you a command that runs the last verified copy |`);
+  L.push(`| Permissions and trust | Someone else's code. Nothing of it runs before your own approval. Its checks, dependency install and build then run in the operating system's sandbox (macOS: sandbox-exec; Linux: bubblewrap): your home folder, other projects and drives closed, writes only inside the app copy, no network (the dependency download alone reaches package registries, and runs nothing; install scripts and builds then run sandboxed without network). The app then runs with your own rights |`);
   L.push(`| Dependencies | ${deps} |`, '');
   L.push('Author-reported evidence; your agent runs every check again on your copy before the mod is used. A passing check proves the behaviour it tests, not that the code is safe or bug-free. This is not a security certification.', '');
   L.push('## Make it yours', '', '```text');
@@ -269,6 +272,7 @@ export async function exportCmd(a, out) {
   let shown = dest;
   if (a.tar) {
     shown = `${dest}.tgz`;
+    fs.mkdirSync(path.dirname(shown), { recursive: true }); // the first export of an app: its folder is new
     const r = run('tar', ['-czf', shown, '-C', path.dirname(stage), path.basename(stage)]);
     fs.rmSync(path.dirname(stage), { recursive: true, force: true });
     if (r.code !== 0) throw new ApexError(`could not pack: ${r.err.trim()}`);
@@ -686,6 +690,8 @@ export async function importCmd(a, out) {
       }
       const theirs = v.mod.setup && typeof v.mod.setup === 'object' ? v.mod.setup : {};
       for (const k of Object.keys(theirs)) theirs[k] = local(theirs[k], root);
+      // a config overlay (src/overlay.mjs): where its files go in the user's home is the user's own decision, never taken over
+      if (typeof theirs.overlay === 'string' && !cfg.overlay) out.lines.push(`  "${id}" is a config overlay: its author installs the files it changes in ${JSON.stringify(theirs.overlay)} (template folder, then user folder). Not taken over; to install it later, set this copy up yourself: modjolt config overlay <folder> <user folder>, modjolt config version "<command>"${typeof theirs.version === 'string' ? ` (the author's: ${JSON.stringify(theirs.version.slice(0, 200))})` : ''}, modjolt config version --pin`);
       // A build command runs isolated exactly like the mod's checks, and those checks rely on what it
       // produces. Only a first-party example's build is taken over (and said): what a build makes is what
       // the user's command runs, so anyone else's is shown and left to the user. Install is never taken over.

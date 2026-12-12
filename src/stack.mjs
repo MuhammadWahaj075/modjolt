@@ -295,7 +295,7 @@ async function finishOp(root, cfg, op, results, out) {
   { const u = useState(root, loadCfg(root)); if (u?.stale) out.lines.push(`  ! ${u.line}`); }
   if (op.type === 'update' && op.order.length) out.lines.push("  (These are the mods' own checks. The app's own tests are a separate question: modjolt test)");
   out.op = { type: op.type, ms: Date.now() - op.t0, mods: op.order.length, checks: n };
-  { const c = loadCfg(root); out.next = c.order.length && !useState(root, c) ? 'modjolt use   (make this copy the app the user really runs), then tell the user the result in plain words' : 'tell the user the result in plain words; modjolt status shows every mod'; }
+  { const c = loadCfg(root); out.next = c.overlay ? 'tell the user the result in plain words; modjolt status says whether the overlay installed in their folder is this state (modjolt use --overlay installs it, with their agreement)' : c.order.length && !useState(root, c) ? 'modjolt use   (make this copy the app the user really runs), then tell the user the result in plain words' : 'tell the user the result in plain words; modjolt status shows every mod'; }
 }
 
 /** The agent fixed what the op stopped for. */

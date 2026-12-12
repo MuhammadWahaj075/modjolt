@@ -72,6 +72,13 @@ export const trustHome = () => path.join(stateHome(), 'trust');
  * folder (a node_modules there, say) is found by the app, its install or its build.
  */
 export const activeHome = (root) => path.join(stateHome(), 'active', projectId(root));
+/**
+ * Where a config overlay keeps what it replaced in the user's own folders (src/overlay.mjs): in ModJolt's
+ * state, which no isolated step can read, so the user's previous files are not handed to any check.
+ */
+export const overlayHome = (root) => path.join(stateHome(), 'overlay', projectId(root));
+/** A project whose mods are installed as files into the user's own folders (modjolt config overlay). */
+export const overlayProject = (root) => { try { return !!JSON.parse(fs.readFileSync(path.join(projectOf(root), '.apex', 'apex.json'), 'utf8')).overlay; } catch { return false; } };
 // the same record inside the project's git folder (no isolated step can write .git): it moves with the folder
 const gitMarker = (root) => { const g = path.join(projectOf(root), '.git'); try { return fs.statSync(g).isDirectory() ? path.join(g, 'modjolt-untrusted') : null; } catch { return null; } };
 const trustFile = (root) => path.join(trustHome(), `${projectId(root)}.json`);
@@ -628,6 +635,9 @@ export const limited = (shellCommand) => LIMITS + shellCommand;
 /** The run where no sandbox exists: never for a project someone else's code ran in (fail closed). */
 export function unsandboxed(root, shellCommand) {
   if (taintedProject(root)) throw new ApexError(`Not run: someone else's code ran in this project, so its steps run only isolated, and this machine has no sandbox to isolate them${noSandboxWhy()}.`, 'modjolt doctor (what is missing), or start from a fresh copy of the app: modjolt get', 2);
+  // a config overlay's checks load the configuration the user's own desktop or tools run: never next to the
+  // user's real files and session, only isolated (with its own home, runtime folder and no network)
+  if (overlayProject(root)) throw new ApexError(`Not run: the checks of a config overlay run only isolated (they load configuration your own session runs, and must not see your real files or session), and this machine has no sandbox${noSandboxWhy()}.`, 'modjolt doctor   (on Linux: install bubblewrap, e.g. sudo pacman -S bubblewrap), then run this again', 2);
   return ['/bin/sh', '-c', limited(shellCommand)];
 }
 

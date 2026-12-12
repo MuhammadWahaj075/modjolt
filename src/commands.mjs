@@ -9,6 +9,7 @@ import {
   lockHash, modDir, readIntent, requireRoot, saveCfg, saveMod, snapshot, tookFromWorkingCopy,
 } from './project.mjs';
 import { useState } from './use.mjs';
+import { configOverlay } from './overlay.mjs';
 import {
   approveStep, checkLeftovers, checksChanged, executionBlocked, describeFailure, describeFailures, failures, isApproved, knownGreen, lockedChanges, modState, relock, rememberPasses, resultsAt, runChecks,
 } from './checks.mjs';
@@ -533,11 +534,11 @@ export async function save(a, out) {
     out.lines.push(`  note: this mod changes dependency files (${deps.join(', ')}). Anyone who imports it will have to approve it by hand.`);
     out.lines.push(`  If the user's request did not need that: modjolt edit ${id}, then git checkout ${cfg.base.sha.slice(0, 10)} -- ${deps.join(' ')}, then modjolt save.`);
   }
-  out.lines.push(cfg.commands.run ? `  the user's copy starts with (as recorded; ModJolt does not try it): ${cfg.commands.run}` : `  the user's copy is in ${root}. Work out how they start it, record it (modjolt config run "<command>") and tell them.`);
+  if (!cfg.overlay) out.lines.push(cfg.commands.run ? `  the user's copy starts with (as recorded; ModJolt does not try it): ${cfg.commands.run}` : `  the user's copy is in ${root}. Work out how they start it, record it (modjolt config run "<command>") and tell them.`);
   out.op = { type: 'save', id, state: st.state, proven: st.proven, guards: st.guards, ms };
   const inUse = useState(root, cfg);
   out.lines.push(inUse ? `  ${inUse.line}` : '  This is verified in the copy above; the app the user runs day to day is not changed until that copy is put in use: modjolt use');
-  if (!out.next) out.next = inUse && !inUse.stale ? 'tell the user it is done and verified, and how to run it; they can ask for the next change' : 'modjolt use   (make this copy the app the user really runs), then tell the user it is done and verified';
+  if (!out.next) out.next = inUse && !inUse.stale ? 'tell the user it is done and verified, and how to run it; they can ask for the next change' : (cfg.overlay ? 'modjolt use --overlay   (writes it into the user\'s own folder; ask them first), then tell the user it is done and verified' : 'modjolt use   (make this copy the app the user really runs), then tell the user it is done and verified');
 }
 
 const DEP_FILE = /(^|\/)(package-lock\.json|pnpm-lock\.yaml|yarn\.lock|bun\.lockb?|poetry\.lock|uv\.lock|Pipfile\.lock|go\.sum|Cargo\.lock|Gemfile\.lock|composer\.lock)$/;
@@ -636,6 +637,7 @@ export async function rollback(a, out) {
   git(aa, ['checkout', snap.sha, '--', '.']);
   const cfg = loadCfg(root);
   cfg.use = here.use || null;
+  if (here.overlay) cfg.overlay = here.overlay; // set up on this machine, like use
   const before = lockHash(root);
   removeProjectAgentFiles(root);
   git(root, ['checkout', '-q', '-B', LIVE, cfg.live]);
@@ -717,7 +719,8 @@ export async function config(a, out) {
   const cfg = loadCfg(root);
   const [key, ...val] = a._;
   if (!key) return describeCommands(cfg, out);
-  if (!Object.keys(COMMAND_USES).includes(key)) throw new ApexError('Usage: modjolt config <install|build|test|run> "<command>"');
+  if (key === 'overlay' || key === 'version') { configOverlay(root, cfg, key, val, a, out); saveCfg(root, cfg); return; }
+  if (!Object.keys(COMMAND_USES).includes(key)) throw new ApexError('Usage: modjolt config <install|build|test|run> "<command>"   (config overlays: modjolt config overlay <folder> <user folder>; modjolt config version "<command>" | --pin)');
   cfg.commands[key] = val.join(' ').trim() || undefined;
   saveCfg(root, cfg);
   if (key === 'build') fs.rmSync(path.join(adir(root), 'cache.json'), { force: true }); // results of the old build say nothing about the new one
@@ -759,7 +762,7 @@ export async function doctor(a, out) {
     if (s.wsl && s.wsl.wsl) out.lines.push(`WSL: yes (${s.wsl.why.join(', ')}); Windows drives and /run/WSL are closed to isolated steps, and a Windows program must not start inside them`);
   }
   out.lines.push(kind ? `sandbox: ${kind}, working${kind === 'bwrap' ? ' (checked just now with the flags every step uses: ModJolt\'s state unreadable, no write outside the app, no network' + (s.wsl && s.wsl.wsl ? ', no Windows program' : '') + ')' : ''}`
-    : `sandbox: none (${s.reason || 'unknown'}). Your own mods work; someone else's mods are refused on this machine.`);
+    : `sandbox: none (${s.reason || 'unknown'}). Your own mods work; someone else's mods, and the checks of a config overlay (Omarchy), are refused on this machine.`);
   if (kind === 'bwrap') {
     const b = linuxBrowser();
     out.lines.push(b ? `browser for checks: ${b}, inside the check's own sandbox` : 'browser for checks: none (checks that start "$CHROME" fail with a message; install chromium from your distribution, not as a snap)');
