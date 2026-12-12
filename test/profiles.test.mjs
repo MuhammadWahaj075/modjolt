@@ -179,10 +179,10 @@ test('package-manager configuration: planted (untracked or ignored) or changed b
 
 test('an install command outside every profile fails closed, naming what is supported; Python without uv.lock says why', { skip: !sandboxKind() && 'no sandbox here' }, () => {
   const a = app('other', { 'Makefile': 'all:\n' });
-  assert.throws(() => installRun(a.r, a.r, a.cfg, 'make deps'), /npm, pnpm or Yarn \(package lock\), Go \(go\.sum\), Rust \(Cargo\.lock\) or Python with uv \(uv\.lock\)/);
+  assert.throws(() => installRun(a.r, a.r, a.cfg, 'make deps'), /npm, pnpm or Yarn \(package lock\), Go \(go\.sum\), Rust \(Cargo\.lock\), Python with uv \(uv\.lock\) or Python from another lock \(python-lock: poetry\.lock, pdm\.lock, pylock\.toml or hashed requirements\)/);
   const p = app('py-req', { 'requirements.txt': 'six==1.17.0\n', 'setup.py': 'import os\n' });
-  assert.throws(() => installRun(p.r, p.r, p.cfg, 'python3 -m venv .apex/venv && .apex/venv/bin/pip install -q -r requirements.txt'), /a Python app is installed only from a uv\.lock/);
-  assert.throws(() => installRun(p.r, p.r, p.cfg, 'uv venv -q --allow-existing .apex/venv && uv pip install -q -p .apex/venv/bin/python -e .'), /only from a uv\.lock/);
+  assert.throws(() => installRun(p.r, p.r, p.cfg, 'python3 -m venv .apex/venv && .apex/venv/bin/pip install -q -r requirements.txt'), /a Python app is installed only from a lock that pins and hashes every package/);
+  assert.throws(() => installRun(p.r, p.r, p.cfg, 'uv venv -q --allow-existing .apex/venv && uv pip install -q -p .apex/venv/bin/python -e .'), /only from a lock that pins and hashes every package/);
 });
 
 test('an export says which of the app\'s dependencies the mod changes, and that install scripts run without network', () => {

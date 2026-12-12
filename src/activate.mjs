@@ -17,6 +17,7 @@ import { approvalOf } from './trust.mjs';
 import { adir, hasThirdParty, headSha, installRun, isDirty, loadMod, profileFor, runInstallSteps, unreviewed } from './project.mjs';
 import { pickPython, pythonUnchanged, sealPython } from './pyseal.mjs';
 import { runStep } from './checks.mjs';
+import { parseLockCommand } from './pylock.mjs';
 import { activeHome, unsandboxed, markUntrusted, noSandboxWhy, safeEnv, sandboxKind, sandboxed, taintedProject, zoneDir } from './sandbox.mjs';
 
 export const activeBase = (root) => activeHome(root);
@@ -90,9 +91,10 @@ export async function activate(root, cfg, { note = () => {} } = {}) {
     const w = git(root, ['worktree', 'add', '-q', '--detach', '-f', wtree, sha], { ok: true });
     if (w.code !== 0) throw new ApexError(`could not prepare the copy in use: ${w.err.trim()}`);
     fs.mkdirSync(wbuild, { recursive: true });
-    // a Python (uv) app to be sealed: the interpreter is chosen and recorded here, by ModJolt, before anything
+    // a Python app (uv.lock, or another lock through python-lock) to be sealed: the interpreter is chosen and recorded here, by ModJolt, before anything
     // isolated runs; the install is made for exactly it (pyseal.mjs)
-    const py = untrusted && cfg.commands?.install && profileFor(wtree)?.id === 'uv' && /\buv sync\b/.test(cfg.commands.install) ? pickPython(wtree, cfg.commands.install) : null;
+    const pyApp = (profileFor(wtree)?.id === 'uv' && /\buv sync\b/.test(cfg.commands?.install || '')) || !!parseLockCommand(cfg.commands?.install || '');
+    const py = untrusted && cfg.commands?.install && pyApp ? pickPython(wtree, cfg.commands.install) : null;
     // dependencies: the user's own install command, run in the snapshot itself (a Python
     // environment installed "editable" would otherwise point back at the working copy).
     // Nothing is copied from the working copy's dependency folders: checks may write there,

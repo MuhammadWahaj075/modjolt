@@ -1,4 +1,4 @@
-// A Python (uv) app in the sealed copy the user runs (activate.mjs).
+// A Python app (uv.lock, or another lock installed with python-lock: pylock.mjs) in the sealed copy the user runs (activate.mjs).
 //
 // A virtual environment cannot be sealed as it is: its `python` is a link to an interpreter outside the copy,
 // and its scripts name the folder they were installed in. Relaxing the seal for that would let a link from the
@@ -20,10 +20,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { ApexError, run } from './util.mjs';
+import { wantedPython } from './pylock.mjs';
 
 const shq = (p) => `'${String(p).split("'").join(`'\\''`)}'`;
 const fileSha = (f) => crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex');
-// the version a recorded install command asks for (`uv sync --frozen --python 3.13`)
+// the version a recorded install command asks for (`uv sync --frozen --python 3.13`, `python-lock poetry.lock --python 3.13`)
 const requested = (cmd) => ((cmd || '').match(/ --python ([0-9][\w.]*)$/) || [])[1] || null;
 
 /**
@@ -40,6 +41,8 @@ export function pickPython(app, cmd, { env = process.env } = {}) {
     try { text = fs.readFileSync(path.join(app, 'pyproject.toml'), 'utf8'); } catch { /* none */ }
     const m = text.match(/^requires-python\s*=\s*["']([^"']*)["']\s*$/m);
     if (m && /^[\d.,<>=!~* ]+$/.test(m[1])) req = m[1].trim();
+    // a Poetry app's python = "^3.9" (read as a plain constraint; anything else is ignored)
+    else req = wantedPython(app);
   }
   const uvEnv = { ...env, UV_PYTHON_DOWNLOADS: 'never', UV_OFFLINE: '1', UV_NO_CONFIG: '1' };
   for (const k of ['UV_PYTHON', 'UV_MANAGED_PYTHON', 'UV_PYTHON_INSTALL_DIR', 'VIRTUAL_ENV', 'UV_PROJECT_ENVIRONMENT']) delete uvEnv[k];
