@@ -544,7 +544,7 @@ export async function save(a, out) {
   out.op = { type: 'save', id, state: st.state, proven: st.proven, guards: st.guards, ms };
   const inUse = useState(root, cfg);
   out.lines.push(inUse ? `  ${inUse.line}` : '  This is verified in the copy above; the app the user runs day to day is not changed until that copy is put in use: modjolt use');
-  if (!out.next) out.next = inUse && !inUse.stale ? 'tell the user it is done and verified, and how to run it; they can ask for the next change' : (cfg.overlay ? 'modjolt use --overlay   (writes it into the user\'s own folder; ask them first), then tell the user it is done and verified' : 'modjolt use   (make this copy the app the user really runs), then tell the user it is done and verified');
+  if (!out.next) out.next = inUse && !inUse.stale ? 'tell the user it is done and verified, and how to run it; they can ask for the next change' : (cfg.overlay ? 'modjolt use --overlay --preview   (every file and line it would change in the user\'s own configuration; show it and ask them first), then modjolt use --overlay, then tell the user it is done and verified' : 'modjolt use   (make this copy the app the user really runs), then tell the user it is done and verified');
 }
 
 const DEP_FILE = /(^|\/)(package-lock\.json|pnpm-lock\.yaml|yarn\.lock|bun\.lockb?|poetry\.lock|uv\.lock|Pipfile\.lock|go\.sum|Cargo\.lock|Gemfile\.lock|composer\.lock)$/;
@@ -725,8 +725,8 @@ export async function config(a, out) {
   const cfg = loadCfg(root);
   const [key, ...val] = a._;
   if (!key) return describeCommands(cfg, out);
-  if (key === 'overlay' || key === 'version') { configOverlay(root, cfg, key, val, a, out); saveCfg(root, cfg); return; }
-  if (!Object.keys(COMMAND_USES).includes(key)) throw new ApexError('Usage: modjolt config <install|build|test|run> "<command>"   (config overlays: modjolt config overlay <folder> <user folder>; modjolt config version "<command>" | --pin)');
+  if (key === 'overlay' || key === 'overlay-file' || key === 'version') { configOverlay(root, cfg, key, val, a, out); saveCfg(root, cfg); return; }
+  if (!Object.keys(COMMAND_USES).includes(key)) throw new ApexError('Usage: modjolt config <install|build|test|run> "<command>"   (config overlays: modjolt config overlay <folder or file> <~/folder or file>; modjolt config overlay-file <path> <strategy>; modjolt config version "<command>" [--match "<pattern>"] | --pin)');
   cfg.commands[key] = val.join(' ').trim() || undefined;
   saveCfg(root, cfg);
   if (key === 'build') fs.rmSync(path.join(adir(root), 'cache.json'), { force: true }); // results of the old build say nothing about the new one

@@ -12,7 +12,7 @@ import { activate, activeLine, currentLink, deactivate } from './activate.mjs';
 import { taintedProject } from './sandbox.mjs';
 import { loadOp } from './stack.mjs';
 import { runChecks } from './checks.mjs';
-import { installOverlay, installedVersion, overlayLine, recoverOverlay, removeOverlay } from './overlay.mjs';
+import { describePlan, installOverlay, installedVersion, overlayLine, planOverlay, recoverOverlay, removeOverlay, rootsOf } from './overlay.mjs';
 
 const MARK = '# made by modjolt';
 // launchers made before the rename carry the old mark: still ours, refreshed or removed like new ones
@@ -274,27 +274,40 @@ export async function use(a, out) {
   out.next = st && !st.stale ? 'tell the user how their customised app runs' : 'ask the user how they normally run this app, do the matching step above, and start it once to see it work';
 }
 
-// A config overlay (src/overlay.mjs): the mods' files, written into the user's own folder.
+// A config overlay (src/overlay.mjs): the mods' files, written into the user's own configuration.
 async function useOverlay(root, cfg, a, out) {
   const ov = cfg.overlay;
+  const where = rootsOf(ov).map((r) => r.to).join(', ');
   if (recoverOverlay(root, out)) out.lines.push('');
   if (a.off) {
     const r = removeOverlay(root);
     if (cfg.use?.kind === 'overlay') { cfg.use = null; saveCfg(root, cfg); }
-    out.lines.push(r.removed.length ? `✓ the overlay is out of ${ov.to}: ${r.removed.map(short).join(', ')} ${r.removed.length > 1 ? 'are' : 'is'} exactly as before ModJolt wrote ${r.removed.length > 1 ? 'them' : 'it'} (files it added are gone)` : `nothing of this copy is installed in ${ov.to}`);
-    out.lines.push('  The running session still has what it loaded; it picks up the change at its next reload or login.');
+    out.lines.push(r.removed.length ? `✓ the overlay is out of ${where}: ${r.removed.map(short).join(', ')} ${r.removed.length > 1 ? 'are' : 'is'} exactly as before ModJolt wrote ${r.removed.length > 1 ? 'them' : 'it'}, apart from the user's own later edits (files it added are gone)` : `nothing of this copy is installed in ${where}`);
+    for (const n of r.notes || []) out.lines.push(`  ${n}`);
+    out.lines.push('  A running app or session still has what it loaded; it picks up the change at its next reload or start.');
     out.next = 'tell the user';
     return;
   }
   if (isDirty(root)) throw new ApexError('There are unsaved changes; what is installed would not match what is verified.', 'modjolt save   then: modjolt use --overlay');
   if (loadOp(root)) throw new ApexError('An update, import or removal is not finished yet.', 'modjolt continue or modjolt abort, then: modjolt use --overlay');
   if (!cfg.order.length) throw new ApexError('There is no mod to install yet.', 'modjolt new <mod> "<what the user asked for>"');
-  // pinned: the installed app must be exactly the version this copy is made from
   const pin = ov.pins?.[cfg.base.sha];
-  if (!ov.version || !pin) throw new ApexError(`It is not recorded which installed version this copy (${cfg.base.ref}) is made from; nothing was written.`, ov.version ? 'if the installed version is the one this copy is made from: modjolt config version --pin' : 'modjolt config version "<command that prints the installed version>"   then: modjolt config version --pin');
-  const v = installedVersion(ov);
+  const v = ov.version ? installedVersion(ov) : null;
+  // --preview: every file and line, nothing written (the version and the checks are said, not required)
+  if (a.preview) {
+    const p = planOverlay(root, cfg);
+    out.lines.push(`modjolt use --overlay would change, in the user's own configuration (${where}):`);
+    out.lines.push(...describePlan(root, p));
+    for (const n of p.notes) out.lines.push(`  ${n}`);
+    out.lines.push(!pin ? '  ! the installed version is not pinned yet: modjolt config version --pin' : v === pin ? `  installed version: ${pin.split('\n').join(' | ')} (the pinned one)` : `  ! the installed version (${(v || 'no answer').split('\n').join(' | ')}) is not the pinned one (${pin.split('\n').join(' | ')}): it would refuse`);
+    out.lines.push('  Every check runs again before anything is written. Nothing was written now.');
+    out.next = 'show the user this plan; only after they agree: modjolt use --overlay';
+    return;
+  }
+  // pinned: the installed app must be exactly the version this copy is made for
+  if (!ov.version || !pin) throw new ApexError(`It is not recorded which installed version this copy (${cfg.base.ref}) is made for; nothing was written.`, ov.version ? 'if the installed version is the one this copy is made for: modjolt config version --pin' : 'modjolt config version "<command that prints the installed version>"   then: modjolt config version --pin');
   if (v !== pin) throw new ApexError(`The installed version is not the one this copy was verified on; nothing was written.
-  installed:   ${(v || '(the version command did not answer)').split('\n').join(' | ')}
+  installed:   ${(v || '(the version command did not answer, or its output does not match the pattern)').split('\n').join(' | ')}
   this copy:   ${pin.split('\n').join(' | ')}`, `move the copy to the installed version and let its checks run there: modjolt update <its commit or tag>   then: modjolt config version --pin   and: modjolt use --overlay`);
   // someone else's mod is written into the user's own configuration only with their own approval
   const waiting = unapprovedImports(root, cfg);
@@ -306,10 +319,11 @@ async function useOverlay(root, cfg, a, out) {
   const r = installOverlay(root, cfg, { pin });
   cfg.use = { kind: 'overlay', to: ov.to, at: new Date().toISOString() };
   saveCfg(root, cfg);
-  out.lines.push(r.changed.length ? `✓ installed into ${ov.to}: ${r.changed.map(short).join(', ')}` : `✓ already installed in ${ov.to}; nothing to write`);
-  for (const f of r.rec.files) out.lines.push(`    ${short(f.target)}  ${f.status === 'A' ? 'added' : "the mod's lines added to the user's own file"}${f.orig.exists && f.status === 'A' ? ' (replaced a file of the same name: kept for undo)' : ''}`);
+  out.lines.push(r.changed.length ? `✓ installed into ${where}: ${r.changed.map(short).join(', ')}` : `✓ already installed in ${where}; nothing to write`);
+  out.lines.push(...r.shown);
+  for (const n of r.notes) out.lines.push(`  ${n}`);
   out.lines.push(`  verified on: ${pin.split('\n').join(' | ')}`);
-  out.lines.push(`  What it replaced is kept in ModJolt's own state; undo puts every file back exactly as it was: modjolt use --off`);
-  out.lines.push('  The running session still has its old configuration until it reloads it (for Hyprland: hyprctl reload, or log in again).');
-  out.next = 'tell the user what was installed and how to undo it; ask them to reload or log in again to see it';
+  out.lines.push(`  What it replaced is kept in ModJolt's own state; undo takes ModJolt's change out again (the user's own later edits are kept): modjolt use --off`);
+  out.lines.push('  A running app or session still has its old configuration until it reloads it (for Hyprland: hyprctl reload, or log in again).');
+  out.next = 'tell the user what was installed and how to undo it; ask them to reload the app (or log in again) to see it';
 }

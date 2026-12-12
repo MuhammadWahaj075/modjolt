@@ -5,7 +5,7 @@ A config overlay for [Omarchy](https://github.com/omacom/omarchy) (discussion #1
 It changes no file Omarchy owns (`/usr/share/omarchy`, `/usr/bin`). It is two things in your own `~/.config/hypr`:
 
 - `global-workspaces.lua`, a new file: loaded after Omarchy's defaults, it replaces the actions of Omarchy's `o.workspaces` (per-monitor blocks of ten) with plain global ones, makes its renumbering a no-op, binds the 34 workspace keys again with the same keys and descriptions, and removes `~/.local/state/omarchy/monitors/workspaces` (the per-monitor block file the bar labels from; the user override in the discussion removed the file's old name, `monitor-workspaces`, so the bar kept labelling per monitor).
-- three lines at the end of your `~/.config/hypr/hyprland.lua` (a comment, an empty line and `require("hypr.global-workspaces")`), applied to your own file; your other changes stay.
+- three lines at the end of your `~/.config/hypr/hyprland.lua` (a comment, an empty line and `require("hypr.global-workspaces")`), appended to your own file whatever else it holds (the `append` strategy); your other changes stay, and `modjolt use --off` takes out exactly those three lines, also after you edited the file since.
 
 ## Use it
 
@@ -16,6 +16,7 @@ modjolt config overlay config ~/.config
 modjolt config version "pacman -Q omarchy hyprland"
 modjolt config version --pin          # only if that is the version the copy was made from
 modjolt import omarchy-global-workspaces
+modjolt use --overlay --preview       # every file and line it would write; nothing written
 modjolt use --overlay                 # writes the two files; then: hyprctl reload
 modjolt use --off                     # puts both files back exactly as they were
 ```
