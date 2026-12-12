@@ -34,7 +34,7 @@ const die = (m, c = 1) => { process.stderr.write(m + '\\n'); process.exit(c); };
 const api = (o, n) => path.join(W, 'api', 'repos', o, n);
 if (a[0] === 'api' && a[1] === 'user') { if (!login) die('gh: To get started with GitHub CLI, please run:  gh auth login', 4); console.log(login + ' 1001'); process.exit(0); }
 if (a[0] === 'auth' && a[1] === 'status') { if (!login) die('You are not logged into any GitHub hosts.'); const sc = fs.existsSync(path.join(W, 'scopes')) ? fs.readFileSync(path.join(W, 'scopes'), 'utf8').trim() : "'gist', 'public_repo', 'read:org'"; process.stderr.write('github.com\\n  ✓ Logged in to github.com account ' + login + '\\n  - Token scopes: ' + sc + '\\n'); process.exit(0); }
-if (a[0] === 'api' && /^repos\\//.test(a[1])) { const [, o, n] = a[1].split('/'); if (fs.existsSync(path.join(W, 'repos', o, n + '.git'))) { if (a.includes('.private')) { console.log(String(JSON.parse(fs.readFileSync(api(o, n), 'utf8')).private)); process.exit(0); } console.log(o + '/' + n); process.exit(0); } die('gh: Not Found (HTTP 404)'); }
+if (a[0] === 'api' && /^repos\\//.test(a[1])) { const [, o, n] = a[1].split('/'); if (fs.existsSync(path.join(W, 'repos', o, n + '.git'))) { if (a.includes('.private')) { console.log(String(JSON.parse(fs.readFileSync(api(o, n), 'utf8')).private)); process.exit(0); } if (a.includes('.created_at')) { console.log(JSON.parse(fs.readFileSync(api(o, n), 'utf8')).created_at || ''); process.exit(0); } console.log(o + '/' + n); process.exit(0); } die('gh: Not Found (HTTP 404)'); }
 if (a[0] === 'repo' && a[1] === 'create') {
   const [o, n] = a[2].split('/');
   if (fs.existsSync(path.join(W, 'deny-create'))) die('HTTP 403: Resource not accessible by personal access token (https://api.github.com/user/repos)');
@@ -43,7 +43,8 @@ if (a[0] === 'repo' && a[1] === 'create') {
   if (fs.existsSync(d)) die('GraphQL: Name already exists on this account (createRepository)');
   fs.mkdirSync(d, { recursive: true }); execFileSync('git', ['init', '-q', '--bare', d]);
   fs.mkdirSync(path.dirname(api(o, n)), { recursive: true });
-  fs.writeFileSync(api(o, n), JSON.stringify({ full_name: o + '/' + n, private: a.includes('--private'), topics: [] }));
+  fs.writeFileSync(api(o, n), JSON.stringify({ full_name: o + '/' + n, private: a.includes('--private'), topics: [], created_at: new Date().toISOString() }));
+  if (fs.existsSync(path.join(W, 'lose-create-answer'))) die('error connecting to api.github.com (the repository was created; the answer was lost)');
   console.log('https://github.com/' + o + '/' + n); process.exit(0);
 }
 if (a[0] === 'repo' && a[1] === 'edit') {
@@ -72,6 +73,14 @@ function approveAs(home, cwd) {
   const r = spawnSync('/usr/bin/expect', ['-c', script], { cwd, encoding: 'utf8', env: { ...ENV(), APEX_HOME: home } });
   return { code: r.status, out: r.stdout + r.stderr };
 }
+
+function approvePublishAs(home, cwd, mod, answer = null) {
+  const send = answer === null ? 'send "$expect_out(1,string)\\r"' : `send "${answer}\\r"`;
+  const script = `set timeout 60; match_max 200000; spawn node ${BIN} approve --publish ${mod}; expect -re {Type "(publish [^"]+)" to approve}; ${send}; expect eof`;
+  const r = spawnSync('/usr/bin/expect', ['-c', script], { cwd, encoding: 'utf8', env: { ...ENV(), APEX_HOME: home } });
+  return { code: r.status, out: r.stdout + r.stderr };
+}
+const yes = (home, cwd, mod) => { const r = approvePublishAs(home, cwd, mod); assert.match(r.out, /✓ approved: publish/, r.out); return r; };
 
 const APP = (g) => `#!/bin/sh\nif [ "$1" = "--count" ]; then echo 3; exit; fi\necho "${g}"\n`;
 const V1 = { app: APP('hello'), 'package.json': '{"name":"counter","version":"1.0.0"}\n', LICENSE: 'MIT License\n\nPermission is hereby granted, free of charge, to any person\n' };
@@ -129,6 +138,7 @@ test('publish: refuses without a GitHub login, with too few permissions, and int
   // the permission is only known when GitHub answers: refused there, honestly, and nothing else happens
   fs.writeFileSync(path.join(WORLD, 'deny-create'), '');
   const plan = ok(p.run('publish', 'double'));
+  yes(p.home, p.root, 'double');
   const r4 = p.run('publish', 'double', '--confirm', planId(plan.out));
   assert.equal(r4.code, 2, r4.out);
   assert.match(r4.out, /GitHub did not create github\.com\/ada\/counter-double: HTTP 403/);
@@ -145,7 +155,7 @@ test('publish: plan, the user\'s yes, a pinned link; an interrupted push continu
   assert.match(plan.out, /repository:\s+https:\/\/github\.com\/alice\/counter-double\s+\(public/);
   assert.match(plan.out, /topics:\s+vibe-modding, modjolt-mod\n/, 'an app from a folder on this machine never names itself in public topics');
   assert.match(plan.out, /1001\+alice@users\.noreply\.github\.com> \(no personal email\)/);
-  assert.match(plan.out, /NEXT: show the user this plan, word for word/);
+  assert.match(plan.out, /NEXT: show the user this plan and ask them to approve it in their own terminal \(not through you\)[\s\S]*approve --publish double/);
   const id = planId(plan.out);
   assert.ok(id, plan.out);
   assert.ok(!fs.existsSync(path.join(WORLD, 'repos', 'alice', 'counter-double.git')), 'a plan sends nothing');
@@ -153,6 +163,7 @@ test('publish: plan, the user\'s yes, a pinned link; an interrupted push continu
   const wrong = p.run('publish', 'double', '--author', 'Alice', '--confirm', '000000000000');
   assert.equal(wrong.code, 2, wrong.out);
   assert.match(wrong.out, /is not the plan now/);
+  yes(p.home, p.root, 'double');
   // the push is interrupted (the server refuses once)
   const repo = path.join(WORLD, 'repos', 'alice', 'counter-double.git');
   // gh creates the repository, then git push fails: install the refusing hook as soon as it exists
@@ -247,6 +258,7 @@ test('recipient: discovers it, installs the exact pinned mod, approves, verifies
   assert.match(blocked.out, /builds on "double" from github\.com\/alice\/counter-double, which is private or gone/);
   fs.writeFileSync(apiFile, pub);
   const plan = ok(run('publish', 'triple', '--author', 'Bob'));
+  yes(b.home, b.root, 'triple');
   const done = ok(run('publish', 'triple', '--author', 'Bob', '--confirm', planId(plan.out)));
   const link2 = (done.out.match(/published "triple": (\S+)/) || [])[1];
   assert.match(link2, /^https:\/\/github\.com\/bob\/counter-triple\/tree\/[0-9a-f]{40}$/);
@@ -290,6 +302,7 @@ test('rc.20: a plan never goes into a repository of another visibility, a rename
   fs.writeFileSync(leakCfg, fs.readFileSync(path.join(TMP, 'gitconfig'), 'utf8') + '[user]\n\tname = Real Name\n\temail = real@example.com\n[core]\n\tautocrlf = true\n');
   const leak = { GIT_CONFIG_GLOBAL: leakCfg, GIT_AUTHOR_NAME: 'Real Name', GIT_AUTHOR_EMAIL: 'real@example.com', GIT_COMMITTER_NAME: 'Real Name', GIT_COMMITTER_EMAIL: 'real@example.com', EMAIL: 'real@example.com', TZ: 'Asia/Tokyo' };
   const runLeak = (...args) => { const r = spawnSync('node', [BIN, ...args], { cwd: p.root, encoding: 'utf8', env: { ...ENV(), APEX_HOME: p.home, ...leak } }); return { code: r.status, out: r.stdout + r.stderr }; };
+  yes(p.home, p.root, 'double');
   ok(runLeak('publish', 'double', '--confirm', id1));
   const c1 = path.join(TMP, 'dana-clone-1');
   sh(TMP, `git clone -q https://github.com/dana/counter-double.git ${c1}`);
@@ -326,6 +339,7 @@ test('rc.20: a plan never goes into a repository of another visibility, a rename
   // 5. a new name: the new repository gets only this content, none of the earlier repository's history
   const plan2 = ok(p.run('publish', 'double', '--repo', 'double-v2'));
   assert.ok(!/old-private-screenshot/.test(plan2.out), plan2.out);
+  yes(p.home, p.root, 'double');
   ok(p.run('publish', 'double', '--repo', 'double-v2', '--confirm', planId(plan2.out)));
   const c2 = path.join(TMP, 'dana-clone-2');
   sh(TMP, `git clone -q https://github.com/dana/double-v2.git ${c2}`);
@@ -334,4 +348,87 @@ test('rc.20: a plan never goes into a repository of another visibility, a rename
   assert.equal(sh(c2, 'git ls-files').includes('old-private-screenshot'), false, 'stale file published');
   // the first repository was set aside, not changed
   assert.equal(sh(TMP, 'git ls-remote https://github.com/dana/counter-double.git refs/heads/main').split(/\s+/)[0], head);
+});
+
+test('rc.21 gate: only the user\'s own yes in a terminal, for exactly this plan, starts a publication; an interruption continues within that yes and never beyond it', () => {
+  const p = project('erin');
+  addDouble(p);
+  signIn('erin');
+  const creates = () => (calls().match(/repo create erin\//g) || []).length;
+  // a name GitHub would refuse is refused here first
+  assert.match(p.run('publish', 'double', '--repo', '..').out, /cannot be a GitHub repository name/);
+  const plan = ok(p.run('publish', 'double'));
+  const id = planId(plan.out);
+  // 1. without the user's yes, --confirm sends nothing
+  const none = p.run('publish', 'double', '--confirm', id);
+  assert.equal(none.code, 2, none.out);
+  assert.match(none.out, /nobody has approved this exact plan in their own terminal\. Nothing was sent/);
+  assert.match(none.out, /approve --publish double/);
+  assert.equal(creates(), 0);
+  // 2. an agent (no terminal) cannot give that yes
+  const agent = p.run('approve', '--publish', 'double');
+  assert.equal(agent.code, 2, agent.out);
+  assert.match(agent.out, /approved by the user at their own keyboard, and it is not running in a terminal/);
+  // 3. the person sees where it goes and every file, and anything but the exact words is a no
+  const no = approvePublishAs(p.home, p.root, 'double', 'yes');
+  assert.match(no.out, /where:\s+https:\/\/github\.com\/erin\/counter-double/);
+  assert.match(no.out, /visibility:\s+PUBLIC/);
+  assert.match(no.out, /account:\s+erin \(GitHub id 1001\)/);
+  assert.match(no.out, /--- patch\.diff \(\d+ bytes\) ---[\s\S]*--double/);
+  assert.match(no.out, /Not approved\. Nothing was sent/);
+  assert.equal(p.run('publish', 'double', '--confirm', id).code, 2);
+  // 4. a yes to this plan does not cover another visibility (another plan)
+  yes(p.home, p.root, 'double');
+  const priv = ok(p.run('publish', 'double', '--private'));
+  const other = p.run('publish', 'double', '--private', '--confirm', planId(priv.out));
+  assert.equal(other.code, 2, other.out);
+  assert.match(other.out, /nobody has approved this exact plan/);
+  // 5. a yes older than 24 hours starts nothing
+  ok(p.run('publish', 'double'));
+  const rec = path.join(p.home, '.approvals.json');
+  const j = JSON.parse(fs.readFileSync(rec, 'utf8'));
+  const key = Object.keys(j.publish).find((k) => k.startsWith(id));
+  const at = j.publish[key].at;
+  j.publish[key].at = new Date(Date.now() - 25 * 3600e3).toISOString();
+  fs.writeFileSync(rec, JSON.stringify(j));
+  assert.match(p.run('publish', 'double', '--confirm', id).out, /more than 24 hours old/);
+  j.publish[key].at = at;
+  fs.writeFileSync(rec, JSON.stringify(j));
+  // 6. GitHub creates the repository but the answer is lost: the rerun adopts that empty repository, never a second one
+  fs.writeFileSync(path.join(WORLD, 'lose-create-answer'), '');
+  const lost = p.run('publish', 'double', '--confirm', id);
+  fs.rmSync(path.join(WORLD, 'lose-create-answer'));
+  assert.equal(lost.code, 2, lost.out);
+  assert.equal(creates(), 1);
+  const done = ok(p.run('publish', 'double', '--confirm', id));
+  assert.match(done.out, /continued: github\.com\/erin\/counter-double was created by the interrupted run and is still empty/);
+  assert.match(done.out, /published "double"/);
+  assert.equal(creates(), 1, 'one repository');
+  // 7. finished: the same command sends nothing again, and the used yes starts nothing new
+  const again = ok(p.run('publish', 'double', '--confirm', id));
+  assert.match(again.out, /already published "double" with this plan[\s\S]*nothing was sent again/);
+  const state = path.join(p.root, '.apex', 'publish', 'double', 'state.json');
+  fs.renameSync(state, `${state}.kept`);
+  const reuse = p.run('publish', 'double', '--confirm', id);
+  assert.equal(reuse.code, 2, reuse.out);
+  assert.match(reuse.out, /that yes was already used for a finished publication/);
+  fs.renameSync(`${state}.kept`, state);
+  // 8. a non-empty repository the interrupted run did not finish is never adopted
+  const q = project('erin-2');
+  addDouble(q);
+  const qid = planId(ok(q.run('publish', 'double', '--repo', 'taken')).out);
+  yes(q.home, q.root, 'double');
+  fs.writeFileSync(path.join(WORLD, 'lose-create-answer'), '');
+  assert.equal(q.run('publish', 'double', '--repo', 'taken', '--confirm', qid).code, 2);
+  fs.rmSync(path.join(WORLD, 'lose-create-answer'));
+  sh(TMP, `rm -rf ${path.join(TMP, 'intruder')} && git init -q ${path.join(TMP, 'intruder')} && cd ${path.join(TMP, 'intruder')} && echo x > x && ${G} add x && ${G} commit -q -m x && git push -q https://github.com/erin/taken.git HEAD:refs/heads/main`);
+  const refused = q.run('publish', 'double', '--repo', 'taken', '--confirm', qid);
+  assert.equal(refused.code, 2, refused.out);
+  assert.match(refused.out, /already exists, and ModJolt never publishes into a repository it did not create/);
+  // 9. a link in a mod never reaches an export or a publication (finding 7)
+  fs.symlinkSync('../../../app', path.join(p.root, '.apex', 'mods', 'double', 'linked'));
+  const link = p.run('publish', 'double', '--repo', 'with-link');
+  assert.notEqual(link.code, 0, link.out);
+  assert.match(link.out, /contains a link/);
+  fs.rmSync(path.join(p.root, '.apex', 'mods', 'double', 'linked'));
 });

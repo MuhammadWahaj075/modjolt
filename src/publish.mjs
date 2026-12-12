@@ -1,21 +1,26 @@
 // Sharing a mod with everyone, from the user's own GitHub account, in two steps:
 //
-//   modjolt publish <mod>                     prepares everything locally and prints the exact plan:
-//                                             the repository, its visibility, its files, topics and licence.
-//                                             Nothing is sent anywhere.
-//   modjolt publish <mod> --confirm <plan>    after the user said yes to that plan: creates the repository,
-//                                             pushes the mod, adds its pinned link and topics, and checks
-//                                             that someone else can fetch exactly that content.
+//   modjolt publish <mod>                     (the agent) prepares everything locally and prints the exact
+//                                             plan: repository, visibility, account, files, topics, the mods
+//                                             it builds on, licence. Nothing is sent anywhere.
+//   modjolt approve --publish <mod>           (the user, in their own terminal) is shown that plan in full,
+//                                             every file's content included, and types "publish owner/name".
+//   modjolt publish <mod> --confirm <plan>    (the agent) only with that yes for exactly this plan: creates
+//                                             the repository, pushes the mod, adds its pinned link and topics,
+//                                             and checks that someone else can fetch exactly that content.
 //
-// The plan id covers everything the user saw; any change (content, account, name, visibility) makes a new
-// plan. Every step is recorded, so an interrupted publication continues where it stopped and never
-// creates a second repository. ModJolt never deletes, renames, force-pushes or changes the visibility of
-// a repository, and never publishes to an address it did not create in this plan.
+// The yes is bound to the plan's full digest; any change (content, account, name, visibility, parents)
+// makes a new plan that needs a new yes. A yes starts one publication, within 24 hours; an interrupted
+// publication of the same plan continues with it, never beyond it. Every step is recorded, so a rerun
+// never creates a second repository. ModJolt never deletes, renames, force-pushes or changes the
+// visibility of a repository, and never publishes to an address it did not create for this mod.
 
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ApexError, git, listFiles, readJson, run, sha256, writeJson } from './util.mjs';
+import readline from 'node:readline';
+import { ApexError, git, listFiles, printable, readJson, run, sha256, writeJson } from './util.mjs';
+import { agentContext, markPublishApprovalUsed, publishApproval, recordPublishApproval, SIMULATION } from './trust.mjs';
 import { adir, checkId, loadCfg, requireRoot } from './project.mjs';
 import { requireNoOp } from './stack.mjs';
 import { exportCmd, hashOfDir } from './share.mjs';
@@ -41,8 +46,13 @@ function account() {
     throw new ApexError('Not signed in to GitHub (gh has no working login), so nothing can be published.', 'ask the user to run in their own terminal: gh auth login   then ask me again', 2);
   }
   const [login, id] = u.out.trim().split(/\s+/);
-  const st = gh(['auth', 'status']);
-  const scopes = ((st.out + st.err).match(/Token scopes:\s*(.*)/) || [])[1];
+  const st = gh(['auth', 'status', '--hostname', 'github.com']);
+  // gh may list several accounts: read the scopes of the active one (the one `gh api` used above; gh can show
+  // an account under its earlier name after a rename, so the login is only a fallback)
+  const blocks = (st.out + st.err).split(/(?=Logged in to github\.com account )/).slice(1);
+  const isMine = (b) => new RegExp(`^Logged in to github\\.com account ${login.replace(/[.]/g, '\\.')}(\\s|$)`).test(b);
+  const mine = blocks.find((b) => /Active account: true/.test(b)) || blocks.find(isMine) || (blocks.length === 1 ? blocks[0] : '');
+  const scopes = (mine.match(/Token scopes:\s*(.*)/) || [])[1];
   let canCreate = 'unknown';
   if (scopes !== undefined) canCreate = /'(repo|public_repo)'/.test(scopes) ? 'yes' : 'no';
   return { login, id, canCreate };
@@ -84,14 +94,15 @@ function planOf(root, cfg, id, a, acct, exp) {
   const app = String(cfg.app || '');
   const publicApp = /^[\w.-]+\/[\w.-]+$/.test(app);
   const name = typeof a.repo === 'string' ? a.repo : `${slug(app.split('/').pop() || 'app')}-${id}`;
-  if (!NAME_RE.test(name)) throw new ApexError(`"${name}" cannot be a GitHub repository name.`, `${BRAND.command} publish ${id} --repo <letters, digits, . _ ->`);
+  if (!NAME_RE.test(name) || /^\.+$/.test(name)) throw new ApexError(`"${name}" cannot be a GitHub repository name.`, `${BRAND.command} publish ${id} --repo <letters, digits, . _ ->`);
   const visibility = a.private ? 'private' : 'public';
   // a private app's name never goes into public topics
   const topics = [BRAND.topic, BRAND.formatTopic, ...(publicApp ? [`${slug(app.split('/').pop())}-mod`] : [])];
   const description = `${String(mod.title || id).slice(0, 120)} (a ${BRAND.product} mod for ${publicApp ? app : 'an app'} ${mod.base?.ref || ''})`.replace(/\s+\)/, ')');
   const files = listFiles(exp).sort().map((f) => ({ f, sha: sha256(fs.readFileSync(path.join(exp, f))).slice(0, 16) }));
-  const plan = { owner: acct.login, name, visibility, topics, description, mod: id, hash: mod.hash, app, base: mod.base?.ref, author: mod.author || null, requires: mod.requires || [], files };
-  plan.id = sha256(JSON.stringify(plan)).slice(0, 12);
+  const plan = { owner: acct.login, ownerId: String(acct.id), name, visibility, topics, description, mod: id, hash: mod.hash, app, base: mod.base?.ref, author: mod.author || null, requires: mod.requires || [], licenseChecked: !!a['license-checked'], files };
+  plan.digest = sha256(JSON.stringify(plan));
+  plan.id = plan.digest.slice(0, 12);
   return plan;
 }
 
@@ -141,7 +152,13 @@ function isolatedEnv(plan, acct) {
 const GIT_ID = (plan, acct) => ['-c', `user.name=${plan.author || acct.login}`, '-c', `user.email=${acct.id}+${acct.login}@users.noreply.github.com`, '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=/dev/null'];
 const PUSH = ['-c', 'credential.helper=', '-c', 'credential.helper=!gh auth git-credential'];
 
-export async function publish(a, out) {
+const PLAN_ARGS = ['repo', 'private', 'author', 'title', 'license-checked'];
+const pickArgs = (a) => Object.fromEntries(PLAN_ARGS.filter((k) => a[k] !== undefined).map((k) => [k, a[k]]));
+const argText = (id, a) => `${id}${typeof a.repo === 'string' ? ` --repo ${a.repo}` : ''}${a.private ? ' --private' : ''}${typeof a.author === 'string' ? ` --author "${a.author}"` : ''}${typeof a.title === 'string' ? ` --title "${a.title}"` : ''}${a['license-checked'] ? ' --license-checked' : ''}`;
+const fileList = (d) => listFiles(d).sort().map((f) => ({ f, sha: sha256(fs.readFileSync(path.join(d, f))).slice(0, 16) }));
+
+/** The mod exported afresh and the plan for it, exactly as it would be published now. */
+async function prepare(a) {
   const root = requireRoot();
   requireNoOp(root);
   const cfg = loadCfg(root);
@@ -156,6 +173,64 @@ export async function publish(a, out) {
   const exp = path.join(dir, 'export');
   const exportLines = await exportInto(id, exp, { author, title });
   const plan = planOf(root, cfg, id, a, acct, exp);
+  return { root, cfg, id, author, title, acct, dir, exp, exportLines, plan };
+}
+
+/**
+ * The user's own yes to one publication plan, typed at their own terminal (never the agent's).
+ * Shows everything that would leave the machine and where it goes, then records a yes bound to that plan.
+ */
+export async function approvePublish(a, out) {
+  const root = requireRoot();
+  const id = checkId(String(a.publish));
+  const saved = readJson(path.join(pubDir(root, id), 'plan.json'), null);
+  if (!saved || !saved.plan || !saved.args) throw new ApexError(`There is no publication plan for "${id}" to approve.`, `ask your agent to prepare one (${BRAND.command} publish ${id})`, 2);
+  const why = process.env[SIMULATION] === '1' ? (!process.stdin.isTTY || !process.stdout.isTTY ? 'it is not running in a terminal' : null) : agentContext();
+  if (why) {
+    throw new ApexError(
+      `Publishing has to be approved by the user at their own keyboard, and ${why}. ModJolt refuses approvals it can tell come from an agent.`,
+      `ask the user to open their own terminal (not the agent's) and run:  cd ${root} && ${process.env.MODJOLT_INVOKE || process.env.APEX_INVOKE || BRAND.command} approve --publish ${id}`,
+      2,
+    );
+  }
+  // what is shown is what would be published now, not what an earlier step wrote down
+  const p = await prepare({ _: [id], ...saved.args });
+  const { plan, acct, exp } = p;
+  if (plan.id !== saved.plan.id) throw new ApexError(`The plan for "${id}" changed since your agent prepared it (the mod, the GitHub account, or the files are different now). Nothing was approved.`, `ask your agent to prepare the plan again (${BRAND.command} publish ${argText(id, saved.args)})`, 2);
+  const block = blockers(root, plan, p.exportLines).filter((b) => !(plan.licenseChecked && /licence/.test(b)));
+  if (block.length) throw new ApexError(`This plan cannot be published as it is: ${block[0]} Nothing was approved.`, 'tell your agent', 2);
+  const say = (t = '') => console.log(printable(t));
+  say(`Publishing "${id}" sends exactly the following to GitHub. Read it: once public, it can be copied and cannot be taken back.`);
+  say('');
+  say(`  where:        https://github.com/${plan.owner}/${plan.name}`);
+  say(`  visibility:   ${plan.visibility.toUpperCase()}${plan.visibility === 'public' ? ' (anyone can see, copy and find it)' : ' (only people you give access)'}`);
+  say(`  account:      ${plan.owner} (GitHub id ${plan.ownerId}), the one gh is signed in with`);
+  say(`  commits as:   ${plan.author || plan.owner} <${acct.id}+${acct.login}@users.noreply.github.com>, dates in UTC`);
+  say(`  description:  ${plan.description}`);
+  say(`  topics:       ${plan.topics.join(', ')}`);
+  for (const r of plan.requires) say(`  builds on:    ${r.id}${r.source ? ` from ${r.source}` : ''}${r.hash ? ` (pinned ${String(r.hash).slice(0, 12)})` : ''}`);
+  if (plan.licenseChecked) say("  licence:      you said you checked the app's licence allows sharing a modified version");
+  say(`  then:         a second commit adds the pinned link to README.md; nothing else changes`);
+  say('');
+  for (const { f } of plan.files) {
+    const buf = fs.readFileSync(path.join(exp, f));
+    say(`  --- ${f} (${buf.length} bytes) ---`);
+    say(buf.includes(0) ? '    (binary file: open it yourself before saying yes)' : buf.toString('utf8').split('\n').map((l) => `    ${l}`).join('\n'));
+  }
+  say('');
+  const word = `publish ${plan.owner}/${plan.name}`;
+  const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+  const answer = await new Promise((res) => { rl.on('close', () => res('')); rl.question(`Type "${word}" to approve exactly this, anything else to refuse: `, res); });
+  rl.close();
+  if (answer.trim() !== word) { out.lines.push('Not approved. Nothing was sent.'); out.code = 1; return; }
+  // what was shown is what is approved: the files may not have changed while they were read
+  if (JSON.stringify(fileList(exp)) !== JSON.stringify(plan.files)) { out.lines.push('The files changed while they were shown. Nothing was approved.'); out.code = 2; return; }
+  recordPublishApproval(plan.digest, { root, mod: id, plan: plan.id, to: `${plan.owner}/${plan.name}`, visibility: plan.visibility });
+  out.lines.push(`✓ approved: publish "${id}" to https://github.com/${plan.owner}/${plan.name} (${plan.visibility}), plan ${plan.id}${process.env[SIMULATION] === '1' ? ' (SIMULATED approval: honoured only in this simulation)' : ''}. Tell your agent to carry on; this yes is for this plan only, within 24 hours.`);
+}
+
+export async function publish(a, out) {
+  const { root, id, author, title, acct, dir, exp, exportLines, plan } = await prepare(a);
   const stateFile = path.join(dir, 'state.json');
   let state = readJson(stateFile, {});
   // a record of a publication to another repository (another name or account) is kept aside, never reused
@@ -177,12 +252,12 @@ export async function publish(a, out) {
     return null;
   };
   if (!a.confirm) {
-    const block = blockers(root, plan, exportLines).filter((b) => !(a['license-checked'] && /licence/.test(b)));
+    const block = blockers(root, plan, exportLines).filter((b) => !(plan.licenseChecked && /licence/.test(b)));
     if (acct.canCreate === 'no') block.push(`the GitHub login (${acct.login}) cannot create repositories with its current permissions. Ask the user to run in their own terminal: gh auth refresh -s ${plan.visibility === 'public' ? 'public_repo' : 'repo'}`);
     const vis = visibilityProblem();
     if (vis) block.push(vis);
     if (!ours && repoExists(plan.owner, plan.name)) block.push(`github.com/${plan.owner}/${plan.name} already exists, and ModJolt never publishes into a repository it did not create for this mod. Choose another name: --repo <name>`);
-    writeJson(path.join(dir, 'plan.json'), plan);
+    writeJson(path.join(dir, 'plan.json'), { plan, args: pickArgs(a) });
     out.lines.push(`Plan to publish "${id}" (nothing has been sent):`);
     out.lines.push(`  repository:  https://github.com/${plan.owner}/${plan.name}   (${plan.visibility}, created under the user's own GitHub account ${plan.owner})`);
     out.lines.push(`  description: ${plan.description}`);
@@ -198,28 +273,57 @@ export async function publish(a, out) {
       out.code = 2;
       return;
     }
-    out.lines.push(`  plan id: ${plan.id}${ours ? '   (continues a publication that was interrupted)' : ''}`);
-    out.next = `show the user this plan, word for word, and ask whether to publish exactly this. Only after their explicit yes: ${BRAND.command} publish ${id}${a.repo ? ` --repo ${plan.name}` : ''}${a.private ? ' --private' : ''}${author ? ` --author "${author}"` : ''}${title ? ` --title "${title}"` : ''} --confirm ${plan.id}`;
+    const again = state.planId === plan.id && !state.done;
+    out.lines.push(`  plan id: ${plan.id}${again ? '   (continues a publication of this plan that was interrupted)' : ours ? `   (updates github.com/${plan.owner}/${plan.name}, which ModJolt created for this mod)` : ''}`);
+    const invoke = process.env.MODJOLT_INVOKE || process.env.APEX_INVOKE || BRAND.command;
+    const have = publishApproval(plan.digest, { root, mod: id, starting: !again });
+    out.next = have.ok
+      ? `the user already approved exactly this plan in their own terminal; publish it: ${BRAND.command} publish ${argText(id, a)} --confirm ${plan.id}`
+      : `show the user this plan and ask them to approve it in their own terminal (not through you), where they see every file that would be sent:  cd ${root} && ${invoke} approve --publish ${id}   Once they say they approved it: ${BRAND.command} publish ${argText(id, a)} --confirm ${plan.id}`;
     return;
   }
 
   // ---- the user said yes to plan <confirm> --------------------------------------------------------
   if (String(a.confirm) !== plan.id) {
-    throw new ApexError(`Not published: the plan the user approved (${a.confirm}) is not the plan now (${plan.id}): the mod, the account, the name or the visibility changed.`, `show the user the new plan: ${BRAND.command} publish ${id}${a.repo ? ` --repo ${plan.name}` : ''}${a.private ? ' --private' : ''}`, 2);
+    throw new ApexError(`Not published: the plan the user approved (${a.confirm}) is not the plan now (${plan.id}): the mod, the account, the name, the visibility or the mods it builds on changed.`, `show the user the new plan: ${BRAND.command} publish ${argText(id, a)}`, 2);
   }
-  const block = blockers(root, plan, exportLines).filter((b) => !(a['license-checked'] && /licence/.test(b)));
+  // already finished: nothing is sent again
+  if (state.planId === plan.id && state.done && state.pinned) {
+    out.lines.push(`✓ already published "${id}" with this plan: https://github.com/${plan.owner}/${plan.name}/tree/${state.pinned}   (nothing was sent again)`);
+    out.next = 'give the user the pinned link; nothing else to do';
+    return;
+  }
+  // the user's own yes to exactly this plan; continuing the same plan never needs more than that one yes
+  const continuing = state.planId === plan.id;
+  const yes = publishApproval(plan.digest, { root, mod: id, starting: !continuing });
+  if (!yes.ok) {
+    throw new ApexError(`Not published: ${yes.why}. Nothing was sent.`, `ask the user to approve it in their own terminal (not through you):  cd ${root} && ${process.env.MODJOLT_INVOKE || process.env.APEX_INVOKE || BRAND.command} approve --publish ${id}   (after: ${BRAND.command} publish ${argText(id, a)})`, 2);
+  }
+  const block = blockers(root, plan, exportLines).filter((b) => !(plan.licenseChecked && /licence/.test(b)));
   if (block.length) throw new ApexError(`Not published: ${block[0]}`, 'nothing was sent; tell the user', 2);
   const vis = visibilityProblem();
   if (vis) throw new ApexError(`Not published: ${vis}`, 'nothing was sent; show the user this and ask what they want', 2);
   const save = (patch) => { Object.assign(state, patch); writeJson(stateFile, state); };
-  // the repository this mod's earlier plan created stays its home; new content is pushed again
-  if (state.planId !== plan.id) save({ planId: plan.id, owner: plan.owner, name: plan.name, visibility: state.visibility || (state.created ? undefined : plan.visibility), created: !!state.created, pinned: null, readme: false, topics: false, done: false });
   const full = `${plan.owner}/${plan.name}`;
   const remote = `https://github.com/${full}.git`;
+  // the repository this mod's earlier plan created stays its home; new content is pushed again
+  if (state.planId !== plan.id) save({ planId: plan.id, owner: plan.owner, name: plan.name, visibility: state.visibility || (state.created ? undefined : plan.visibility), created: !!state.created, pinned: null, readme: false, topics: false, done: false });
 
   // 1. the repository: created once, by this plan; anything already there that this plan did not make is left alone
+  if (!state.created && state.creating && repoExists(plan.owner, plan.name)) {
+    // interrupted right after GitHub created it: adopted only if it is exactly what that step makes
+    const ca = gh(['api', `repos/${full}`, '--jq', '.created_at']);
+    const created = ca.code === 0 ? Date.parse(ca.out.trim()) : NaN;
+    const empty = git(dir, [...PUSH, 'ls-remote', remote], { ok: true });
+    const fresh = !Number.isNaN(created) && created >= Date.parse(state.creating) - 120000;
+    if (empty.code === 0 && !empty.out.trim() && liveVisibility(plan.owner, plan.name) === plan.visibility && fresh) {
+      save({ created: true, visibility: plan.visibility });
+      out.lines.push(`  continued: github.com/${full} was created by the interrupted run and is still empty`);
+    }
+  }
   if (!state.created) {
     if (repoExists(plan.owner, plan.name)) throw new ApexError(`Not published: github.com/${full} already exists, and ModJolt never publishes into a repository it did not create.`, `choose another name: ${BRAND.command} publish ${id} --repo <name>`, 2);
+    save({ creating: new Date().toISOString() });
     const c = gh(['repo', 'create', full, `--${plan.visibility}`, '--description', plan.description, '--disable-wiki']);
     if (c.code !== 0) {
       const why = (c.err || c.out).trim().split('\n').pop();
@@ -297,6 +401,7 @@ export async function publish(a, out) {
     else out.lines.push('  checked: fetched without any login, the pinned link gives exactly this mod (same content hash)');
   }
   save({ done: true });
+  markPublishApprovalUsed(plan.digest);
   out.lines.push(`✓ published "${id}": ${pinnedUrl}`);
   out.lines.push(`  page: https://github.com/${full}   (its README has the request for the next person)`);
   if (plan.visibility === 'public') out.lines.push(`  GitHub search can take from minutes to a day to list a new repository under its topics (${plan.topics.join(', ')}). The link works now; ${BRAND.command} find will show it once GitHub has indexed it.`);

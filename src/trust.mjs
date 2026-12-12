@@ -90,3 +90,37 @@ export function agentContext() {
   }
   return null;
 }
+
+// ---- publishing: a person's yes to one exact publication plan ------------------------------
+//
+// Bound to the plan's full digest: the files and their contents, the GitHub account (login and id),
+// the repository name, visibility, description, topics, author, the mods it builds on (pinned), and the
+// licence answer. Kept in the same protected record as the approvals above (checks cannot read or write
+// it). Same limit: a person at a terminal is what is asked for, not something an unrestricted agent
+// cannot imitate.
+
+const PUBLISH_FRESH_MS = 24 * 3600 * 1000;
+
+export function recordPublishApproval(digest, rec) {
+  const j = load();
+  j.publish = j.publish && typeof j.publish === 'object' ? j.publish : {};
+  j.publish[digest] = { ...rec, by: simulating() ? 'simulated' : 'person', at: new Date().toISOString() };
+  fs.mkdirSync(path.dirname(FILE()), { recursive: true });
+  writeJson(FILE(), j);
+}
+
+/** A person's yes to this exact plan, or why there is none that counts. */
+export function publishApproval(digest, { root, mod, starting }) {
+  const a = (load().publish || {})[digest];
+  if (!a) return { why: 'nobody has approved this exact plan in their own terminal' };
+  if (!(a.by === 'person' || (a.by === 'simulated' && simulating()))) return { why: 'it was approved only in a test simulation' };
+  if (a.root !== root || a.mod !== mod) return { why: 'it was approved for another project or mod' };
+  if (starting && a.used) return { why: 'that yes was already used for a finished publication' };
+  if (starting && !(Date.now() - Date.parse(a.at) < PUBLISH_FRESH_MS)) return { why: 'the yes is more than 24 hours old' };
+  return { ok: a };
+}
+
+export function markPublishApprovalUsed(digest) {
+  const j = load();
+  if (j.publish?.[digest]) { j.publish[digest].used = new Date().toISOString(); writeJson(FILE(), j); }
+}

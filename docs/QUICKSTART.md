@@ -63,7 +63,7 @@ grep -qs 'HOME/.local/bin' ~/.zshrc || echo 'export PATH="$HOME/.local/bin:$PATH
 
 In any app folder ModJolt made, ask Claude Code for what you want, in your own words: "Add a keyboard shortcut that toggles the dot grid", "Make the default font bigger". ModJolt keeps it as your own mod, with a check that proves it works.
 
-To share it: "Share my mod with the community." Claude Code shows you the exact plan (a repository under your own GitHub account, its files and topics) and publishes only after your yes. You get a link pinned to that version. This needs the GitHub CLI, signed in (`gh auth login`).
+To share it: "Share my mod with the community." Claude Code prepares the exact plan (a repository under your own GitHub account, its files and topics) and asks you to approve it in your own terminal with one command, which shows you every file that would be sent. It publishes only after that yes. You get a link pinned to that version. This needs the GitHub CLI, signed in (`gh auth login`).
 
 ## Change your mind
 
@@ -82,7 +82,7 @@ Note where it stopped and what it said, in your own words. Do not send passwords
 To install ModJolt without any mod, paste this into Claude Code:
 
 ```text
-Install ModJolt from its official release https://github.com/modjolt/modjolt/releases/tag/v0.3.0-rc.20 and, before installing, verify the release and the downloaded file with gh (gh release verify v0.3.0-rc.20 -R modjolt/modjolt, then gh release verify-asset v0.3.0-rc.20 <the file> -R modjolt/modjolt) and check the file against the release's published SHA-256 file. Stop if any check fails. Don't change my shell profile; tell me if a PATH change is needed.
+Install ModJolt from its official release https://github.com/modjolt/modjolt/releases/tag/v0.3.0-rc.21 and, before installing, verify the release and the downloaded file with gh (gh release verify v0.3.0-rc.21 -R modjolt/modjolt, then gh release verify-asset v0.3.0-rc.21 <the file> -R modjolt/modjolt) and check the file against the release's published SHA-256 file. Stop if any check fails. Don't change my shell profile; tell me if a PATH change is needed.
 ```
 
 If anyone gives you a ModJolt link from somewhere else, check that it really is `github.com/modjolt/modjolt` before you use it. An attestation shows the file came from that release; it doesn't make the code safe.

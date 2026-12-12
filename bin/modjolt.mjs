@@ -10,13 +10,13 @@ import { setup, guide } from '../src/agents.mjs';
 import { appTest } from '../src/apptest.mjs';
 import { use, refreshUse, upgradeLauncher } from '../src/use.mjs';
 import { find } from '../src/find.mjs';
-import { publish } from '../src/publish.mjs';
+import { publish, approvePublish } from '../src/publish.mjs';
 
 const COMMANDS = {
   get: c.get, init: c.init, new: c.newMod, edit: c.edit, discard: c.discard, check: c.check, save: c.save,
   remove: c.remove, update: c.update, continue: c.cont, abort: c.abort, undo: c.rollback, rollback: c.rollback,
   history: c.history, status: c.status, show: c.show, config: c.config, install: c.install,
-  export: exportCmd, import: importCmd, approve, setup, guide, test: appTest, use, find, publish,
+  export: exportCmd, import: importCmd, approve: (a, out) => (a.publish !== undefined ? approvePublish(a, out) : approve(a, out)), setup, guide, test: appTest, use, find, publish,
 };
 
 const HELP = `modjolt — the features you want in open-source apps you use, made with your own AI agent and kept working
@@ -37,6 +37,7 @@ const HELP = `modjolt — the features you want in open-source apps you use, mad
   modjolt test [--accept --reason "…"]        the app's own tests: only failures your mods introduce
   modjolt export <mod> | --all [folder] [--tar]   share (default folder: ~/modjolt/exports)
   modjolt publish <mod> [--repo name] [--private]   share it from the user's own GitHub: shows the plan; --confirm <plan> publishes it
+  modjolt approve --publish <mod>             the user's own yes to that exact publication plan (their terminal)
   modjolt import <folder | .tgz | git url | example> [--preview]   add someone's mod (inspected, isolated); --preview: look only, nothing runs
   modjolt approve <mod>                       the user's own approval for a sensitive imported mod
   modjolt find "<words>" [--app o/r]          look for public mods on GitHub (optional; never installs)
@@ -45,7 +46,7 @@ const HELP = `modjolt — the features you want in open-source apps you use, mad
 
 Agents: read "modjolt guide" once before the first command. Every command ends with a NEXT: line. Add --json for machine output.`;
 
-const VALUE_FLAGS = new Set(['dir', 'ref', 'on', 'mod', 'reason', 'timeout', 'to', 'note', 'as', 'author', 'url', 'app', 'title', 'repo', 'confirm']);
+const VALUE_FLAGS = new Set(['dir', 'ref', 'on', 'mod', 'reason', 'timeout', 'to', 'note', 'as', 'author', 'url', 'app', 'title', 'repo', 'confirm', 'publish']);
 const FLAGS = new Set([...VALUE_FLAGS, 'json', 'net', 'all', 'tar', 'accept', 'fresh', 'remote', 'help', 'h', 'keep-install', 'link', 'off', 'replace', 'preview', 'private', 'license-checked']);
 
 function parse(argv) {
@@ -110,7 +111,7 @@ try {
   if (unknown.length) throw new ApexError(`Unknown option --${unknown[0]}.`, 'modjolt help   (options: --ref --dir --on --mod --reason --timeout --to --net --all --tar --fresh --accept --json)');
   await fn(args, out);
   // leave the build folder holding the app as it now is
-  if (out.code === 0 && !args.preview && ['save', 'undo', 'rollback', 'update', 'remove', 'import', 'continue', 'abort', 'reorder', 'approve'].includes(name)) {
+  if (out.code === 0 && !args.preview && args.publish === undefined && ['save', 'undo', 'rollback', 'update', 'remove', 'import', 'continue', 'abort', 'reorder', 'approve'].includes(name)) {
     const root = findRoot();
     if (root && !loadOp(root)) {
       const b = await buildCurrent(root, loadCfg(root));

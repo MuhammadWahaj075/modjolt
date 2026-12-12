@@ -2,6 +2,12 @@
 
 ## 0.3.0 (release candidate, not published)
 
+rc.21, the user's own yes before publishing:
+- `modjolt publish <mod> --confirm <plan>` now refuses unless the user approved exactly that plan in their own terminal: `modjolt approve --publish <mod>` shows where it goes (account, repository, visibility), the mods it builds on and every file's content, and asks them to type `publish <owner>/<name>`. As with `approve`, it refuses when it can tell an agent is asking. This is a consent step, not a boundary against an agent with unrestricted shell access.
+- The yes is bound to the plan's full digest (files, account login and id, name, visibility, description, topics, author, parents, licence answer). It starts one publication within 24 hours. An interrupted publication of the same plan continues with it; a finished one is not sent again; any change needs a new yes.
+- When GitHub created the repository but the answer was lost, the rerun adopts it only if it is still empty, has the plan's visibility, and was created after the attempt; otherwise it refuses, as before.
+- Token permissions are read for gh's active account (correct with several accounts, and after a GitHub account rename). A repository name of only dots is refused. Plan messages say "updates" rather than "continues" for a finished publication.
+
 rc.20, safer publishing (from an independent review of rc.19's `publish`):
 - A plan never goes into a repository of another visibility: if the repository ModJolt created for the mod is public (or private), a plan with the other visibility is refused, and before sending anything `--confirm` asks GitHub for the repository's visibility now and refuses on any difference. ModJolt never changes a repository's visibility.
 - Publishing under a new name starts a new history: the earlier repository's commits never go to the new one.
