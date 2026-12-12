@@ -15,7 +15,7 @@ import path from 'node:path';
 import { ApexError, execLogged, git, readJson, secs, writeJson } from './util.mjs';
 import { approvalOf } from './trust.mjs';
 import { adir, hasThirdParty, headSha, installRun, isDirty, loadMod, runInstallSteps, unreviewed } from './project.mjs';
-import { activeHome, unsandboxed, markUntrusted, safeEnv, sandboxKind, sandboxed, taintedProject, zoneDir } from './sandbox.mjs';
+import { activeHome, unsandboxed, markUntrusted, noSandboxWhy, safeEnv, sandboxKind, sandboxed, taintedProject, zoneDir } from './sandbox.mjs';
 
 export const activeBase = (root) => activeHome(root);
 export const currentLink = (root) => path.join(activeBase(root), 'current');
@@ -81,7 +81,7 @@ export async function activate(root, cfg, { note = () => {} } = {}) {
   const keepLog = () => { try { fs.appendFileSync(log, fs.readFileSync(slog)); fs.rmSync(slog, { force: true }); } catch { /* no output */ } };
   try {
     if (untrusted) {
-      if (!sandboxKind()) throw new ApexError("the copy in use was not prepared: someone else's code is or was in this app and this machine has no sandbox to isolate it");
+      if (!sandboxKind()) throw new ApexError(`the copy in use was not prepared: someone else's code is or was in this app and this machine has no sandbox to isolate it${noSandboxWhy()}`);
       markUntrusted(root);
     }
     const w = git(root, ['worktree', 'add', '-q', '--detach', '-f', wtree, sha], { ok: true });

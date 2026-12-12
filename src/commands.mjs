@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import { BRAND } from './brand.mjs';
 import { approvalOf } from './trust.mjs';
 import path from 'node:path';
@@ -15,7 +16,7 @@ import {
   abortOp, commitMod, continueOp, foldInto, loadOp, proveAll, regenPatch, requireClean, requireNoOp,
   stackCommits, startOp,
 } from './stack.mjs';
-import { sandboxKind } from './sandbox.mjs';
+import { linuxBrowser, noSandboxWhy, sandboxKind, sandboxStatus } from './sandbox.mjs';
 import { searchRepos, searchTrouble } from './find.mjs';
 import { removeProjectAgentFiles, writeProjectAgentFiles } from './agents.mjs';
 
@@ -343,8 +344,9 @@ function targetMod(root, cfg, a) {
 }
 
 // nothing runs while someone else's unapproved mod is in the app: say so, with the one way on
-const needsApproval = (root, why) => new ApexError(`Nothing was run: ${why}.`,
-  `show the user what it touches (modjolt show <mod>) and ask them to run, in their own terminal (not through you): cd ${root} && ${process.env.MODJOLT_INVOKE || process.env.APEX_INVOKE || BRAND.command} approve`, 2);
+const needsApproval = (root, why) => new ApexError(`Nothing was run: ${why}.`, /no sandbox/.test(why)
+  ? 'an approval does not change this: this machine needs a working sandbox first (modjolt doctor says what is missing), or start from a fresh copy of the app: modjolt get'
+  : `show the user what it touches (modjolt show <mod>) and ask them to run, in their own terminal (not through you): cd ${root} && ${process.env.MODJOLT_INVOKE || process.env.APEX_INVOKE || BRAND.command} approve`, 2);
 
 function checkAdd(root, cfg, a, out) {
   const mod = targetMod(root, cfg, a);
@@ -695,7 +697,7 @@ export async function status(a, out) {
     }
     out.next = 'modjolt continue   (after fixing; each changed file goes to the mod that owns it)   or   modjolt abort';
   }
-  if (!sandboxKind()) out.lines.push('  note: no sandbox on this machine; imported mods need approval before their checks run');
+  if (!sandboxKind()) out.lines.push(`  note: no sandbox on this machine${noSandboxWhy()}; someone else's mods are refused here (modjolt doctor)`);
   out.json = { app: cfg.app, base: cfg.base, mods: json, open: cfg.open, op: op ? { type: op.type, phase: op.phase } : null };
 }
 
@@ -745,3 +747,23 @@ export async function install(a, out) {
 }
 
 export { lockHash, readJson, writeJson };
+
+/** What isolation this machine has, and why not when it has none (read-only; no project needed). */
+export async function doctor(a, out) {
+  const kind = sandboxKind();
+  const s = sandboxStatus() || {};
+  out.lines.push(`platform: ${process.platform} ${process.arch}, ${os.release()}, node ${process.versions.node}`);
+  if (process.platform === 'linux') {
+    out.lines.push(s.bwrap ? `bubblewrap: ${s.bwrap.version || '?'} at ${s.bwrap.path}${s.bwrap.setuid ? ' (setuid root)' : ''}${s.bwrap.disableUserns ? '' : ' (cannot refuse nested user namespaces: 0.8 or later can)'}` : 'bubblewrap: not installed');
+    for (const [k, v] of Object.entries(s.sysctl || {})) out.lines.push(`  ${k} = ${v}`);
+    if (s.wsl && s.wsl.wsl) out.lines.push(`WSL: yes (${s.wsl.why.join(', ')}); Windows drives and /run/WSL are closed to isolated steps, and a Windows program must not start inside them`);
+  }
+  out.lines.push(kind ? `sandbox: ${kind}, working${kind === 'bwrap' ? ' (checked just now with the flags every step uses: ModJolt\'s state unreadable, no write outside the app, no network' + (s.wsl && s.wsl.wsl ? ', no Windows program' : '') + ')' : ''}`
+    : `sandbox: none (${s.reason || 'unknown'}). Your own mods work; someone else's mods are refused on this machine.`);
+  if (kind === 'bwrap') {
+    const b = linuxBrowser();
+    out.lines.push(b ? `browser for checks: ${b}, inside the check's own sandbox` : 'browser for checks: none (checks that start "$CHROME" fail with a message; install chromium from your distribution, not as a snap)');
+  }
+  out.json = { platform: process.platform, sandbox: kind, reason: s.reason || null, wsl: !!(s.wsl && s.wsl.wsl) };
+  if (!kind) out.code = 1;
+}

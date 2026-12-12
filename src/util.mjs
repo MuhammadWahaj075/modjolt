@@ -126,13 +126,20 @@ export function execLogged(file, args, { cwd, env, timeoutMs, logFile, idleMs = 
     const killGroup = () => {
       try { process.kill(-child.pid, 'SIGKILL'); } catch { /* already gone */ }
     };
+    // a time limit or a silent run: on Linux the isolated step's runner is asked first, so it can still move
+    // aside what the step left (bwrap-run.mjs); whatever is left is killed a few seconds later
+    const stopGroup = () => {
+      if (process.platform !== 'linux') return killGroup();
+      try { process.kill(-child.pid, 'SIGTERM'); } catch { /* already gone */ }
+      setTimeout(killGroup, 5000).unref();
+    };
     const killSeen = () => {
       clearInterval(tracker);
       follow();
       const now = new Map(processTable().map(([pid, , start]) => [pid, start]));
       for (const [pid, start] of seen) if (pid !== child.pid && start && now.get(pid) === start) { try { process.kill(pid, 'SIGKILL'); } catch { /* gone */ } }
     };
-    const timer = setTimeout(() => { timedOut = true; killGroup(); }, timeoutMs);
+    const timer = setTimeout(() => { timedOut = true; stopGroup(); }, timeoutMs);
     // optional: a sign of life for the person waiting, and an end to runs that
     // print nothing for a long time (a hung test keeps a suite alive for ever)
     let idle = false;
@@ -143,7 +150,7 @@ export function execLogged(file, args, { cwd, env, timeoutMs, logFile, idleMs = 
       try { size = fs.statSync(logFile).size; } catch { /* not yet */ }
       if (size !== lastSize) { lastSize = size; lastChange = Date.now(); }
       if (beat) beat(Date.now() - t0, Date.now() - lastChange);
-      if (idleMs && Date.now() - lastChange > idleMs) { idle = true; killGroup(); }
+      if (idleMs && Date.now() - lastChange > idleMs) { idle = true; stopGroup(); }
     }, 15000) : null;
     child.on('error', (e) => {
       clearTimeout(timer);

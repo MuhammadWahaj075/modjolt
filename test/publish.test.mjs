@@ -41,7 +41,7 @@ if (a[0] === 'repo' && a[1] === 'create') {
   if (o !== login) die('HTTP 403: you cannot create repositories for ' + o);
   const d = path.join(W, 'repos', o, n + '.git');
   if (fs.existsSync(d)) die('GraphQL: Name already exists on this account (createRepository)');
-  fs.mkdirSync(d, { recursive: true }); execFileSync('git', ['init', '-q', '--bare', d]);
+  fs.mkdirSync(d, { recursive: true }); execFileSync('git', ['init', '-q', '--bare', '-b', 'main', d]);
   fs.mkdirSync(path.dirname(api(o, n)), { recursive: true });
   fs.writeFileSync(api(o, n), JSON.stringify({ full_name: o + '/' + n, private: a.includes('--private'), topics: [], created_at: new Date().toISOString() }));
   if (fs.existsSync(path.join(W, 'lose-create-answer'))) die('error connecting to api.github.com (the repository was created; the answer was lost)');

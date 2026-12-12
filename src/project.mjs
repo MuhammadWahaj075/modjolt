@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { ApexError, execLogged, git, listFiles, readJson, run, secs, sha256, tail, writeJson } from './util.mjs';
-import { markUntrusted, safeEnv, sandboxKind, sandboxed, taintedProject, zoneEnv } from './sandbox.mjs';
+import { markUntrusted, noSandboxWhy, safeEnv, sandboxKind, sandboxed, taintedProject, zoneEnv } from './sandbox.mjs';
 
 export const LIVE = 'apex/live';
 export const NEXT = 'apex/next';
@@ -649,7 +649,7 @@ export function installRun(project, where, cfg, cmd) {
   // someone else's mod is in the app, or its code ran here before (that never stops counting: what it
   // left may still be in the folder, or still running): the install is isolated
   if (hasThirdParty(project, cfg) || taintedProject(project)) {
-    if (!sandboxKind()) throw new ApexError("Dependencies were not installed: someone else's code is or was in this app and this machine has no sandbox to isolate the install.", 'install bubblewrap (Linux)', 2);
+    if (!sandboxKind()) throw new ApexError(`Dependencies were not installed: someone else's code is or was in this app and this machine has no sandbox to isolate the install${noSandboxWhy()}.`, 'modjolt doctor (what is missing)', 2);
     for (const id of cfg.order || []) {
       const m = readJson(path.join(adir(project), 'mods', id, 'mod.json'), {});
       if (!m.origin || m.origin.firstParty) continue;

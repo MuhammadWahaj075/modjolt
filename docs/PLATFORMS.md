@@ -32,8 +32,41 @@ Not tested. Nothing in the profiles is specific to Apple silicon.
 
 ## Linux (bubblewrap)
 
-Not supported for someone else's mods: the isolation is written but untested, and the download step is not limited to https (see SECURITY.md). The profiles are the same code.
+The same profiles and the same two install steps as on macOS, isolated by bubblewrap. ModJolt checks the sandbox before trusting it: it starts bubblewrap with the exact flags every step uses, and inside it a canary must find ModJolt's own state unreadable, no write outside the app reaching the disk, no network interface but loopback, no D-Bus, session, name-lookup or X11 socket, and on WSL no Windows program starting. If any of that fails, there is no sandbox: someone else's mods are refused, with the reason (`modjolt doctor` prints it).
 
-## Windows, WSL2
+| Where | Arch, kernel | bubblewrap | Status | Notes |
+|---|---|---|---|---|
+| Debian 13 (trixie), Lima VM | aarch64, 6.12 | 0.12.0 | verified (VM) | npm/pnpm (json-server v1.0.0-beta.15), Go (gotify/server v3.2.0, cgo + SQLite, Go 1.26.12), Rust (fd v10.5.2, rustup 1.91.0), a shell app; test suite and Linux canaries pass |
+| Ubuntu 24.04, Lima VM, defaults | aarch64, 6.8 | 0.9.0 | fails closed (VM) | AppArmor restricts unprivileged user namespaces (`kernel.apparmor_restrict_unprivileged_userns = 1`): no sandbox, reason shown, nothing of someone else's code runs |
+| Ubuntu 24.04 with an AppArmor profile for bubblewrap | aarch64, 6.8 | 0.9.0 | canaries pass (VM) | the profile below; full e2e not run there |
+| x86_64, other distributions (Fedora, Arch, …), laptops and desktops with a graphical session | | | not verified | needs real hardware or users; nothing in the profiles is specific to aarch64 |
+| WSL2 | | | implemented, not verified | needs a Windows machine or a community tester (see below) |
 
-Not supported (see SECURITY.md).
+Ubuntu 23.10 and later: allow user namespaces for bubblewrap alone (not system-wide) with `/etc/apparmor.d/bwrap`:
+
+    abi <abi/4.0>,
+    include <tunables/global>
+    profile bwrap /usr/bin/bwrap flags=(unconfined) {
+      userns,
+      include if exists <local/bwrap>
+    }
+
+then `sudo apparmor_parser -r /etc/apparmor.d/bwrap`. Steps still cannot make user namespaces of their own (bubblewrap's `--disable-userns`).
+
+What a step gets on Linux, compared with macOS:
+
+- **Closed and read-only** (an empty folder; a write there fails as on macOS): `/home`, `/root`, `/media`, `/mnt`, `/run` (all of it: D-Bus, `/run/user`, the container engine's socket, systemd-resolved's name lookups, ssh), `/var/tmp`, `/var/mail`, and every mount of a file system that holds people's files wherever it is mounted (9p, drvfs, virtiofs, NFS, SMB, FUSE, removable drives), read from `/proc/self/mountinfo`. The app, its zone and the toolchains are mounted again on top. `/tmp` is the step's own, empty and thrown away with it.
+- **Network:** none for checks, builds, tests and install scripts: a network namespace of their own, with its own loopback (so a check's server is reachable from the check; services on the machine's own localhost are not, which is stricter than macOS). No abstract sockets either.
+- **Processes:** a PID namespace of their own: other processes cannot be seen or signalled, and every process a step leaves behind ends with it (on macOS such a process can outlive the check).
+- **What steps may not write** (`.git`, ModJolt's records, agent instructions, package-manager configuration and, except for installs, the dependency files, at any depth): existing ones are mounted read-only; bubblewrap cannot refuse a name that does not exist yet, so a new one is found when the step ends, renamed `<name>.modjolt-blocked-<time>` (never deleted) and the step fails. Until then (while the step runs) it is in the working copy. One exception on Linux only: a Rust build script's output folder (`target/…/build/<crate>/out/`), where crates copy the C sources they build (jemalloc's, for fd).
+- **User namespaces:** refused inside steps where bubblewrap can (0.8 or later).
+- **Browser for checks:** `$CHROME` is the system's Chromium or Chrome (not a snap), started by the check inside the check's own sandbox, with `--no-sandbox` because its own sandbox needs user namespaces. A page that took the browser over gets what the check's own code already has: the same reads, writes and no network. Without such a browser, `$CHROME` prints why and exits 2.
+- **Download step:** see SECURITY.md (it keeps the machine's network).
+
+### WSL2 (implemented, not verified)
+
+Detected from the `WSLInterop` binfmt entry, `WSL_DISTRO_NAME` or "microsoft" in `/proc/version`. Then, on top of the above: every drvfs or 9p mount (the Windows drives, wherever `automount.root` puts them) and `/run/WSL` (the interop socket) are closed, no `WSL*` variable reaches a step, and the probe needs a file starting with "MZ" to be refused by the kernel inside the sandbox. With Windows interop on, the kernel hands such a file to Windows, outside any Linux sandbox, so ModJolt refuses to isolate there: turn interop off for the distribution (`[interop] enabled=false` in `/etc/wsl.conf`, then `wsl --shutdown`). Covered by unit tests with fixtures only; it has never run on Windows.
+
+## Windows (native)
+
+Not supported: no sandbox ModJolt can use (fails closed). Use WSL2.

@@ -8,7 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ApexError, execLogged, git, listFiles, readJson, secs, sha256, tail, writeJson } from './util.mjs';
 import { adir, apexHome, atState, isDirty, loadMod, modDir, patchFile, treeSha } from './project.mjs';
-import { markUntrusted, safeEnv, sandboxed, sandboxKind, taintedProject, unsandboxed } from './sandbox.mjs';
+import { markUntrusted, noSandboxWhy, safeEnv, sandboxed, sandboxKind, taintedProject, unsandboxed } from './sandbox.mjs';
 import { approvedHash } from './trust.mjs';
 
 const DEFAULT_TIMEOUT_S = 600;
@@ -92,8 +92,8 @@ export function executionBlocked(root, cfg) {
   const mods = (cfg.order || []).map((id) => loadMod(root, id));
   const waiting = mods.filter((m) => !isApproved(root, m)).map((m) => m.id);
   if (waiting.length) return `someone else's mod (${waiting.join(', ')}) is in the app and not approved: nothing of the app runs until the user approves it, in their own terminal (${approveStep(root, waiting[0])})`;
-  if (!sandboxKind() && mods.some(thirdParty)) return 'this machine has no sandbox, and the app with someone else\'s mod in it is built and tested only isolated';
-  if (!sandboxKind() && taintedProject(root)) return 'this machine has no sandbox, and someone else\'s code ran in this project before: its steps run only isolated';
+  if (!sandboxKind() && mods.some(thirdParty)) return `this machine has no sandbox${noSandboxWhy()}, and the app with someone else's mod in it is built and tested only isolated`;
+  if (!sandboxKind() && taintedProject(root)) return `this machine has no sandbox${noSandboxWhy()}, and someone else's code ran in this project before: its steps run only isolated`;
   return null;
 }
 
@@ -135,7 +135,7 @@ export async function runChecks(root, cfg, ids, { only = null, useCache = true, 
   // fail closed: someone else's code runs only approved, and only isolated
   const blocked = unapprovedPresent
     ? `someone else's mod (${mods.filter((m) => !isApproved(root, m)).map((m) => m.id).join(', ')}) is in the app and not approved: nothing of the app runs until the user approves it`
-    : (!kind && mods.some(thirdParty)) ? 'this machine has no sandbox, and checks of someone else\'s mod run only isolated' : null;
+    : (!kind && mods.some(thirdParty)) ? `this machine has no sandbox${noSandboxWhy()}, and checks of someone else's mod run only isolated` : null;
   if (!blocked && mods.some(thirdParty)) markUntrusted(root);
   const out = {};
   // A place for build output that is never part of the app or of a mod.

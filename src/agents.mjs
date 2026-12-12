@@ -2,7 +2,7 @@
 // places the same short guide where each agent looks for instructions.
 
 import fs from 'node:fs';
-import { sandboxKind } from './sandbox.mjs';
+import { noSandboxWhy, sandboxKind } from './sandbox.mjs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -177,7 +177,7 @@ export async function setup(a, out) {
   const kind = sandboxKind();
   out.lines.push('This machine:');
   out.lines.push(gitV.code === 0 ? `  ✓ ${gitV.out.trim()}` : '  ✗ git is missing. ModJolt needs it: install git first.');
-  out.lines.push(kind ? `  ✓ checks run isolated (${kind}): no network, no access to known secret locations` : `  ! no sandbox found${process.platform === 'linux' ? ' (install bubblewrap: apt install bubblewrap)' : ''}. Your own mods still work; mods imported from others will need your approval before their checks run.`);
+  out.lines.push(kind ? `  ✓ checks run isolated (${kind}): no network, no access to known secret locations` : `  ! no sandbox${noSandboxWhy()}. Your own mods still work; mods from others are refused on this machine (modjolt doctor).`);
   out.lines.push(`  ✓ node ${process.versions.node}`);
   // apps that use yarn (Excalidraw, for one) are installed and started through Corepack when yarn is missing;
   // Node 25 and later no longer include it

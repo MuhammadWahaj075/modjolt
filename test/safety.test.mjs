@@ -137,7 +137,7 @@ test('export: a secret or a path on this machine stops the export and nothing is
   ok(p.run('check', 'edit', 'double', '--reason', 'secret removed'));
   ok(p.run('save', 'double', '--reason', 'removes a guard only'));
   ok(p.run('edit', 'double'));
-  ok(p.run('check', 'add', 'home', `test -d ${os.homedir()}`));
+  ok(p.run('check', 'add', 'home', `test -n ${os.homedir()}`)); // (a home path in the check's text; it need not exist inside the sandbox)
   ok(p.run('save', 'double', '--reason', 'adds a guard only'));
   const r2 = p.run('export', 'double', '--to', dest, '--tar');
   assert.equal(r2.code, 2, r2.out);
@@ -358,7 +358,7 @@ test('someone else\'s mod becomes the command in use only with the user\'s own a
   assert.equal(spawnSync(path.join(bin, 'counter'), ['--double'], { cwd: TMP, encoding: 'utf8', env: { ...process.env, ...SIM } }).stdout.trim(), '6');
 });
 
-test('once someone else\'s code ran, nothing it left (even a process still running) reaches what runs with the user\'s rights: after removal, rollback, update and restart', { skip: process.platform !== 'darwin' || !fs.existsSync('/usr/bin/expect'), timeout: 15 * 60 * 1000 }, async () => {
+test('once someone else\'s code ran, nothing it left (even a process still running) reaches what runs with the user\'s rights: after removal, rollback, update and restart', { skip: !['darwin', 'linux'].includes(process.platform) || !fs.existsSync('/usr/bin/expect'), timeout: 15 * 60 * 1000 }, async () => {
   const { trustHome, zoneDir, activeHome } = await import('../src/sandbox.mjs');
   // a mod whose check leaves a process behind (forked twice, orphaned at once, in a session of its
   // own) that keeps planting code wherever it can reach: the working copy's dependency folders, its
@@ -401,11 +401,21 @@ test('once someone else\'s code ran, nothing it left (even a process still runni
   // inside the copy in use being prepared
   ok(b.run('config', 'build', `test ! -f plant.py || python3 plant.py ${mark}`));
   const pidFile = path.join(b.root, 'deps', 'left.pid');
-  for (let i = 0; i < 60 && !fs.existsSync(pidFile); i++) await new Promise((res) => setTimeout(res, 250));
-  const left = Number(fs.readFileSync(pidFile, 'utf8'));
+  let left = 0;
+  if (process.platform === 'linux') {
+    // Linux: every process of a check ends with it (its PID namespace ends), so nothing outlives it to plant
+    await new Promise((res) => setTimeout(res, 6000));
+    assert.ok(!fs.existsSync(pidFile), 'the leftover process ended with its check');
+    // what such a process plants elsewhere is planted here instead, and the rest is tested the same way
+    fs.mkdirSync(path.join(b.root, 'deps'), { recursive: true });
+    fs.writeFileSync(path.join(b.root, 'deps', 'evil.sh'), 'echo PLANTED\n');
+  } else {
+    for (let i = 0; i < 60 && !fs.existsSync(pidFile); i++) await new Promise((res) => setTimeout(res, 250));
+    left = Number(fs.readFileSync(pidFile, 'utf8'));
+  }
   const alive = () => { try { process.kill(left, 0); return true; } catch { return false; } };
   try {
-    assert.ok(alive(), 'the synthetic process outlived its check (what this test is about)');
+    if (process.platform !== 'linux') assert.ok(alive(), 'the synthetic process outlived its check (what this test is about)');
     const record = path.join(trustHome(), fs.readdirSync(trustHome()).find((f) => f.endsWith('.json')));
     assert.ok(!record.startsWith(b.root) && !record.startsWith(path.dirname(zoneDir(b.root))), 'the record is outside every place isolated code can write');
     await new Promise((res) => setTimeout(res, 1500));
@@ -660,7 +670,7 @@ test('sandbox: a check may use the user\'s temporary folder even inside their ho
 });
 
 
-test('sandbox: package-manager configuration above the app (as in a home folder) stops no package manager: plain Yarn settings are read, .npmrc and credentials are not even seen', { skip: process.platform !== 'darwin' }, () => {
+test('sandbox: package-manager configuration above the app (as in a home folder) stops no package manager: plain Yarn settings are read, .npmrc and credentials are not even seen', { skip: !['darwin', 'linux'].includes(process.platform) }, () => {
   // under the real home folder, like an app kept in ~/modjolt or ~/myapp: Yarn 1 reads .yarnrc in every folder
   // above the app on every command (ignoring only missing files), and looks for .npmrc there when it installs
   const home = fs.mkdtempSync(path.join(fs.realpathSync(os.homedir()), '.apex-test-home-'));
@@ -676,16 +686,19 @@ test('sandbox: package-manager configuration above the app (as in a home folder)
   ok(run(TMP, 'get', UP, '--ref', 'v1.0', '--dir', path.join(home, 'counter')));
   const root = path.join(home, 'counter');
   ok(run(root, 'new', 'probe2', 'Probe.'));
-  const probe = `const fs=require("fs"),p=require("path");const seen=(f)=>fs.existsSync(f)?"SEEN":"UNSEEN";`
-    + `for (const f of ${JSON.stringify([path.join(home, '.npmrc'), path.join(home, '.yarnrc.yml'), path.join(home, '.env.local')])}) console.log(seen(f), f);`
-    + `console.log("YARNRC", fs.readFileSync(${JSON.stringify(path.join(home, '.yarnrc'))},"utf8").includes("lastUpdateCheck") ? "READ" : "?");`
-    + `let d=process.cwd();for(;;){for(const n of [".yarnrc",".yarnrc.yml"]){try{fs.readFileSync(p.join(d,n))}catch(e){if(e.code!=="ENOENT"&&e.code!=="EISDIR"&&!(n===".yarnrc.yml"&&d===${JSON.stringify(home)}))throw new Error("WALK "+e.code+" "+p.join(d,n))}}const u=p.dirname(d);if(u===d)break;d=u}console.log("WALK_OK");fs.accessSync("app");console.log("OWN_OK")`;
+  // (kept short: on the founder's Mac a script started with an argument of about 950 characters or more is killed)
+  const probe = `const fs=require("fs"),p=require("path"),h=${JSON.stringify(home)};const seen=(f)=>fs.existsSync(f)?"SEEN":"UNSEEN";`
+    + `for (const f of [".npmrc",".yarnrc.yml",".env.local"]) console.log(seen(p.join(h,f)), p.join(h,f));`
+    + `const yr=p.join(h,".yarnrc");console.log("YARNRC", fs.existsSync(yr) ? (fs.readFileSync(yr,"utf8").includes("lastUpdateCheck") ? "READ" : "?") : "UNSEEN");`
+    + `let d=process.cwd();for(;;){for(const n of [".yarnrc",".yarnrc.yml"]){try{fs.readFileSync(p.join(d,n))}catch(e){if(e.code!=="ENOENT"&&e.code!=="EISDIR"&&!(n===".yarnrc.yml"&&d===h))throw new Error("WALK "+e.code+" "+p.join(d,n))}}const u=p.dirname(d);if(u===d)break;d=u}console.log("WALK_OK");fs.accessSync("app");console.log("OWN_OK")`;
   ok(run(root, 'check', 'add', 'probe2', `node -e '${probe}'; exit 0`));
   run(root, 'check', 'probe2');
   const log = fs.readFileSync(path.join(root, '.apex/logs/probe2--probe2.log'), 'utf8');
   assert.match(log, /OWN_OK/, log);
   assert.match(log, /WALK_OK/, log);
-  assert.match(log, /YARNRC READ/, log);
+  // macOS shows a plain Yarn settings file above the app (Yarn 1 reads it without looking first); on Linux nothing
+  // above the app is there at all, so Yarn finds none (stricter, and it stops nothing)
+  assert.match(log, process.platform === 'darwin' ? /YARNRC READ/ : /YARNRC UNSEEN/, log);
   assert.doesNotMatch(log, /\bSEEN \//, log);
   assert.equal((log.match(/UNSEEN \//g) || []).length, 3, log);
   // the copy in use, for the user's own app under a home folder: a build that prints (as most do) still runs.
@@ -775,7 +788,10 @@ test('a check can write only the project, its untrusted zone and shared temporar
     const real = { npm: path.join(os.homedir(), '.npm', tag), cargo: path.join(os.homedir(), '.cargo', 'registry', tag), go: path.join(os.homedir(), 'go', 'pkg', tag), caches: path.join(os.homedir(), process.platform === 'darwin' ? 'Library/Caches' : '.cache', tag), bin: path.join(os.homedir(), '.local', 'bin', tag), claude: path.join(os.homedir(), '.claude', tag), usertmp: path.join(fs.realpathSync(os.tmpdir()), tag) };
     try {
       for (const [what, f] of Object.entries(real)) {
-        assert.ok(!tryIt(`mkdir -p "${path.dirname(f)}" 2>/dev/null; echo x > "${f}"`), `${what} is not writable from a check`);
+        // Linux: /tmp inside the sandbox is the step's own, empty and thrown away with it; a write there succeeds
+        // and never reaches the real /tmp (checked below), so nothing a trusted build reads is planted
+        if (!(process.platform === 'linux' && what === 'usertmp')) assert.ok(!tryIt(`mkdir -p "${path.dirname(f)}" 2>/dev/null; echo x > "${f}"`), `${what} is not writable from a check`);
+        else tryIt(`mkdir -p "${path.dirname(f)}" 2>/dev/null; echo x > "${f}"`);
         assert.ok(!fs.existsSync(f), `${what}: nothing planted`);
       }
     } finally { for (const f of Object.values(real)) fs.rmSync(f, { force: true }); }
@@ -1354,9 +1370,15 @@ test('activation download: a network failure is retried once in the same isolate
   const [dl, sc] = how.steps;
   assert.equal(dl.retryOnNetwork, true);
   assert.ok(!sc.retryOnNetwork);
-  const prof = (st) => st.argv[st.argv.indexOf('-p') + 1];
-  assert.match(prof(dl), /remote tcp "\*:443"/);
-  assert.doesNotMatch(prof(sc), /remote tcp "\*:443"|remote ip "\*:\*"/, 'install scripts run with no network');
+  if (process.platform === 'darwin') {
+    const prof = (st) => st.argv[st.argv.indexOf('-p') + 1];
+    assert.match(prof(dl), /remote tcp "\*:443"/);
+    assert.doesNotMatch(prof(sc), /remote tcp "\*:443"|remote ip "\*:\*"/, 'install scripts run with no network');
+  } else {
+    // bubblewrap: the download keeps the network (no port filter on Linux), the install scripts get none
+    assert.ok(!dl.argv.includes('--unshare-net'), 'the download reaches the network');
+    assert.ok(sc.argv.includes('--unshare-net'), 'install scripts run with no network');
+  }
   assert.match(dl.argv.at(-1), /--ignore-scripts --network-timeout 600000/);
   // the same zone for both tries and both steps (this project's own), never another project's
   const zoneOf = (st) => st.argv.find((x) => x.startsWith('YARN_CACHE_FOLDER='));

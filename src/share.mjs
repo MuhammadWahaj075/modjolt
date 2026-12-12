@@ -16,7 +16,7 @@ import {
 import { approveStep, isApproved, lockedChanges, modState, proofOf } from './checks.mjs';
 import { SIMULATION, agentContext, approvalOf, approvedHash, recordApprovals } from './trust.mjs';
 import { loadOp, requireClean, requireNoOp, startOp } from './stack.mjs';
-import { activeHome, sandboxKind } from './sandbox.mjs';
+import { activeHome, noSandboxWhy, sandboxKind } from './sandbox.mjs';
 import { BRAND, officialTag, releaseHome, releaseRepo } from './brand.mjs';
 
 const MAX_BYTES = 20 * 1024 * 1024;
@@ -749,7 +749,7 @@ export async function importCmd(a, out) {
       // user approves exactly this content. Examples shipped with the release are first-party.
       if (isBundled(s.source)) continue;
       if (!sandboxKind()) {
-        throw new ApexError(`This machine has no sandbox (on Linux: bubblewrap), so checks of someone else's mod are not run here. Nothing was changed.`, 'install bubblewrap (Linux), then import again', 2);
+        throw new ApexError(`This machine has no sandbox${noSandboxWhy()}, so checks of someone else's mod are not run here. Nothing was changed.`, 'modjolt doctor (what is missing), then import again', 2);
       }
       if (!approvedHash(s.approval)) waiting.push(s);
     }

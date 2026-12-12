@@ -15,7 +15,7 @@ import { publish, approvePublish } from '../src/publish.mjs';
 const COMMANDS = {
   get: c.get, init: c.init, new: c.newMod, edit: c.edit, discard: c.discard, check: c.check, save: c.save,
   remove: c.remove, update: c.update, continue: c.cont, abort: c.abort, undo: c.rollback, rollback: c.rollback,
-  history: c.history, status: c.status, show: c.show, config: c.config, install: c.install,
+  history: c.history, status: c.status, doctor: c.doctor, show: c.show, config: c.config, install: c.install,
   export: exportCmd, import: importCmd, approve: (a, out) => (a.publish !== undefined ? approvePublish(a, out) : approve(a, out)), setup, guide, test: appTest, use, find, publish,
 };
 
@@ -42,6 +42,7 @@ const HELP = `modjolt — the features you want in open-source apps you use, mad
   modjolt approve <mod>                       the user's own approval for a sensitive imported mod
   modjolt find "<words>" [--app o/r]          look for public mods on GitHub (optional; never installs)
   modjolt setup | guide                       teach your agents; print the agent guide
+  modjolt doctor                              whether this machine can isolate someone else's mods, and why not
   modjolt config | install                    how the app installs / builds / tests / runs
 
 Agents: read "modjolt guide" once before the first command. Every command ends with a NEXT: line. Add --json for machine output.`;
@@ -81,7 +82,7 @@ if (name === 'undo') args._ = ['1'];
 const fn = COMMANDS[name];
 // One command at a time per project: two at once (agents like to run things in
 // parallel) would overwrite each other's records.
-const READ_ONLY = new Set(['status', 'show', 'history', 'guide', 'setup', 'get', 'find']);
+const READ_ONLY = new Set(['doctor', 'status', 'show', 'history', 'guide', 'setup', 'get', 'find']);
 let lockDir = null;
 async function takeLock() {
   const root0 = findRoot();

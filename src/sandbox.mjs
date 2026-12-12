@@ -128,16 +128,167 @@ export function taintedProject(root) {
 const SECRET_ENV = /(TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIAL|API_?KEY|PRIVATE_?KEY|SESSION|COOKIE|AUTH)/i;
 
 let probed;
+let status = null;
 export function sandboxKind() {
   if (probed !== undefined) return probed;
-  if (process.env.APEX_TEST_NO_SANDBOX === '1') return (probed = null);
+  if (process.env.APEX_TEST_NO_SANDBOX === '1') { status = { kind: null, reason: 'switched off for this test run' }; return (probed = null); }
   if (process.platform === 'darwin') {
     const ok = run('/usr/bin/sandbox-exec', ['-p', '(version 1)(allow default)', '/usr/bin/true']).code === 0;
     probed = ok ? 'seatbelt' : null;
+    status = { kind: probed, reason: ok ? null : 'sandbox-exec could not start a sandbox' };
   } else if (process.platform === 'linux') {
-    probed = run('bwrap', ['--ro-bind', '/', '/', 'true']).code === 0 ? 'bwrap' : null;
-  } else probed = null;
+    status = linuxProbe();
+    probed = status.kind;
+  } else {
+    probed = null;
+    status = { kind: null, reason: process.platform === 'win32' ? 'Windows has no sandbox ModJolt can use; use WSL2 (see docs/PLATFORMS.md)' : `no sandbox ModJolt can use on ${process.platform}` };
+  }
   return probed;
+}
+/** What the probe found: { kind, reason (why there is no sandbox), bwrap, version, caps, wsl, sysctl, browser }. */
+export function sandboxStatus() { sandboxKind(); return status; }
+/** " (why)" for messages that say this machine has no sandbox. */
+export const noSandboxWhy = () => { const s = sandboxStatus(); return s && s.reason ? ` (${s.reason})` : ''; };
+
+// ---- Linux: bubblewrap, probed with the flags every step uses and a canary inside ------------------
+const SYSCTLS = { 'kernel.apparmor_restrict_unprivileged_userns': '/proc/sys/kernel/apparmor_restrict_unprivileged_userns', 'kernel.unprivileged_userns_clone': '/proc/sys/kernel/unprivileged_userns_clone', 'user.max_user_namespaces': '/proc/sys/user/max_user_namespaces' };
+const readText = (f) => { try { return fs.readFileSync(f, 'utf8'); } catch { return null; } };
+function readSysctls() {
+  const out = {};
+  for (const [k, f] of Object.entries(SYSCTLS)) { const t = readText(f); if (t !== null) out[k] = t.trim(); }
+  return out;
+}
+
+/**
+ * WSL (Windows Subsystem for Linux): any file that starts with "MZ" is run by Windows, outside every Linux
+ * sandbox, through the WSLInterop binfmt entry. Detected from the entry, WSL_DISTRO_NAME, or "microsoft"
+ * in /proc/version (inputs injectable for tests).
+ */
+export function detectWsl({ procVersion = readText('/proc/version'), env = process.env, binfmt = ['WSLInterop', 'WSLInterop-late'].filter((n) => fs.existsSync(`/proc/sys/fs/binfmt_misc/${n}`)), runWsl = fs.existsSync('/run/WSL') } = {}) {
+  const why = [];
+  if (binfmt.length) why.push(`binfmt ${binfmt.join(', ')}`);
+  if (env.WSL_DISTRO_NAME) why.push('WSL_DISTRO_NAME');
+  if (/microsoft/i.test(procVersion || '')) why.push('/proc/version');
+  if (runWsl) why.push('/run/WSL');
+  return { wsl: why.length > 0, why, interop: binfmt.length > 0 };
+}
+
+/** /proc/self/mountinfo as [{ point, fstype, source }] (octal escapes such as \040 decoded). */
+export function parseMountinfo(text) {
+  const un = (s) => s.replace(/\\([0-7]{3})/g, (_, o) => String.fromCharCode(parseInt(o, 8)));
+  const out = [];
+  for (const line of (text || '').split('\n')) {
+    const f = line.split(' ');
+    const sep = f.indexOf('-');
+    if (f.length < 7 || sep < 6) continue;
+    out.push({ point: un(f[4]), fstype: f[sep + 1], source: un(f[sep + 2] || '') });
+  }
+  return out;
+}
+// file systems that hold people's own files rather than the system: shared folders of a host or of
+// Windows (9p, drvfs, virtiofs), network shares, FUSE mounts, removable drives
+const USER_FS = /^(9p|drvfs|virtiofs|fuse|fuse\..+|fuseblk|nfs|nfs4|cifs|smb3|smbfs|ceph|glusterfs|davfs|vboxsf|vmhgfs|prl_fs|exfat|vfat|msdos|ntfs|ntfs3|hfsplus|apfs|iso9660|udf)$/;
+const SYSTEM_MOUNT = (p) => p === '/' || /^\/(proc|sys|dev|boot|efi|nix\/store)(\/|$)/.test(p);
+/** Mount points of user data (see USER_FS), outside the system's own places. */
+export const userDataMounts = (mounts) => [...new Set(mounts.filter((m) => USER_FS.test(m.fstype) && !SYSTEM_MOUNT(m.point)).map((m) => m.point))];
+
+// Where people's own files live on Linux: closed to reads as a whole, and read-only (a write there fails as on
+// macOS instead of landing in a throwaway folder). All of /run: the session's and the system's sockets (D-Bus,
+// the container engine, systemd-resolved's name lookups, ssh, Wayland), /run/user and, on WSL, /run/WSL.
+const LINUX_PRIVATE = ['/home', '/root', '/media', '/mnt', '/run', '/var/run', '/var/tmp', '/var/mail', '/var/spool/mail'];
+// kept from /run: NixOS's system profile (its programs live there), and for a step with network the file name
+// lookups read when /etc/resolv.conf points into /run
+const RUN_KEEP = ['/run/current-system', '/run/booted-system', '/run/opengl-driver'];
+
+/** The live system the bubblewrap arguments are made for (injectable for tests). */
+export function linuxSystem() {
+  let resolv = null;
+  try { if (fs.lstatSync('/etc/resolv.conf').isSymbolicLink()) resolv = fs.realpathSync('/etc/resolv.conf'); } catch { /* none */ }
+  let accountHome = null;
+  try { accountHome = os.userInfo().homedir; } catch { /* no account entry */ }
+  return { mounts: parseMountinfo(readText('/proc/self/mountinfo')), wsl: detectWsl(), resolv, accountHome, realpath: real, exists: (p) => fs.existsSync(p), isLink: (p) => { try { return fs.lstatSync(p).isSymbolicLink(); } catch { return false; } }, disableUserns: bwrapInfo().disableUserns };
+}
+
+let bwrapCache;
+/** bubblewrap on this machine: { path, setuid, version, disableUserns } or null. */
+export function bwrapInfo() {
+  if (bwrapCache !== undefined) return bwrapCache;
+  bwrapCache = null;
+  const w = run('/bin/sh', ['-c', 'command -v bwrap']);
+  const p = w.code === 0 ? w.out.trim() : '';
+  if (!p || !path.isAbsolute(p)) return bwrapCache;
+  let st;
+  try { st = fs.statSync(p); } catch { return bwrapCache; }
+  const help = run(p, ['--help']);
+  bwrapCache = { path: real(p), setuid: (st.mode & 0o4000) !== 0, version: (run(p, ['--version']).out || '').trim().replace(/^bubblewrap\s*/, ''), disableUserns: /--disable-userns/.test(`${help.out}${help.err || ''}`) };
+  return bwrapCache;
+}
+
+/** Why bubblewrap cannot isolate here, in words, from what the probe saw (pure: tested with fixtures). */
+export function bwrapFailureReason({ bwrap, sysctl = {}, stderr = '', canary = null, wsl = null }) {
+  if (!bwrap) return 'bubblewrap is not installed (Debian, Ubuntu: sudo apt install bubblewrap; Fedora: sudo dnf install bubblewrap; Arch: sudo pacman -S bubblewrap)';
+  if (bwrap.setuid) return `${bwrap.path} is installed setuid root; ModJolt uses bubblewrap only through unprivileged user namespaces, which this installation does not use`;
+  if (canary) {
+    if (canary === 'interop') return 'Windows interop is on in this WSL distribution: a Windows program started inside the sandbox would run on Windows, outside it. Turn it off for this distribution ([interop] enabled=false in /etc/wsl.conf, then wsl --shutdown)';
+    return `bubblewrap started, but a check of its isolation failed (${canary}); nothing of someone else's code runs here`;
+  }
+  const s = String(stderr).trim().split('\n').filter(Boolean).at(-1) || '';
+  if (sysctl['user.max_user_namespaces'] === '0') return 'user namespaces are switched off (user.max_user_namespaces = 0), and bubblewrap needs them';
+  if (sysctl['kernel.unprivileged_userns_clone'] === '0') return 'unprivileged user namespaces are switched off (kernel.unprivileged_userns_clone = 0), and bubblewrap needs them';
+  if (sysctl['kernel.apparmor_restrict_unprivileged_userns'] === '1') return `AppArmor restricts unprivileged user namespaces (kernel.apparmor_restrict_unprivileged_userns = 1, the default on Ubuntu 23.10 and later), so bubblewrap cannot isolate (${s || 'refused'}). Allow it for bubblewrap alone with an AppArmor profile (see docs/PLATFORMS.md)`;
+  if (/No permissions to creat|Operation not permitted|Permission denied/i.test(s)) return `creating the namespaces of a sandbox is not permitted here (inside a container, or a security policy): ${s}`;
+  return `bubblewrap could not start a sandbox${s ? `: ${s}` : ''}${wsl && wsl.wsl ? ' (WSL)' : ''}`;
+}
+
+/**
+ * What runs inside the probe's sandbox: a sentinel beside the app must stay unseen, the app writable, the session's
+ * and system's sockets absent, no network interface but loopback, and on WSL a Windows program ("MZ") must not start.
+ */
+export function canaryScript({ sentinel, outside, app, mz, wsl, node = process.execPath }) {
+  const js = (code) => `"${node}" -e '${code}'`;
+  return [
+    `if cat "${sentinel}" >/dev/null 2>&1 || [ -e "${sentinel}" ]; then echo "CANARY_FAIL a file in ModJolt's own state (closed like the home folder) was visible"; fi`,
+    // (whether it reached the disk is checked outside: inside, the folders above the app may be the step's own
+    // throwaway /tmp)
+    `echo x > "${outside}" 2>/dev/null`,
+    `(echo x > "${app}/w") 2>/dev/null || echo 'CANARY_FAIL the app folder is not writable'`,
+    'for p in /run/dbus/system_bus_socket /run/user /run/systemd/resolve/io.systemd.Resolve /tmp/.X11-unix /run/WSL; do [ -e "$p" ] && echo "CANARY_FAIL $p is visible"; done',
+    js('const n=Object.keys(require("os").networkInterfaces()).filter(x=>x!=="lo");if(n.length)console.log("CANARY_FAIL network interfaces "+n.join(","))'),
+    // the kernel must refuse to start it (no handler): if anything starts it, it could be Windows, outside the sandbox
+    ...(wsl ? [js(`const r=require("child_process").spawnSync(${JSON.stringify(mz)},{timeout:10000});if(!r.error||!["ENOEXEC","EACCES"].includes(r.error.code))console.log("CANARY_FAIL interop")`)] : []),
+    'echo CANARY_DONE',
+  ].join('\n');
+}
+/** The first failure the canary printed, or null. */
+export const canaryVerdict = (out) => ((out || '').match(/CANARY_FAIL (.*)/) || [])[1] || null;
+
+function linuxProbe() {
+  const sysctl = readSysctls();
+  const wsl = detectWsl();
+  const bwrap = bwrapInfo();
+  const base = { kind: null, bwrap, sysctl, wsl };
+  if (!bwrap || bwrap.setuid) return { ...base, reason: bwrapFailureReason({ bwrap, sysctl }) };
+  // a canary project and zone in ModJolt's own state (closed to every isolated step, like the home folder),
+  // a sentinel beside them that must stay unreadable, and a place outside them that must stay unwritten
+  let dir;
+  try { fs.mkdirSync(stateHome(), { recursive: true, mode: 0o700 }); dir = real(fs.mkdtempSync(path.join(stateHome(), 'probe-'))); } catch (e) { return { ...base, reason: `the probe could not prepare its folder: ${e.message}` }; }
+  try {
+    const app = path.join(dir, 'app'); const zone = path.join(dir, 'zone');
+    for (const d of [app, path.join(zone, 'home'), path.join(zone, 'tmp')]) fs.mkdirSync(d, { recursive: true });
+    const sentinel = path.join(dir, 'sentinel');
+    fs.writeFileSync(sentinel, 'MODJOLT-PROBE-SENTINEL');
+    const outside = path.join(dir, 'outside');
+    const mz = path.join(app, 'stub.exe');
+    fs.writeFileSync(mz, Buffer.concat([Buffer.from('MZ'), Buffer.alloc(62)]), { mode: 0o755 });
+    const script = canaryScript({ sentinel, outside, app, mz, wsl: wsl.wsl });
+    const args = bwrapArgs(app, false, { zone }, { ...linuxSystem(), wsl });
+    const r = run(bwrap.path, [...args, '/usr/bin/env', '-i', 'PATH=/usr/bin:/bin', `HOME=${path.join(zone, 'home')}`, '/bin/sh', '-c', script], { timeout: 60000 });
+    const out = r.out || '';
+    const fail = canaryVerdict(out);
+    if (r.code !== 0 || !/CANARY_DONE/.test(out)) return { ...base, reason: bwrapFailureReason({ bwrap, sysctl, stderr: r.err || out, wsl }) };
+    if (fail || fs.existsSync(outside)) return { ...base, reason: bwrapFailureReason({ bwrap, sysctl, canary: fail === 'interop' ? 'interop' : (fail || 'a write outside the app reached the disk'), wsl }) };
+    return { ...base, kind: 'bwrap', reason: null };
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
 
 const real = (p) => { try { return fs.realpathSync(p); } catch { return p; } };
@@ -199,6 +350,13 @@ export function rustSysroot() {
   if (d && path.isAbsolute(d) && fs.existsSync(path.join(d, 'bin', 'cargo'))) sysroot = real(d);
   return sysroot;
 }
+let ownCargo;
+const cargoIsOwn = () => {
+  if (ownCargo !== undefined) return ownCargo;
+  const w = run('/bin/sh', ['-c', 'command -v cargo']);
+  ownCargo = w.code === 0 && !!rustSysroot() && real(w.out.trim()) === real(path.join(rustSysroot(), 'bin', 'cargo'));
+  return ownCargo;
+};
 const TOOL_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 /** Folders reopened for reading: the project, its zone, the Node.js running ModJolt, ModJolt's own code, and Chrome named in CHROME. */
@@ -330,30 +488,118 @@ function seatbeltProfile(root, net, opts) {
   return lines.join('\n');
 }
 
-function bwrapArgs(root, net, opts) {
+// ---- what isolated steps may not write in the project, at any depth (the seatbelt regexes above, as rules
+// on a path's components; bubblewrap has no patterns, so on Linux existing ones are mounted read-only and new
+// ones are found after the step and moved aside, see bwrap-run.mjs)
+const DEP_FILES = ['package.json', 'package-lock.json', 'npm-shrinkwrap.json', 'yarn.lock', 'pnpm-lock.yaml', 'bun.lock', 'bun.lockb', 'go.mod', 'go.sum', 'Cargo.toml', 'Cargo.lock', 'pyproject.toml', 'uv.lock'];
+const PM_NAMES = ['.npmrc', '.yarnrc', '.yarnrc.yml', '.pnpmfile.js', '.pnpmfile.cjs', '.pnpmfile.mjs', 'pnpm-workspace.yaml', 'bunfig.toml', '.yarn/plugins', '.yarn/releases', '.yarn/patches', '.yarn/sdks', '__pycache__', '.git',
+  'go.work', 'go.work.sum', '.cargo/config', '.cargo/config.toml', 'rust-toolchain', 'rust-toolchain.toml', 'uv.toml', 'pip.conf', 'pip.ini', '.python-version'];
+const DEP_DIRS = ['node_modules', 'site-packages', '.venv', 'vendor'];
+const PROTECTED_SEQS = [...AGENT_DIRS, ...AGENT_FILES, ...PM_NAMES].map((s) => s.toLowerCase().split('/'));
+const DEP_LC = DEP_FILES.map((s) => s.toLowerCase());
+/** Whether an isolated step may not write this path of the project (path components relative to it). */
+export function protectedRel(segs, { install = false } = {}) {
+  const lc = segs.map((s) => s.toLowerCase());
+  const parents = segs.slice(0, -1);
+  // installs write the packages they unpack as published (some ship a .github or a CLAUDE.md)
+  if (install && parents.some((s) => DEP_DIRS.includes(s))) return false;
+  // Linux only so far: a Rust build script's own output folder (target/…/build/<crate>/out/), where crates copy
+  // the C sources they compile as published (jemalloc's, with its .github/workflows, for fd on Linux). macOS keeps
+  // refusing these (no app verified there reaches them)
+  if (process.platform !== 'darwin' && /(^|\/)target\/(.+\/)?build\/[^/]+\/out\//.test(`${parents.join('/')}/`)) return false;
+  const ends = (seq) => seq.length <= lc.length && seq.every((x, i) => lc[lc.length - seq.length + i] === x);
+  if (PROTECTED_SEQS.some(ends)) return true;
+  // the dependency files ModJolt screened: only install steps write them (dependency folders aside)
+  return !install && DEP_LC.includes(lc.at(-1)) && !parents.includes('node_modules');
+}
+/**
+ * Every protected path in the project, with what it is now (type, inode, size, change time: a change time
+ * cannot be set back). Not followed: links, and the inside of a protected folder (it is protected whole).
+ * .git and .apex are mounted read-only as a whole; .apex's folders a step may write are looked through.
+ */
+export function protectedScan(root, opts = {}) {
+  const r = real(root);
+  const found = new Map();
+  const fp = (st) => `${st.isDirectory() ? 'd' : st.isSymbolicLink() ? 'l' : 'f'}:${st.ino}:${st.size}:${st.ctimeMs}`;
+  const open = protectedInProject(r, opts).open.map((o) => path.relative(r, o));
+  const walk = (rel) => {
+    let ents;
+    try { ents = fs.readdirSync(path.join(r, rel), { withFileTypes: true }); } catch { return; }
+    for (const e of ents) {
+      const child = rel ? `${rel}/${e.name}` : e.name;
+      if (!rel && (e.name === '.git' || e.name === '.apex')) continue;
+      if (protectedRel(child.split('/'), opts)) {
+        try { found.set(child, fp(fs.lstatSync(path.join(r, child)))); } catch { /* gone */ }
+        continue;
+      }
+      if (e.isDirectory()) walk(child);
+    }
+  };
+  walk('');
+  for (const o of open) if (fs.existsSync(path.join(r, o))) {
+    // .apex/build, .apex/venv: the same rules inside (a build writing a package.json there is refused, as on macOS)
+    const sub = protectedScan(path.join(r, o), opts);
+    for (const [k, v] of sub) found.set(`${o}/${k}`, v);
+  }
+  return found;
+}
+
+const under = (p, d) => p === d || p.startsWith(d.endsWith('/') ? d : `${d}/`);
+/** What bubblewrap is given for a step (exported for tests; `sys` is the system it is made for). */
+export function bwrapArgs(root, net, opts, sys = linuxSystem()) {
   const home = real(os.homedir());
   const r = real(root);
   const prot = protectedInProject(r, opts);
   const a = ['--ro-bind', '/', '/', '--dev', '/dev', '--proc', '/proc', '--tmpfs', '/tmp'];
-  // people's files closed as a whole, then the step's own folders opened again
-  for (const p of ['/home', '/root', '/media', '/mnt', '/run/media', '/var/tmp']) if (fs.existsSync(p)) a.push('--tmpfs', p);
-  for (const p of readableRoots(r, opts.zone)) if (fs.existsSync(p)) a.push('--ro-bind', p, p);
-  for (const h of appHomes()) { const ah = real(h); if (fs.existsSync(ah)) a.push('--ro-bind', ah, ah); } // even when the apps folder is under /tmp
+  // people's files closed as a whole: the places they live, and every mount of a file system that holds them
+  // (a host's or Windows' shared folders, network shares, FUSE, removable drives) wherever it is mounted.
+  // Each becomes an empty, read-only folder; the step's own folders are mounted again on top.
+  const masks = [];
+  const mask = (p) => { if (!masks.some((m) => under(p, m))) { for (let i = masks.length - 1; i >= 0; i--) if (under(masks[i], p)) masks.splice(i, 1); masks.push(p); } };
+  // (a link is followed: /home is a link to /var/home on Fedora Silverblue; /var/run to /run almost everywhere)
+  const realOf = sys.realpath || real;
+  for (const p of LINUX_PRIVATE) if (sys.exists(p)) mask(sys.isLink(p) ? realOf(p) : p);
+  // the home folder wherever it is (HOME, and the account's own when HOME points elsewhere)
+  for (const h of [home, ...(sys.accountHome ? [sys.accountHome] : [])]) if (h && h !== '/' && sys.exists(h)) mask(realOf(h));
+  for (const p of userDataMounts(sys.mounts)) if (sys.exists(p)) mask(p);
+  // WSL: /run/WSL holds the socket that runs Windows programs (closed with /run); every Windows drive is masked above
+  if (sys.wsl && sys.wsl.wsl && sys.exists('/run/WSL')) mask('/run/WSL');
+  for (const m of masks) a.push('--tmpfs', m);
+  const hidden = (p) => [...masks, '/tmp'].some((m) => under(p, m));
+  // opened again (only where a mask hid them: elsewhere they are readable already)
+  for (const p of readableRoots(r, opts.zone)) if (hidden(p) && sys.exists(p)) a.push('--ro-bind', p, p);
+  for (const p of RUN_KEEP) if (sys.exists(p)) a.push('--ro-bind', p, p);
+  if (net && sys.resolv && hidden(sys.resolv) && sys.exists(sys.resolv)) a.push('--ro-bind', sys.resolv, sys.resolv);
   a.push('--bind', r, r);
   a.push('--bind', opts.zone, opts.zone);
+  // known secret places, where something opened above contains them
+  const bound = [r, real(opts.zone), ...readableRoots(r, opts.zone)];
   for (const s of SECRET_PATHS) {
     const p = path.join(home, s);
-    if (!fs.existsSync(p)) continue;
+    if (!bound.some((b) => under(p, b) && p !== b) || !fs.existsSync(p)) continue;
     if (fs.statSync(p).isDirectory()) a.push('--tmpfs', p);
     else a.push('--ro-bind', '/dev/null', p);
   }
-  for (const p of [...prot.dirs, ...prot.files]) if (fs.existsSync(p)) a.push('--ro-bind', p, p);
+  // ModJolt's records: the approvals, if an apps folder is inside something opened above
+  for (const h of appHomes()) { const f = path.join(real(h), '.approvals.json'); if (bound.some((b) => under(f, b)) && fs.existsSync(f)) a.push('--ro-bind', '/dev/null', f); }
+  // protected paths that exist (.git, .apex, agent instructions, package-manager configuration and, for all
+  // but installs, the dependency files, at any depth): read-only. New ones are moved aside afterwards (bwrap-run.mjs)
+  // (never a link: bubblewrap would follow it and mount what it points to, perhaps a file outside the project;
+  // a link that is replaced is found afterwards instead)
+  const isPlain = (p) => { try { return !fs.lstatSync(p).isSymbolicLink(); } catch { return false; } };
+  const ro = new Set([...prot.dirs, ...prot.files].filter(isPlain));
+  for (const rel of (opts.scan || protectedScan(r, opts)).keys()) if (isPlain(path.join(r, rel))) ro.add(path.join(r, rel));
+  for (const p of ro) a.push('--ro-bind', p, p);
   for (const o of prot.open) { fs.mkdirSync(o, { recursive: true }); a.push('--bind', o, o); }
-  if (!net) a.push('--unshare-net'); // Linux: a download step keeps the network (no per-port filter there)
-  // no view of the machine's other processes (/proc/<pid>/root, /proc/<pid>/environ), its IPC or the
-  // session's sockets (D-Bus: systemd-run, the keyring)
+  // masks become read-only only now: their mount points are made
+  for (const m of masks) a.push('--remount-ro', m);
+  // no network at all (loopback of its own), so no abstract sockets either; a download step keeps the network
+  // (Linux has no per-port or per-host filter here: see SECURITY.md)
+  if (!net) a.push('--unshare-net');
+  // no view of the machine's other processes (/proc/<pid>/root, /proc/<pid>/environ), its IPC, and no user
+  // namespaces of its own (the most common way into kernel bugs) where bubblewrap can refuse them
   a.push('--unshare-pid', '--unshare-ipc', '--unshare-uts', '--new-session', '--die-with-parent');
-  for (const p of ['/run/user', '/run/dbus', '/var/run/dbus']) if (fs.existsSync(p)) a.push('--tmpfs', p);
+  if (sys.disableUserns) a.push('--unshare-user', '--disable-userns');
   return a;
 }
 
@@ -365,7 +611,8 @@ const ENV_NEVER = /^(MODJOLT|APEX)_(OPERATOR_SIMULATION|HOME|INVOKE|RELEASE_URL|
 /** Environment for builds and checks: a short allow-list, secrets removed. Applied to every check, sandboxed or not. */
 export function safeEnv(extra = {}) {
   const env = {};
-  for (const [k, v] of Object.entries(process.env)) if (ENV_KEEP.test(k) && !ENV_NEVER.test(k) && !SECRET_ENV.test(k)) env[k] = v;
+  // (never WSL_INTEROP or any other WSL variable: they lead to the socket that runs Windows programs)
+  for (const [k, v] of Object.entries(process.env)) if (ENV_KEEP.test(k) && !ENV_NEVER.test(k) && !SECRET_ENV.test(k) && !/^WSL/.test(k)) env[k] = v;
   // every variable given to builds and checks under both names: MODJOLT_BUILD, MODJOLT_ROOT, … (documented)
   // and APEX_BUILD, APEX_ROOT, … (what mods made before the rename read; their checks keep working)
   const both = {};
@@ -380,7 +627,7 @@ const LIMITS = 'ulimit -n 4096 2>/dev/null; ';
 export const limited = (shellCommand) => LIMITS + shellCommand;
 /** The run where no sandbox exists: never for a project someone else's code ran in (fail closed). */
 export function unsandboxed(root, shellCommand) {
-  if (taintedProject(root)) throw new ApexError("Not run: someone else's code ran in this project, so its steps run only isolated, and this machine has no sandbox to isolate them.", 'use a Mac (macOS isolates every step), or start from a fresh copy of the app: modjolt get', 2);
+  if (taintedProject(root)) throw new ApexError(`Not run: someone else's code ran in this project, so its steps run only isolated, and this machine has no sandbox to isolate them${noSandboxWhy()}.`, 'modjolt doctor (what is missing), or start from a fresh copy of the app: modjolt get', 2);
   return ['/bin/sh', '-c', limited(shellCommand)];
 }
 
@@ -409,13 +656,88 @@ export function sandboxed(shellCommand, { root, net = false, build = false, inst
   // builds, checks and tests of a Go, Rust or Python (uv) app cannot fetch anything or a toolchain
   // (a snapshot made for the copy in use keeps the app in its tree/ folder)
   if (!install) env.push(...Object.entries(profileEnv(fs.existsSync(path.join(root, 'tree', '.git')) ? path.join(root, 'tree') : root)).map(([k, v]) => `${k}=${v}`));
-  if (rustSysroot()) env.push(`PATH=${path.join(rustSysroot(), 'bin')}:${process.env.PATH || '/usr/bin:/bin'}`, 'RUSTUP_AUTO_INSTALL=0');
+  // (only when the cargo found on PATH is not already the toolchain's own: a distribution's Rust has /usr as its
+  // root, and putting /usr/bin first would put its other programs, an older Go say, before the user's own)
+  if (rustSysroot() && !cargoIsOwn()) env.push(`PATH=${path.join(rustSysroot(), 'bin')}:${process.env.PATH || '/usr/bin:/bin'}`, 'RUSTUP_AUTO_INSTALL=0');
   // checks and builds that drive a browser get "$CHROME": a stand-in that asks ModJolt to start the real one
   if (kind === 'seatbelt' && !install) {
     const b = browserBroker(real(root), browserProfile);
     if (b) { opts.brokerSocket = b.socket; env.push(`CHROME=${writeShim(opts.zone)}`, `MODJOLT_BROWSER_SOCKET=${b.socket}`, `PUPPETEER_EXECUTABLE_PATH=${path.join(opts.zone, 'bin', 'chrome')}`); }
   }
+  // Linux: the browser runs inside the check's own sandbox (see linuxBrowser); never one named by the environment
+  if (kind === 'bwrap' && !install) env.push(`CHROME=${writeLinuxShim(opts.zone)}`, `PUPPETEER_EXECUTABLE_PATH=${path.join(opts.zone, 'bin', 'chrome')}`);
   shellCommand = limited(shellCommand);
   if (kind === 'seatbelt') return ['/usr/bin/sandbox-exec', '-p', seatbeltProfile(root, net, opts), ...env, '/bin/sh', '-c', shellCommand];
-  return ['bwrap', ...bwrapArgs(root, net, opts), ...env, '/bin/sh', '-c', shellCommand];
+  // Linux: started by a small runner outside the sandbox that moves aside, afterwards, any protected path the
+  // step made (bubblewrap cannot refuse a name that does not exist yet); see bwrap-run.mjs
+  recoverSweeps();
+  const scan = protectedScan(real(root), opts);
+  const spec = JSON.stringify({ root: real(root), install: !!install, build: !!build, records: sweepRecords() });
+  return [process.execPath, RUNNER, spec, '--', bwrapInfo().path, ...bwrapArgs(root, net, { ...opts, scan }), ...env, '/bin/sh', '-c', shellCommand];
+}
+
+// ---- Linux: protected paths a step made are moved aside after it (bwrap-run.mjs) ------------------------
+const RUNNER = path.join(path.dirname(fileURLToPath(import.meta.url)), 'bwrap-run.mjs');
+/** Where a runner records what it found before its step (so a runner stopped by force is swept later). */
+export const sweepRecords = () => path.join(stateHome(), 'sweeps');
+/**
+ * After a step: every protected path that is new, or not what it was, is renamed to "<name>.modjolt-blocked-<time>"
+ * (nothing is deleted: a moved original keeps its content). Returns the paths moved aside.
+ */
+export function sweepAfter(root, before, opts) {
+  const after = protectedScan(root, opts);
+  const bad = [];
+  for (const [rel, f] of after) if (before.get(rel) !== f) bad.push(rel);
+  const moved = [];
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\..*/, '');
+  for (const rel of bad) {
+    const p = path.join(root, rel);
+    let to = `${p}.modjolt-blocked-${stamp}`;
+    for (let i = 1; fs.existsSync(to); i++) to = `${p}.modjolt-blocked-${stamp}-${i}`;
+    try { fs.renameSync(p, to); moved.push(rel); } catch { moved.push(`${rel} (could not be moved aside)`); }
+  }
+  const gone = [...before.keys()].filter((rel) => !after.has(rel) && !fs.existsSync(path.join(root, rel)));
+  return { moved, gone };
+}
+/** Runners that were stopped by force (their process is gone): their sweep is done now. */
+export function recoverSweeps() {
+  let names = [];
+  try { names = fs.readdirSync(sweepRecords()).filter((n) => n.endsWith('.json')); } catch { return; }
+  for (const n of names) {
+    const f = path.join(sweepRecords(), n);
+    let rec;
+    try { rec = JSON.parse(fs.readFileSync(f, 'utf8')); } catch { continue; }
+    let alive = true;
+    try { process.kill(rec.pid, 0); } catch (e) { alive = e.code === 'EPERM'; }
+    if (alive) continue;
+    try { sweepAfter(rec.root, new Map(rec.before), rec); } finally { fs.rmSync(f, { force: true }); }
+  }
+}
+
+/**
+ * The browser for checks on Linux: Chromium or Chrome from the system (never a snap, which cannot start inside
+ * another sandbox), run by the check inside the check's own sandbox: same reads, writes and (no) network. Its own
+ * sandbox needs user namespaces, which isolated steps are refused where bubblewrap can refuse them, so it runs
+ * with --no-sandbox there: a page that took the browser over gets exactly what the check's own code already has.
+ */
+export function linuxBrowser() {
+  for (const c of ['/usr/bin/chromium', '/usr/lib/chromium/chromium', '/usr/bin/chromium-browser', '/usr/bin/google-chrome-stable', '/usr/bin/google-chrome', '/opt/google/chrome/chrome']) {
+    let p;
+    try { p = fs.realpathSync(c); } catch { continue; }
+    if (p.includes('/snap/')) continue;
+    let head = '';
+    try { const fd = fs.openSync(p, 'r'); const b = Buffer.alloc(4096); head = b.toString('latin1', 0, fs.readSync(fd, b, 0, 4096, 0)); fs.closeSync(fd); } catch { continue; }
+    if (head.startsWith('#!') && /\bsnap\b/.test(head)) continue; // Ubuntu's chromium-browser: a snap launcher
+    return c;
+  }
+  return null;
+}
+function writeLinuxShim(zone) {
+  const f = path.join(zone, 'bin', 'chrome');
+  fs.mkdirSync(path.dirname(f), { recursive: true });
+  const b = linuxBrowser();
+  const noSb = bwrapInfo() && bwrapInfo().disableUserns ? ' --no-sandbox' : '';
+  fs.writeFileSync(f, b ? `#!/bin/sh\nexec "${b}"${noSb} "$@"\n`
+    : '#!/bin/sh\necho "modjolt: no browser is available to isolated checks on this Linux machine (install chromium from your distribution, not as a snap)" >&2\nexit 2\n', { mode: 0o755 });
+  return f;
 }

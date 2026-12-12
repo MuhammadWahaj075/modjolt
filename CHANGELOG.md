@@ -7,6 +7,18 @@
 - **Fixed:** Rust installed with rustup (`~/.cargo/bin`) could not run in the sandbox at all (`cargo: command not found`). Isolated runs now use the default toolchain's own programs, opened read-only.
 - **Fixed:** the zone of an isolated Go install could not be removed (Go makes its module cache read-only); `-modcacherw`.
 - **Fixed:** an export says when a mod changes the app's dependencies (it said `none`), reports `modjolt test` when it ran, and says install scripts run sandboxed without network.
+- **Linux (bubblewrap), made safe and tested in virtual machines** (Debian 13 aarch64: every ecosystem end to end; Ubuntu 24.04: fails closed by default). It was written but had never run; its first run (rc.23 on Debian 13) found real gaps, all fixed:
+  - A check could write under the home folder and other closed folders (into a throwaway folder that hid the failure): every closed folder is now read-only, as on macOS.
+  - Agent instructions, package-manager configuration and dependency files that did not exist yet (an `AGENTS.md`, a `sub/.npmrc`) could be made, and none at any depth was protected: existing ones are now mounted read-only, and a new one is renamed `*.modjolt-blocked-*` when the step ends and the step fails (bubblewrap cannot refuse a name that does not exist yet).
+  - Checks could reach every socket in `/run` (the container engine's, ssh's, and systemd-resolved's, which answers name lookups without network) and read ModJolt's approvals and other apps in the apps folder: all of `/run` is closed, and only the app, its zone and its toolchains are opened again.
+  - Mounts that hold people's files anywhere (9p, drvfs, virtiofs, network shares, FUSE, removable drives, from `/proc/self/mountinfo`) are closed; WSL: also `/run/WSL`, and no `WSL*` variable reaches a step (implemented, not verified on Windows).
+  - Steps can no longer make user namespaces of their own (bubblewrap 0.8 or later); every process a step starts ends with it.
+  - A protected file that is a link was mounted by following it (a link to a file outside the project would have opened it): links are never mounted.
+  - With the distribution's Rust installed, `/usr/bin` was put first on every step's `PATH`, so an older Go there was used instead of the user's.
+- **New:** the Linux sandbox is probed with the flags every step uses and a canary inside (ModJolt's state unreadable, no write outside the app reaching the disk, no network, no D-Bus, session or name-lookup socket, on WSL no Windows program). The reason there is no sandbox (bubblewrap missing or setuid, `kernel.apparmor_restrict_unprivileged_userns`, `kernel.unprivileged_userns_clone`, `user.max_user_namespaces`, a container, a failed canary) is in every "no sandbox" message and in the new `modjolt doctor`.
+- **New:** checks on Linux can drive a browser: `$CHROME` is the system's Chromium or Chrome inside the check's own sandbox (not a snap). Before, Linux checks got no browser.
+- **Changed:** when a step runs past its time limit on Linux, it is asked to stop first, and killed 5 seconds later.
+- Tests: `test/linux.test.mjs` (WSL detection, mount masking and arguments from fixtures on every platform; on Linux the macOS canaries' equivalent, run for real). Tests that assumed macOS or the machine's git defaults now hold on Linux with the same intent.
 
 
 ## 0.3.0-rc.23

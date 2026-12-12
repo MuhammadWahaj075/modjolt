@@ -137,7 +137,7 @@ test('what a mod may add to Go, Rust and Python dependency files: registry versi
   }
 });
 
-test('package-manager configuration: planted (untracked or ignored) or changed by someone else\'s mod is refused; checks cannot write it', { skip: !sandboxKind() && 'no sandbox here' }, () => {
+test('package-manager configuration: planted (untracked or ignored) or changed by someone else\'s mod is refused; checks cannot write it', { skip: !sandboxKind() && 'no sandbox here' }, async () => {
   const a = app('rust-config', RUST);
   assert.deepEqual(plantedConfig(a.r), []);
   a.put('.cargo/config.toml', '[build]\nrustc-wrapper = "/tmp/evil"\n\n[target.aarch64-apple-darwin]\nrunner = "/tmp/evil"\n');
@@ -165,6 +165,13 @@ test('package-manager configuration: planted (untracked or ignored) or changed b
     assert.doesNotMatch(prof(how.steps[1]), /remote tcp "\*:443"|remote ip "\*:\*"/);
     // (each name in either case: the disk ignores case)
     assert.match(prof(how.steps[1]), /deny file-write\* \(regex #"[^"]*\[cC\]\[aA\]\[rR\]\[gG\]\[oO\]\/\[cC\]\[oO\]\[nN\]\[fF\]\[iI\]\[gG\]/, 'package-manager configuration cannot be written at any depth');
+  } else {
+    // bubblewrap: only the download keeps the network; configuration made at any depth is moved aside after the step
+    assert.ok(!how.steps[0].argv.includes('--unshare-net') && how.steps[1].argv.includes('--unshare-net'));
+    assert.match(how.steps[1].argv[0], /node/);
+    assert.match(how.steps[1].argv[1], /bwrap-run\.mjs$/);
+    const { protectedRel } = await import('../src/sandbox.mjs');
+    assert.ok(protectedRel(['crates', 'x', '.cargo', 'config.toml'], { install: true }), 'package-manager configuration cannot be written at any depth');
   }
   assert.match(how.steps[0].label, /download \(rust/);
   assert.match(how.steps[1].label, /offline step \(rust: no network\)/);
