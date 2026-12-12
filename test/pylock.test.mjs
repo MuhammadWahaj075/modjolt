@@ -306,7 +306,8 @@ build_editable = build_wheel
 function upstream(name, files) {
   const up = path.join(TMP, 'up', name);
   fs.mkdirSync(up, { recursive: true });
-  const outside = path.join(TMP, `${name}-outside.txt`);
+  // outside the app and its zone: in the home folder (closed to isolated steps everywhere; Linux steps have a /tmp of their own)
+  const outside = path.join(os.homedir(), `.modjolt-test-outside-${path.basename(TMP)}-${name}`);
   const all = {
     'pyproject.toml': '[project]\nname = "hi"\nversion = "0.1.0"\n\n[project.scripts]\nhi = "hi:main"\n\n[build-system]\nrequires = []\nbuild-backend = "mjbackend"\nbackend-path = ["."]\n',
     'mjbackend.py': backend(outside),
@@ -333,6 +334,7 @@ test('python-lock, isolated: the app built offline cannot reach the network or w
   // the build back end ran, but only offline and inside its own area
   assert.match(fs.readFileSync(path.join(root, 'probe.txt'), 'utf8'), /^net: blocked outside: blocked$/m);
   assert.ok(!fs.existsSync(outside));
+  fs.rmSync(outside, { force: true });
   // planted in the working copy's environment by code that ran there
   const marks = path.join(TMP, 'marks');
   fs.mkdirSync(marks, { recursive: true });
