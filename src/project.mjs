@@ -724,11 +724,8 @@ export function installRun(project, where, cfg, cmd, opts = {}) {
     const app = fs.existsSync(path.join(where, 'tree', '.git')) ? path.join(where, 'tree') : where;
     const split = pythonLockSplit(app, cmd, { ...opts, stage: path.join(where, '.apex', 'tmp', 'pylock') });
     if (split.refused) throw new ApexError(`Dependencies were not installed: ${split.refused}. Nothing ran.`, 'fix that, then: modjolt install', 2);
-    const env = { ...process.env, ...zoneEnv(project) };
-    return { steps: [
-      { label: `download (${split.pm}: pinned by the lock file, nothing built or run)`, argv: ['/bin/sh', '-c', split.fetch], env, retryOnNetwork: true },
-      { label: `offline step (${split.pm})`, argv: ['/bin/sh', '-c', split.scripts], env },
-    ] };
+    // (one step: not isolated, so not reported as the two isolated ones)
+    return { steps: [{ label: 'install', argv: ['/bin/sh', '-c', `${split.fetch} && ${split.scripts}`], env: { ...process.env, ...zoneEnv(project) } }] };
   }
   return { steps: [{ label: 'install', argv: ['/bin/sh', '-c', cmd], env: { ...process.env, ...zoneEnv(project) } }] };
 }
