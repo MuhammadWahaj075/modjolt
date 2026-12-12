@@ -988,7 +988,11 @@ test('the approval shows exactly what is approved: commands in full, check files
 test('a whole set-up from someone else: its test command is shown, never taken over before or without approval', () => {
   const a = project('packtest-a');
   addDouble(a);
-  const canary = path.join(TMP, `packtest-canary-${process.pid}`);
+  // the canary's path travels in the exported set-up (as the test command), and an export refuses any path inside
+  // the home folder: so it lives outside the home folder, also when TMPDIR is inside it
+  const home = fs.realpathSync(os.homedir());
+  const outside = [fs.realpathSync(os.tmpdir()), fs.realpathSync('/tmp')].find((d) => !(d === home || d.startsWith(home + path.sep)));
+  const canary = path.join(fs.mkdtempSync(path.join(outside, 'mj-packtest-')), 'canary');
   ok(a.run('config', 'test', `echo ran > ${canary}`));
   ok(a.run('export', '--all', '--to', path.join(TMP, 'packtest-out')));
   const b = project('packtest-b');

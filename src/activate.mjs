@@ -14,7 +14,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ApexError, execLogged, git, readJson, secs, writeJson } from './util.mjs';
 import { approvalOf } from './trust.mjs';
-import { adir, hasThirdParty, headSha, installRun, isDirty, loadMod, runInstallSteps, unreviewed } from './project.mjs';
+import { adir, hasThirdParty, headSha, installRun, isDirty, loadMod, profileFor, runInstallSteps, unreviewed } from './project.mjs';
+import { pickPython, pythonUnchanged, sealPython } from './pyseal.mjs';
 import { activeHome, unsandboxed, markUntrusted, noSandboxWhy, safeEnv, sandboxKind, sandboxed, taintedProject, zoneDir } from './sandbox.mjs';
 
 export const activeBase = (root) => activeHome(root);
@@ -51,7 +52,8 @@ export async function activate(root, cfg, { note = () => {} } = {}) {
   }
   const sha = headSha(root);
   const cur = activeState(root);
-  if (cur && cur.sha === sha && fs.existsSync(cur.build)) return { changed: false, sha };
+  // (a sealed Python app is made again when the interpreter it was made with is gone or changed)
+  if (cur && cur.sha === sha && fs.existsSync(cur.build) && pythonStill(cur.dir)) return { changed: false, sha };
   const t0 = Date.now();
   const base = activeBase(root);
   fs.mkdirSync(base, { recursive: true });
@@ -87,13 +89,16 @@ export async function activate(root, cfg, { note = () => {} } = {}) {
     const w = git(root, ['worktree', 'add', '-q', '--detach', '-f', wtree, sha], { ok: true });
     if (w.code !== 0) throw new ApexError(`could not prepare the copy in use: ${w.err.trim()}`);
     fs.mkdirSync(wbuild, { recursive: true });
+    // a Python (uv) app to be sealed: the interpreter is chosen and recorded here, by ModJolt, before anything
+    // isolated runs; the install is made for exactly it (pyseal.mjs)
+    const py = untrusted && cfg.commands?.install && profileFor(wtree)?.id === 'uv' && /\buv sync\b/.test(cfg.commands.install) ? pickPython(wtree, cfg.commands.install) : null;
     // dependencies: the user's own install command, run in the snapshot itself (a Python
     // environment installed "editable" would otherwise point back at the working copy).
     // Nothing is copied from the working copy's dependency folders: checks may write there,
     // and what the user runs must not inherit what a check left behind.
     if (cfg.commands?.install) {
       note('  preparing the copy in use: installing its dependencies…');
-      const how = installRun(root, work, cfg, cfg.commands.install);
+      const how = installRun(root, work, cfg, cfg.commands.install, py ? { python: py.path, sealed: true } : {});
       const r = await runInstallSteps(how, { cwd: wtree, timeoutMs: 1800 * 1000, logFile: slog });
       keepLog();
       if (r.code !== 0) throw new ApexError(`installing the dependencies of the copy in use failed (${cfg.commands.install}); see ${log}`);
@@ -110,7 +115,8 @@ export async function activate(root, cfg, { note = () => {} } = {}) {
     }
     if (untrusted) {
       note('  preparing the copy in use: sealing it…');
-      seal(root, sha, work, dir);
+      seal(root, sha, work, dir, py);
+      if (py) writeJson(path.join(dir, 'python.json'), py);
       removeSnapshot(root, work);
       fs.rmSync(zoneDir(work), { recursive: true, force: true }); // that step's own zone: never used again
     }
@@ -140,7 +146,7 @@ export async function activate(root, cfg, { note = () => {} } = {}) {
  * APFS), so no hard link or open file of a process that is still running reaches it. A link that leads
  * back to a place any isolated step could write stops it: nothing of that is used.
  */
-function seal(root, sha, work, dir) {
+function seal(root, sha, work, dir, py = null) {
   const tree = path.join(dir, 'tree');
   const wtree = path.join(work, 'tree');
   const w = git(root, ['worktree', 'add', '-q', '--detach', '-f', tree, sha], { ok: true });
@@ -149,6 +155,9 @@ function seal(root, sha, work, dir) {
   const made = git(wtree, ['ls-files', '--others', '--directory', '-z'], { ok: true }).out.split('\0').filter(Boolean);
   for (const rel of made) clone(path.join(wtree, rel.replace(/\/$/, '')), path.join(tree, rel.replace(/\/$/, '')));
   clone(path.join(work, 'build'), path.join(dir, 'build'));
+  // a Python environment is not sealed as it is (its python is a link out of the copy): its site-packages,
+  // checked against the packages' records, and programs ModJolt writes itself (pyseal.mjs)
+  if (py) sealPython(path.join(wtree, '.apex', 'venv'), path.join(tree, '.apex', 'venv'), py, root);
   const bad = linksLeaving(dir);
   if (bad.length) throw new ApexError(`the copy in use was not made: ${bad.length} link(s) in what the install or build made lead outside the copy (absolute, or out of it) (${bad.slice(0, 3).join(', ')}). Nothing of it was used.`, 'modjolt status', 2);
 }
@@ -179,6 +188,8 @@ export function linksLeaving(dir) {
   walk(dir);
   return bad;
 }
+
+const pythonStill = (dir) => { const f = path.join(dir, 'python.json'); return !fs.existsSync(f) || pythonUnchanged(readJson(f, null)); };
 
 function removeSnapshot(root, dir) {
   git(root, ['worktree', 'remove', '--force', path.join(dir, 'tree')], { ok: true });

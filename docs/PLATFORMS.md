@@ -15,12 +15,23 @@ In these runs the person's approval of the imported mod was not given (only a pe
 | npm, pnpm, Yarn | the app's lock file | verified | unchanged: download with install scripts off, then scripts with no network |
 | Go | `go.mod` + `go.sum` | verified (gotify/server v3.2.0, cgo + SQLite) | download: `go mod download` with `GOFLAGS=-mod=readonly`, `GOTOOLCHAIN=local`, `GOWORK=off`, `GOENV=off`, default proxy, checksum database on. Offline: `go mod verify` with `GOPROXY=off`. Builds/checks/tests: `GOPROXY=off GOTOOLCHAIN=local GOFLAGS=-mod=readonly` |
 | Rust | `Cargo.toml` + `Cargo.lock` | verified (sharkdp/fd v10.5.2) | download: `cargo fetch --locked` (downloads only; build scripts and proc macros run only when compiling). Offline: `cargo fetch --locked --offline`. Builds/checks/tests: `CARGO_NET_OFFLINE=true`, the default toolchain's own `cargo`/`rustc` (never the rustup proxy, so a `rust-toolchain` file cannot choose or download a toolchain) |
-| Python with uv | `pyproject.toml` + `uv.lock`, `uv` installed | builds only (cookiecutter v2.7.1) | download: `uv sync --frozen --no-build --no-install-workspace` (wheels only, nothing built) plus the wheels of the `[build-system]` back end. Offline: `uv sync --frozen --offline` builds the project and any source-only package. `modjolt use --link` (the sealed copy you run) is refused: a virtual environment's `python` is a link to the interpreter outside the copy, which the seal does not accept |
+| Python with uv | `pyproject.toml` + `uv.lock`, `uv` and a system Python installed | verified (cookiecutter v2.7.1) | download: `uv sync --frozen --no-build --no-install-workspace` (wheels only, nothing built) plus the wheels of the `[build-system]` back end. Offline: `uv sync --frozen --offline` builds the project and any source-only package. `modjolt use --link`: see "Python in the copy you run" below |
 | Python without `uv.lock` | `requirements.txt`, `setup.py`, unlocked `pyproject.toml` | not supported | nothing pins and hashes what would be fetched, and building a source package runs its code while downloading |
 | No dependencies (shell scripts, config) | nothing | verified | no install step; checks still isolated |
 | Anything else (Ruby, PHP, Java, .NET, `make deps`, …) | | not supported | fails closed with the list above |
 
 Refused in every ecosystem: a mod that changes package-manager configuration (`.npmrc`, `.yarnrc*`, `.cargo/config(.toml)`, `rust-toolchain(.toml)`, `go.work`, `uv.toml`, `pip.conf`, `.python-version`, …), such files git does not track found in the app, and dependency sources other than the public registries added by a mod (Go `replace` to a folder; Cargo git, other registries, `[patch]`, paths leading out of the app; uv git, path, URL sources and index settings).
+
+### Python in the copy you run
+
+A virtual environment cannot be sealed as it is: its `python` is a link to an interpreter outside the copy, and its scripts name the folder they were installed in. The seal still refuses every link that leads out of the copy; instead, for an app someone else's code ran in, the copy you run keeps no environment:
+
+- Before anything isolated runs, ModJolt picks the interpreter itself: a system Python (`uv python find --no-managed-python --no-project --no-config`, nothing downloaded; never one uv downloaded or manages, never one a file in the app names), for the version the install command asks for (`--python 3.13`) or the app's `requires-python`. It records its real path, version and SHA-256 next to the copy (`python.json`).
+- The isolated install builds for exactly that interpreter (`--python <its path>`), installs the app as a package instead of a link back to its folder (`--no-editable`) and copies files instead of linking them to the cache (`--link-mode=copy`).
+- Only `site-packages` is sealed, without compiled files, and every file in it must be listed with its SHA-256 and size in the RECORD of the package that installed it: a file no package lists (a planted `.pth`, `sitecustomize.py`) stops the seal.
+- The programs in `.apex/venv/bin/` (`python`, and each console script the packages declare) are written by ModJolt: shell scripts that check the interpreter's SHA-256 every time (a changed or removed Python is refused; `modjolt use --link` makes the copy again) and start it with `-I -S -B`: no `PYTHON*` variables, no user or system site folder, no `.pth` file processed and no `sitecustomize` imported (even ones a package ships), not the current folder on the path, no bytecode written into the copy. The copy's `site-packages` comes after the standard library.
+
+Limits: a package that needs a `.pth` file to work (a few namespace packages, some plugins) fails visibly; `sys.prefix` is the interpreter's, not an environment's; the sealed `python` runs a module (`-m`), code (`-c`) or a script, not the interactive prompt. Your own app in a project no one else's code ran in keeps its ordinary environment.
 
 Python packages with no wheel for the chosen interpreter stop the download step (nothing is built there). Pick a Python they have wheels for: `modjolt config install "UV_PROJECT_ENVIRONMENT=.apex/venv uv sync --frozen --python 3.13"`.
 
@@ -36,7 +47,7 @@ The same profiles and the same two install steps as on macOS, isolated by bubble
 
 | Where | Arch, kernel | bubblewrap | Status | Notes |
 |---|---|---|---|---|
-| Debian 13 (trixie), Lima VM | aarch64, 6.12 | 0.12.0 | verified (VM) | npm/pnpm (json-server v1.0.0-beta.15), Go (gotify/server v3.2.0, cgo + SQLite, Go 1.26.12), Rust (fd v10.5.2, rustup 1.91.0), a shell app; test suite and Linux canaries pass |
+| Debian 13 (trixie), Lima VM | aarch64, 6.12 | 0.12.0 | verified (VM) | npm/pnpm (json-server v1.0.0-beta.15), Go (gotify/server v3.2.0, cgo + SQLite, Go 1.26.12), Rust (fd v10.5.2, rustup 1.91.0), Python with uv (cookiecutter v2.7.1 with Debian's Python 3.13.5 and uv 0.10.9 from its release, SHA-256 checked; the copy you run included), a shell app; test suite and Linux canaries pass |
 | Ubuntu 24.04, Lima VM, defaults | aarch64, 6.8 | 0.9.0 | fails closed (VM) | AppArmor restricts unprivileged user namespaces (`kernel.apparmor_restrict_unprivileged_userns = 1`): no sandbox, reason shown, nothing of someone else's code runs |
 | Ubuntu 24.04 with an AppArmor profile for bubblewrap | aarch64, 6.8 | 0.9.0 | canaries pass (VM) | the profile below; full e2e not run there |
 | x86_64, other distributions (Fedora, Arch, …), laptops and desktops with a graphical session | | | not verified | needs real hardware or users; nothing in the profiles is specific to aarch64 |

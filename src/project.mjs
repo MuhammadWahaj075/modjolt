@@ -361,16 +361,23 @@ const PROFILES = [
     // 1. the lock file's wheels only (pinned and hashed; nothing is built, so nothing runs), and the wheels
     //    of the build back end the project names, into the cache; 2. without network: the project itself
     //    and any source-only package are built from that cache
-    fetch: (app, cmd) => {
+    // for the sealed copy the user runs (activate.mjs, pyseal.mjs): built for the exact interpreter ModJolt chose
+    // and recorded (--python <its real path>), the app installed as a package rather than a link back to its
+    // folder (--no-editable), every file copied rather than linked into the cache (--link-mode=copy)
+    fetch: (app, cmd, o = {}) => {
       const py = (cmd.match(/ --python ([0-9][\w.]*)$/) || [])[1];
       const req = buildRequires(app);
       if (!req) return null;
-      const p = py ? ` --python ${py}` : '';
-      return `export UV_PYTHON_DOWNLOADS=never UV_PROJECT_ENVIRONMENT=.apex/venv; uv sync --frozen --no-build --no-install-workspace${p} && uv venv -q --allow-existing "$TMPDIR/modjolt-build-backend"${p} && uv pip install -q --no-build -p "$TMPDIR/modjolt-build-backend" ${req.map(quoteArg).join(' ')}`;
+      const p = o.python ? ` --python ${quoteArg(o.python)}` : py ? ` --python ${py}` : '';
+      const lm = o.sealed ? ' --link-mode=copy' : '';
+      // (a project that names no build requirements needs no back end)
+      const backend = req.length ? ` && uv venv -q --allow-existing "$TMPDIR/modjolt-build-backend"${p} && uv pip install -q --no-build${lm} -p "$TMPDIR/modjolt-build-backend" ${req.map(quoteArg).join(' ')}` : '';
+      return `export UV_PYTHON_DOWNLOADS=never UV_PROJECT_ENVIRONMENT=.apex/venv; uv sync --frozen --no-build --no-install-workspace${p}${lm}${backend}`;
     },
-    offline: (app, cmd) => {
+    offline: (app, cmd, o = {}) => {
       const py = (cmd.match(/ --python ([0-9][\w.]*)$/) || [])[1];
-      return `UV_PYTHON_DOWNLOADS=never UV_PROJECT_ENVIRONMENT=.apex/venv uv sync --frozen --offline${py ? ` --python ${py}` : ''}`;
+      const p = o.python ? ` --python ${quoteArg(o.python)}` : py ? ` --python ${py}` : '';
+      return `UV_PYTHON_DOWNLOADS=never UV_PROJECT_ENVIRONMENT=.apex/venv uv sync --frozen --offline${p}${o.sealed ? ' --no-editable --link-mode=copy' : ''}`;
     },
     env: () => ({ UV_OFFLINE: '1', UV_PYTHON_DOWNLOADS: 'never', PIP_NO_INDEX: '1' }),
     config: /(^|\/)(uv\.toml|pip\.conf|pip\.ini|\.python-version)$/,
@@ -396,7 +403,7 @@ const SUPPORTED = 'npm, pnpm or Yarn (package lock), Go (go.sum), Rust (Cargo.lo
  * Both steps keep the sandbox's read and write limits. Returns the two commands, or null when the
  * command is not one of the package managers this split is known for (then nothing is installed).
  */
-export function splitInstall(root, cmd) {
+export function splitInstall(root, cmd, opts = {}) {
   const c = cmd.trim();
   if (/[;&|`]|\$\((?!sed -n 's\/\^yarnPath: \*\/\/p' \.yarnrc\.yml\))/.test(c.replace(/^npm ci \|\| npm install --no-package-lock$/, 'npm ci'))) return null;
   // Go, Rust, Python with uv: the profile's own two steps stand in for the recorded command
@@ -406,9 +413,9 @@ export function splitInstall(root, cmd) {
     if (p !== prof) return { refused: `the install command is for ${prof.name}, and this app has no ${prof.manifest} at its top` };
     if (!fs.existsSync(path.join(root, prof.lock))) return { refused: `this ${prof.name} app has no ${prof.lock}, so the exact versions to download are not pinned` };
     if (prof.tool && run('/bin/sh', ['-c', `command -v ${prof.tool}`]).code !== 0) return { refused: `${prof.tool} is not installed on this machine` };
-    const fetch = prof.fetch(root, c);
+    const fetch = prof.fetch(root, c, opts);
     if (!fetch) return { refused: `the build requirements in ${prof.manifest} ([build-system] requires) are not plain package names and versions` };
-    return { fetch, scripts: prof.offline(root, c), pm: prof.id };
+    return { fetch, scripts: prof.offline(root, c, opts), pm: prof.id };
   }
   // someone else's code: only the lock file's exact versions (no fallback to an unpinned install)
   if (/^npm ci \|\| npm install --no-package-lock$/.test(c)) return { fetch: 'npm ci --ignore-scripts', scripts: 'npm rebuild', pm: 'npm' };
@@ -645,7 +652,7 @@ export function plantedConfig(where) {
 }
 
 /** How the dependency install runs: a list of steps (argv and environment). */
-export function installRun(project, where, cfg, cmd) {
+export function installRun(project, where, cfg, cmd, opts = {}) {
   // someone else's mod is in the app, or its code ran here before (that never stops counting: what it
   // left may still be in the folder, or still running): the install is isolated
   if (hasThirdParty(project, cfg) || taintedProject(project)) {
@@ -662,7 +669,7 @@ export function installRun(project, where, cfg, cmd) {
     if (risky.length) throw new ApexError(`Dependencies were not installed: someone else's mod brings ${risky.slice(0, 3).join('; ')}. Code from such a source can run while dependencies are downloaded, so an isolated install cannot be promised for it. Nothing ran.`, 'remove the mod: modjolt remove <mod>   (or ask its author to use registry versions)', 2);
     const planted = plantedConfig(app);
     if (planted.length) throw new ApexError(`Dependencies were not installed: package-manager configuration that git does not track is in the app (${planted.slice(0, 3).join(', ')}). It may have been left by code that ran here. Nothing ran.`, `look at it, remove it if you did not put it there, then: modjolt install`, 2);
-    const split = splitInstall(app, cmd);
+    const split = splitInstall(app, cmd, opts);
     if (split?.refused) throw new ApexError(`Dependencies were not installed: with someone else's code in this app now or before, ModJolt installs only in its two isolated steps, and ${split.refused}. Nothing ran.`, 'fix that (or remove the mod), then: modjolt install', 2);
     // a Python app without uv.lock: nothing pins and hashes what pip or uv would fetch, and building a
     // source package or running setup.py runs its code while it downloads
