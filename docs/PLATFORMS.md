@@ -67,6 +67,18 @@ What a step gets on Linux, compared with macOS:
 
 Detected from the `WSLInterop` binfmt entry, `WSL_DISTRO_NAME` or "microsoft" in `/proc/version`. Then, on top of the above: every drvfs or 9p mount (the Windows drives, wherever `automount.root` puts them) and `/run/WSL` (the interop socket) are closed, no `WSL*` variable reaches a step, and the probe needs a file starting with "MZ" to be refused by the kernel inside the sandbox. With Windows interop on, the kernel hands such a file to Windows, outside any Linux sandbox, so ModJolt refuses to isolate there: turn interop off for the distribution (`[interop] enabled=false` in `/etc/wsl.conf`, then `wsl --shutdown`). Covered by unit tests with fixtures only; it has never run on Windows.
 
+## Config overlays (Omarchy)
+
+An app the user configures rather than builds: a mod is files in the app's user-config template (Omarchy: `config/`, which its installer copies to `~/.config`), and `modjolt use --overlay` writes them into the user's own folder (see `src/overlay.mjs`, and `examples/omarchy-global-workspaces`). The copy is the app's source at the commit of the installed version, pinned by a recorded version line (`modjolt config version "pacman -Q omarchy hyprland"`, then `--pin`); nothing is written while another version is installed. Checks of a config overlay run only isolated, also for the user's own mods: on a machine without a sandbox they do not run (fails closed).
+
+| Where | Arch | Omarchy, Hyprland | bubblewrap | Status | Notes |
+|---|---|---|---|---|---|
+| Try Omarchy aarch64 `edge` image in QEMU (Hypervisor.framework), one virtual display plus `hyprctl output create headless` | aarch64, kernel 7.3.6 | omarchy-dev 4.0.0.r8675.gf72858e, Hyprland 0.57.2 | 0.13.1 (installed in that image as a dependency of glycin and webkit2gtk) | verified (VM) | create, checks (isolated), install into `~/.config`, undo, recovery after a killed install, export, import into a fresh VM state; the installed overlay then exercised in the VM's real Hyprland session (two outputs, keys dispatched through `hyprctl`). Update: see the example's README |
+| Without bubblewrap | | | missing | fails closed | `modjolt check` refuses with the reason (`modjolt doctor`); a user installs it with `sudo pacman -S bubblewrap` |
+| x86_64, the stable channel, real monitors and docks, GPUs (Intel, AMD, Nvidia) | | | | not verified | needs real hardware or users |
+
+The checks cannot start a private Hyprland inside the sandbox: Hyprland 0.57's backend library (aquamarine 0.16) will not start with only its headless backend (no device to allocate buffers from), its nested (Wayland) backend needs a host compositor offering `wl_compositor` 6 and `xdg_wm_base` 6 (sway 1.12 and weston 15 offer 5), and a virtual KMS device (`vkms`, which needs root to load) is taken over by the user's running session as a second GPU. So the example's checks run Omarchy's real Lua configuration, at the pinned commit, under a stand-in for Hyprland's Lua API that models monitors and workspaces, and Hyprland's own `--verify-config` for the configuration errors. They never reach the user's session (`/run` and the home folder are closed to them).
+
 ## Windows (native)
 
 Not supported: no sandbox ModJolt can use (fails closed). Use WSL2.

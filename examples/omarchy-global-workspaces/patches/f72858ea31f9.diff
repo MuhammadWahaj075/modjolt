@@ -1,0 +1,89 @@
+diff --git a/config/hypr/global-workspaces.lua b/config/hypr/global-workspaces.lua
+new file mode 100644
+index 0000000000000000000000000000000000000000..5f642721cf2327739ba2b34a8bde38a6e1c00949
+--- /dev/null
++++ b/config/hypr/global-workspaces.lua
+@@ -0,0 +1,72 @@
++-- Global workspaces 1-10, shared by every monitor (as before Omarchy gave each
++-- monitor its own block of ten: 1-10, 11-20, ...).
++--
++-- Omarchy's default/hypr/monitor-workspaces.lua renumbers workspaces into
++-- per-monitor blocks on every start, reload and monitor plug, and its keys go to
++-- the focused monitor's block. This file, loaded after Omarchy's defaults, swaps
++-- that module's actions for plain global ones and makes its reconciling a no-op.
++-- The bar dispatches `o.workspaces.focus(...)` by name, so it uses these too; the
++-- default keys captured the old actions when they were bound, so they are bound
++-- again here. Idea from discussion #17647 (omacom/omarchy).
++--
++-- The bar labels each monitor with the block Omarchy wrote to
++-- ~/.local/state/omarchy/monitors/workspaces. Nothing writes that file while this
++-- is loaded, so it is removed: every bar then labels workspaces 1-10. Omarchy
++-- writes it again from scratch once this file is no longer loaded.
++
++local paths = require("default.hypr.paths")
++local ws = o.workspaces
++
++os.remove(paths.state_home .. "/omarchy/monitors/workspaces")
++-- (where Omarchy kept it before monitors/)
++os.remove(paths.state_home .. "/omarchy/monitor-workspaces")
++
++local function action(fn, expression)
++  o.bind_expressions[fn] = expression
++  return fn
++end
++
++function ws.reconcile() end
++
++function ws.workspace_id(_, slot)
++  return slot
++end
++
++-- The bar passes its monitor's name as a second argument; a global workspace
++-- lives wherever it is, so that is ignored.
++function ws.focus(slot)
++  return action(function()
++    hl.dispatch(hl.dsp.focus({ workspace = tostring(slot) }))
++  end, "o.workspaces.focus(" .. slot .. ")")
++end
++
++function ws.move_window(slot, follow)
++  return action(function()
++    local window = hl.get_active_window()
++    if window then
++      hl.dispatch(hl.dsp.window.move({ workspace = tostring(slot), follow = follow ~= false, window = "address:" .. window.address }))
++    end
++  end, "o.workspaces.move_window(" .. slot .. (follow == false and ", false" or "") .. ")")
++end
++
++function ws.move_to_monitor(direction)
++  return action(function()
++    local target = hl.get_monitor(direction)
++    if target then
++      hl.dispatch(hl.dsp.workspace.move({ monitor = target.name }))
++    end
++  end, "o.workspaces.move_to_monitor(\"" .. direction .. "\")")
++end
++
++for slot = 1, 10 do
++  local key = "code:" .. tostring(slot + 9)
++  o.rebind("SUPER + " .. key, "Switch to workspace " .. slot, ws.focus(slot))
++  o.rebind("SUPER + SHIFT + " .. key, "Move window to workspace " .. slot, ws.move_window(slot))
++  o.rebind("SUPER + SHIFT + ALT + " .. key, "Move window silently to workspace " .. slot, ws.move_window(slot, false))
++end
++
++for key, direction in pairs({ LEFT = "l", RIGHT = "r", UP = "u", DOWN = "d" }) do
++  o.rebind("SUPER + SHIFT + ALT + " .. key, "Move workspace to " .. key:lower() .. " monitor", ws.move_to_monitor(direction))
++end
++
++return ws
+diff --git a/config/hypr/hyprland.lua b/config/hypr/hyprland.lua
+index aa682affb71f92036a21331096af71fc2de7ba83..4d023ac6c7cab2e2918d21fafa78442b082ed3d0 100644
+--- a/config/hypr/hyprland.lua
++++ b/config/hypr/hyprland.lua
+@@ -30,3 +30,6 @@ require("default.hypr.toggles")
+ 
+ -- Add any other personal Hyprland configuration below.
+ -- o.window("qemu", { workspace = "5" })
++
++-- Global workspaces 1-10 on every monitor (a ModJolt mod: modjolt use --off takes it out).
++require("hypr.global-workspaces")

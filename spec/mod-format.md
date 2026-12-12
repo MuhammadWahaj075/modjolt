@@ -28,7 +28,7 @@ A mod is a folder. Version 1 folders are still read.
 | `guards` | checks that passed with and without the mod for the author (information only) |
 | `files` | files the code change touches |
 | `evidence` | `{ state, proven, guards, on: { version, commit, os, node, date } }`, as the author saw it; every importer re-runs every check |
-| `setup` | the author's install/build/test/run commands: shown, never run without the importer's own decision |
+| `setup` | the author's install/build/test/run commands: shown, never run without the importer's own decision. A config overlay adds `overlay` (`"<template folder> <user folder>"`, e.g. `"config ~/.config"`) and `version` (the command that prints the installed version); shown only, never taken over |
 | `hash` | the content identity: SHA-256 over checks, check files, intent and every stored patch |
 
 ## Identity and pinning

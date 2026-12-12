@@ -1,0 +1,64 @@
+{
+  "apexMod": 2,
+  "minEngine": "0.1.0",
+  "madeWith": "0.3.0-rc.23",
+  "id": "global-workspaces",
+  "title": "Global workspaces 1-10 on every monitor",
+  "author": "ModJolt",
+  "app": "omacom/omarchy",
+  "upstream": "https://github.com/omacom/omarchy.git",
+  "base": {
+    "ref": "f72858ea31f952104db565c87a60aa233339377a",
+    "sha": "f72858ea31f952104db565c87a60aa233339377a"
+  },
+  "requires": [],
+  "checks": [
+    {
+      "name": "workspaces",
+      "run": "sh \"$MODJOLT_CHECKS/workspaces.sh\""
+    },
+    {
+      "name": "bar-labels",
+      "run": "sh \"$MODJOLT_CHECKS/bar-labels.sh\""
+    },
+    {
+      "name": "config-loads",
+      "run": "sh \"$MODJOLT_CHECKS/config-loads.sh\""
+    },
+    {
+      "name": "bindings-unchanged",
+      "run": "sh \"$MODJOLT_CHECKS/bindings-unchanged.sh\""
+    }
+  ],
+  "files": [
+    "config/hypr/global-workspaces.lua",
+    "config/hypr/hyprland.lua"
+  ],
+  "guards": [
+    "config-loads",
+    "bindings-unchanged"
+  ],
+  "evidence": {
+    "state": "verified",
+    "proven": [
+      "workspaces",
+      "bar-labels"
+    ],
+    "guards": [
+      "config-loads",
+      "bindings-unchanged"
+    ],
+    "on": {
+      "version": "f72858ea31f952104db565c87a60aa233339377a",
+      "commit": "f72858ea31f952104db565c87a60aa233339377a",
+      "os": "linux-arm64",
+      "node": "26.13.1",
+      "date": "2026-12-12"
+    }
+  },
+  "setup": {
+    "overlay": "config ~/.config",
+    "version": "pacman -Q omarchy hyprland"
+  },
+  "hash": "223ac28038c8e2f654836ac5af30eca84a559a1b9617dd1f4c93c83b7033d610"
+}
