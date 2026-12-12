@@ -681,7 +681,17 @@ if mode == "fetch":
     shutil.rmtree(work, ignore_errors=True)
     os.makedirs(sd)
     # a new environment every time: nothing an earlier step left in it stays, and every package is checked again
-    r = uv(["uv", "venv", "-q", "--clear", venv, "--python", sys.executable])
+    # (its contents removed, not the folder: on Linux the folder itself is where the sandbox lets the step write)
+    if os.path.islink(venv):
+        os.unlink(venv)
+    if os.path.isdir(venv):
+        for e in os.listdir(venv):
+            p = os.path.join(venv, e)
+            if os.path.isdir(p) and not os.path.islink(p):
+                shutil.rmtree(p)
+            else:
+                os.unlink(p)
+    r = uv(["uv", "venv", "-q", "--allow-existing", venv, "--python", sys.executable])
     if r.returncode != 0:
         sys.stderr.write(r.stderr); die("the environment could not be made")
     sdist = set(norm(r["name"]) for r in reqs if r.get("sdist"))
