@@ -223,4 +223,7 @@ export async function appTest(a, out) {
   if (firstMs) out.lines.push(`  (two runs with your mods: ${secs(firstMs)} and ${secs(mine.ms)})`);
   if (flaky.length && out.code === 0 && !out.next) out.lines.push(`  note: ${flaky.length} failure(s) appeared in one run and not in the next (flaky tests, not counted). If the suite races for ports, run it one file at a time.`);
   if (out.code === 0 && !out.next) out.next = 'tell the user the result';
+  // what an export says about the app's own tests: the outcome of this run, for this version and these mods
+  const verdict = out.lines.find((l) => /^[✓~✗?] /.test(l));
+  if (verdict) { cfg.testedResult = { on: cfg.testedOn, text: verdict.slice(2).replace(/[.:]\s*$/, '').slice(0, 200) }; saveCfg(root, cfg); }
 }

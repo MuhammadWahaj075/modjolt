@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased (branch xplat-profiles)
+
+- **New:** someone else's mod can be installed in Go, Rust and Python (uv.lock) apps, in the same two isolated steps as npm, pnpm and Yarn (a download that runs nothing, then the rest without network), from one table of per-ecosystem profiles in `project.mjs`. Before, such an import failed closed at the install for every app that was not JavaScript. Everything outside a profile still fails closed; the message now names what is supported. See `docs/PLATFORMS.md`.
+- **Fixed:** cgo builds (Go apps using SQLite, for example) failed in the macOS sandbox: the compiler driver's lookup cache lives in the per-user temporary folder, and its warning ended up in the path Go runs. It is now kept in the project's zone (`xcrun_db`).
+- **Fixed:** Rust installed with rustup (`~/.cargo/bin`) could not run in the sandbox at all (`cargo: command not found`). Isolated runs now use the default toolchain's own programs, opened read-only.
+- **Fixed:** the zone of an isolated Go install could not be removed (Go makes its module cache read-only); `-modcacherw`.
+- **Fixed:** an export says when a mod changes the app's dependencies (it said `none`), reports `modjolt test` when it ran, and says install scripts run sandboxed without network.
+
 
 ## 0.3.0-rc.23
 

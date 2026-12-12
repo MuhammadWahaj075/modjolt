@@ -26,7 +26,7 @@ import { browserBroker, realBrowser, writeShim } from './browser.mjs';
 /** Version of the isolation rules above; an approval made under other rules does not count. */
 export const SANDBOX_POLICY = 4;
 
-import { apexHome, legacyHomes } from './project.mjs';
+import { apexHome, legacyHomes, profileEnv } from './project.mjs';
 // every apps folder ModJolt may use: the current one and the one versions before the rename used
 const appHomes = () => [...new Set([apexHome(), ...legacyHomes()])];
 
@@ -104,6 +104,10 @@ export function zoneEnv(root) {
     GRADLE_USER_HOME: c('gradle'), MAVEN_OPTS: `${process.env.MAVEN_OPTS ? process.env.MAVEN_OPTS + ' ' : ''}-Dmaven.repo.local=${c('m2')}`,
     CLANG_MODULE_CACHE_PATH: c('clang-modules'), PUPPETEER_CACHE_DIR: c('puppeteer'), PLAYWRIGHT_BROWSERS_PATH: c('playwright'),
     ELECTRON_CACHE: c('electron'), CYPRESS_CACHE_FOLDER: c('cypress'), NODE_COMPILE_CACHE: c('node-compile'),
+    // macOS's compiler driver (cc, clang through xcrun) keeps its lookup cache in the per-user temporary
+    // folder, which isolated runs cannot write; its warnings then end up in what Go reads as a tool's path
+    // and a cgo build fails. Kept in the zone instead.
+    ...(process.platform === 'darwin' ? { xcrun_db: path.join(z, 'tmp', 'xcrun_db') } : {}),
   };
 }
 /** Someone else's code is about to run for this project: recorded, for good, before it runs. */
@@ -179,14 +183,29 @@ const PRIVATE_ROOTS = ['/Users', '/Volumes', '/private/var/folders', '/private/t
 const MACH_DENY_RE = '^com\\.apple\\.(coreservices\\.(appleevents|quarantine-resolver|sharedfilelistd)|lsd\\.|launchservices|CoreServices\\.coreservicesd|pasteboard|securityd|SecurityServer|security\\.|ScreenCapture|screencapture|backgroundtaskmanagement|xpc\\.smd|xpc\\.loginitemregisterd|loginitems|sharedfilelistd|ReportCrash|FileCoordination|Terminal|systemevents|accessibility|axserver|universalaccess|remoted)';
 // name lookups (a way to send data out without a connection): only for a download step
 const DNS_DENY = ['com.apple.dnssd.service', 'com.apple.mDNSResponder', 'com.apple.system.opendirectoryd.libinfo'];
-const TOOLS = ['node', 'npm', 'npx', 'corepack', 'yarn', 'pnpm', 'bun', 'git', 'python3', 'python'];
+const TOOLS = ['node', 'npm', 'npx', 'corepack', 'yarn', 'pnpm', 'bun', 'git', 'python3', 'python', 'go', 'gofmt', 'uv', 'cargo', 'rustc'];
+
+// Rust installed with rustup: its programs in ~/.cargo/bin are proxies that pick a toolchain from files in
+// the project (rust-toolchain.toml, which may name any folder as a toolchain) and may download one. Isolated
+// runs use the default toolchain's own programs instead, found once outside any project, opened read-only
+// and first on PATH (the rest of ~/.cargo, with its credentials, and ~/.rustup stay closed).
+let sysroot;
+export function rustSysroot() {
+  if (sysroot !== undefined) return sysroot;
+  sysroot = null;
+  if (run('/bin/sh', ['-c', 'command -v rustc']).code !== 0) return sysroot;
+  const r = run('rustc', ['--print', 'sysroot'], { cwd: '/', env: { ...process.env, RUSTUP_AUTO_INSTALL: '0' }, timeout: 20000 });
+  const d = r.code === 0 ? r.out.trim() : '';
+  if (d && path.isAbsolute(d) && fs.existsSync(path.join(d, 'bin', 'cargo'))) sysroot = real(d);
+  return sysroot;
+}
 const TOOL_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 /** Folders reopened for reading: the project, its zone, the Node.js running ModJolt, ModJolt's own code, and Chrome named in CHROME. */
 export function readableRoots(root, zone) {
   const nodePrefix = path.dirname(path.dirname(real(process.execPath)));
   // a snapshot in .apex/active is read with its project (its logs, the same app's files)
-  const out = [real(root), projectOf(root), real(zone), nodePrefix, real(TOOL_ROOT)];
+  const out = [real(root), projectOf(root), real(zone), nodePrefix, real(TOOL_ROOT), ...(rustSysroot() ? [rustSysroot()] : [])];
   // the toolchains the commands themselves start from PATH (Node.js from nvm, fnm, volta …, the package
   // managers, git, Python): each one's own install folder, never the folder of PATH as a whole
   for (const d of (process.env.PATH || '').split(':')) {
@@ -292,7 +311,7 @@ function seatbeltProfile(root, net, opts) {
   // build or anything they leave running cannot change them after ModJolt screened them (in any capitals;
   // dependency folders keep their packages' own files, and the denials below still apply there)
   if (!opts.install) {
-    lines.push(`(deny file-write* (regex #"^${rx(r)}/(.*/)?(${['package.json', 'package-lock.json', 'npm-shrinkwrap.json', 'yarn.lock', 'pnpm-lock.yaml', 'bun.lock', 'bun.lockb'].map(ci).join('|')})$"))`);
+    lines.push(`(deny file-write* (regex #"^${rx(r)}/(.*/)?(${['package.json', 'package-lock.json', 'npm-shrinkwrap.json', 'yarn.lock', 'pnpm-lock.yaml', 'bun.lock', 'bun.lockb', 'go.mod', 'go.sum', 'Cargo.toml', 'Cargo.lock', 'pyproject.toml', 'uv.lock'].map(ci).join('|')})$"))`);
     lines.push(`(allow file-write* (regex #"^${rx(r)}/(.*/)?node_modules/"))`);
   }
   for (const d of prot.dirs) lines.push(`(deny file-write* (subpath ${q(d)}))`);
@@ -301,6 +320,8 @@ function seatbeltProfile(root, net, opts) {
   // what a later install or tool reads as instructions: package-manager configuration and plugins,
   // compiled Python, and git's own data, at any depth (a snapshot's tree has its own .git file)
   lines.push(`(deny file-write* (regex #"^${rx(r)}/(.*/)?(\\.npmrc|\\.yarnrc|\\.yarnrc\\.yml|\\.pnpmfile\\.[cm]?js|pnpm-workspace\\.yaml|bunfig\\.toml|\\.yarn/(plugins|releases|patches|sdks)|__pycache__|\\.git)(/|$)"))`);
+  // the same for Go, Rust and Python (uv): workspace files, Cargo's configuration and toolchain files, uv and pip settings
+  lines.push(`(deny file-write* (regex #"^${rx(r)}/(.*/)?(${['go.work', 'go.work.sum', '.cargo/config', '.cargo/config.toml', 'rust-toolchain', 'rust-toolchain.toml', 'uv.toml', 'pip.conf', 'pip.ini', '.python-version'].map(ci).join('|')})$"))`);
   // dependency folders hold other people's packages as published (some ship a .github or a CLAUDE.md);
   // installs must be able to write them, and nothing trusted ever uses a folder untrusted code could write (activate.mjs)
   if (opts.install) lines.push(`(allow file-write* (regex #"^${rx(r)}/(.*/)?(node_modules|site-packages|\\.venv|vendor)/"))`);
@@ -385,6 +406,10 @@ export function sandboxed(shellCommand, { root, net = false, build = false, inst
   fs.mkdirSync(home, { recursive: true });
   // HOME is pointed into the zone so tools find no personal configuration (the sandbox, not this, keeps the real home closed)
   const env = ['/usr/bin/env', ...Object.entries(zoneEnv(root)).map(([k, v]) => `${k}=${v}`), `HOME=${home}`, 'HUSKY=0', 'npm_config_userconfig=/dev/null', ...(opts.install ? ['GIT_DIR=/nonexistent/modjolt-isolated-install'] : [])];
+  // builds, checks and tests of a Go, Rust or Python (uv) app cannot fetch anything or a toolchain
+  // (a snapshot made for the copy in use keeps the app in its tree/ folder)
+  if (!install) env.push(...Object.entries(profileEnv(fs.existsSync(path.join(root, 'tree', '.git')) ? path.join(root, 'tree') : root)).map(([k, v]) => `${k}=${v}`));
+  if (rustSysroot()) env.push(`PATH=${path.join(rustSysroot(), 'bin')}:${process.env.PATH || '/usr/bin:/bin'}`, 'RUSTUP_AUTO_INSTALL=0');
   // checks and builds that drive a browser get "$CHROME": a stand-in that asks ModJolt to start the real one
   if (kind === 'seatbelt' && !install) {
     const b = browserBroker(real(root), browserProfile);

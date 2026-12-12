@@ -11,7 +11,7 @@ import readline from 'node:readline';
 import zlib from 'node:zlib';
 import { ApexError, git, listFiles, printable, readJson, run, sha256, writeJson } from './util.mjs';
 import {
-  ID_RE, adir, apexHome, checkId, findRoot, loadCfg, loadMod, modDir, ownContentHash, readIntent, requireRoot, saveCfg, saveMod, unreviewed,
+  DEPENDENCY_FILE, ID_RE, adir, apexHome, checkId, findRoot, loadCfg, loadMod, modDir, ownContentHash, readIntent, requireRoot, saveCfg, saveMod, unreviewed,
 } from './project.mjs';
 import { approveStep, isApproved, lockedChanges, modState, proofOf } from './checks.mjs';
 import { SIMULATION, agentContext, approvalOf, approvedHash, recordApprovals } from './trust.mjs';
@@ -79,6 +79,8 @@ function exportable(root, cfg, id, { author, title } = {}) {
     evidence: {
       state: st.state, proven: st.names.proven, guards: st.names.guards,
       on: { version: cfg.base.ref, commit: baseSha, os: `${process.platform}-${process.arch}`, node: process.versions.node, date: new Date().toISOString().slice(0, 10) },
+      // the app's own tests, when the author ran them (modjolt test) on this version with this mod in place
+      ...(cfg.testedResult?.on === `${cfg.base.sha}:${cfg.order.join(',')}` && cfg.order.includes(id) ? { appTests: `run by the author with this mod (\`${BRAND.command} test\`): ${cfg.testedResult.text}` } : {}),
     },
     // how the author's copy was set up: shown to whoever imports, never run from here
     setup: Object.fromEntries(Object.entries(portable(cfg.commands, root)).filter(([, v]) => typeof v !== 'string' || !privateIn(v))),
@@ -153,7 +155,10 @@ export function modReadme(meta, intent, { url, review: flags = [], license, imag
   L.push('## What changes', '', ...(meta.files || []).slice(0, 30).map((f) => `- \`${f}\``), '');
   if (flags.length) L.push('Flagged by the automatic screen (shown again before you approve):', '', ...flags.map((f) => `- ${f.what} (${f.where.join(', ')})`), '');
   const checks = [ev.proven?.length ? `${ev.proven.map((n) => `\`${n}\``).join(', ')} (fail without the mod, pass with it)` : 'none proven', ev.guards?.length ? `guards: ${ev.guards.map((n) => `\`${n}\``).join(', ')} (must not change)` : ''].filter(Boolean).join('; ');
-  const deps = meta.requires?.length ? meta.requires.map((r) => `\`${r.id}\`${r.author ? ` by ${r.author}` : ''}${r.source ? ` (${r.source})` : ' (not public: whoever imports needs it too)'}${r.hash ? `, pinned to \`${r.hash.slice(0, 12)}\`` : ''}`).join('; ') : 'none';
+  const parents = meta.requires?.length ? meta.requires.map((r) => `\`${r.id}\`${r.author ? ` by ${r.author}` : ''}${r.source ? ` (${r.source})` : ' (not public: whoever imports needs it too)'}${r.hash ? `, pinned to \`${r.hash.slice(0, 12)}\`` : ''}`).join('; ') : '';
+  // the app's own dependencies the mod adds or changes (installed by the isolated download, after approval)
+  const pkgFiles = (meta.files || []).filter((f) => DEPENDENCY_FILE.test(f));
+  const deps = [parents && `built on ${parents}`, pkgFiles.length && `changes the app's dependencies: ${pkgFiles.map((f) => `\`${f}\``).join(', ')} (installed by the isolated download)`].filter(Boolean).join('; ') || 'none';
   L.push('## Compatibility and verification', '', '| Field | Value |', '|---|---|');
   L.push(`| Upstream source | ${upstream} |`);
   L.push(`| Base / mod version | ${ref}${meta.base?.sha ? ` (\`${meta.base.sha.slice(0, 12)}\`)` : ''} / mod \`${String(meta.hash || '').slice(0, 12)}\` |`);
@@ -161,7 +166,7 @@ export function modReadme(meta, intent, { url, review: flags = [], license, imag
   L.push(`| Behavioral checks | ${checks} |`);
   L.push(`| Application regression coverage | ${ev.appTests ? ev.appTests : `not run by the author (your agent can run ${app}'s own tests: \`${BRAND.command} test\`)`} |`);
   L.push(`| Runtime | \`${BRAND.command} use --link\` gives you a command that runs the last verified copy |`);
-  L.push(`| Permissions and trust | Someone else's code. Nothing of it runs before your own approval. Its checks, dependency install and build then run in the macOS sandbox: your home folder, other projects and drives closed, writes only inside the app copy, no network (the dependency download alone reaches package registries, with no install scripts). The app then runs with your own rights |`);
+  L.push(`| Permissions and trust | Someone else's code. Nothing of it runs before your own approval. Its checks, dependency install and build then run in the macOS sandbox: your home folder, other projects and drives closed, writes only inside the app copy, no network (the dependency download alone reaches package registries, and runs nothing; install scripts and builds then run sandboxed without network). The app then runs with your own rights |`);
   L.push(`| Dependencies | ${deps} |`, '');
   L.push('Author-reported evidence; your agent runs every check again on your copy before the mod is used. A passing check proves the behaviour it tests, not that the code is safe or bug-free. This is not a security certification.', '');
   L.push('## Make it yours', '', '```text');
@@ -890,8 +895,8 @@ export async function approve(a, out) {
   say('  1. fetching it: done already; nothing of it has run');
   say('  2. its checks, the build and the dependency install, isolated by macOS: no access to your home folder,');
   say('     other projects, drives, clipboard, keychain or local sockets; no starting programs outside it; no');
-  say('     network except this machine (the dependency download alone reaches package registries over https,');
-  say('     with no install scripts); writes only inside this app copy');
+  say('     network except this machine (the dependency download alone reaches package registries over https and');
+  say('     runs nothing; install scripts and builds then run without network); writes only inside this app copy');
   say('  3. the app with this code, when you start it: it runs with your own rights (your files, network and');
   say('     accounts), NOT sandboxed, like any program you install. Passing checks show it works, not that it is safe.');
   const word = items.length === 1 ? items[0].id : `approve ${items.length}`;

@@ -738,7 +738,8 @@ export async function install(a, out) {
     return;
   }
   const r = await installIfChanged(root, cfg, '', { force: true });
-  out.lines.push(`✓ dependencies installed (${secs(r.ms)})`);
+  out.lines.push(`✓ dependencies installed (${secs(r.ms)})${r.steps?.length ? ', isolated in two steps:' : ''}`);
+  for (const st of r.steps || []) out.lines.push(`    ${st.label}: ${secs(st.ms)}`);
   if (r.restored?.length) out.lines.push(`  the install rewrote ${r.restored.join(', ')}; put back as the app ships it, so it does not end up inside a mod.`);
   out.next = loadOp(root) ? 'modjolt continue' : cfg.order.length ? 'modjolt check' : 'for each change the user wants: modjolt new <mod-name> "<what they asked for>"';
 }

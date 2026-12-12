@@ -210,8 +210,10 @@ export function guessCommands(root) {
   } else if (has('Cargo.toml')) {
     // one target folder for build and tests, so dependencies are compiled once
     // the optimised program: what is checked is exactly what the user then runs
-    c.build = 'cargo build --release --offline --target-dir "$MODJOLT_BUILD/target"';
-    c.test = 'cargo test --release --offline --target-dir "$MODJOLT_BUILD/target"';
+    // offline, and with a lock file exactly its versions (a build never fetches or re-resolves)
+    const locked = has('Cargo.lock') ? ' --locked' : '';
+    c.build = `cargo build --release --offline${locked} --target-dir "$MODJOLT_BUILD/target"`;
+    c.test = `cargo test --release --offline${locked} --target-dir "$MODJOLT_BUILD/target"`;
     const cargo = fs.readFileSync(path.join(root, 'Cargo.toml'), 'utf8');
     // the program's name: a [[bin]] entry when there is one, otherwise the package name
     const name = (cargo.match(/^\[\[bin\]\][\s\S]*?^name\s*=\s*"([^"]+)"/m) || cargo.match(/^\[package\][\s\S]*?^name\s*=\s*"([^"]+)"/m) || [])[1];
@@ -256,6 +258,136 @@ const REGENERATED = ['node_modules', '.venv', 'venv', 'target', '.gradle', 'buil
 const PM_FILE = /^(\.npmrc|\.yarnrc|\.yarnrc\.yml|\.pnpmfile\.[cm]?js|bunfig\.toml)$/;
 const PM_CONFIG = /(^|\/)(\.yarnrc(\.yml)?|\.npmrc|\.pnpmfile\.[cm]?js|pnpm-workspace\.yaml|bunfig\.toml|\.yarn\/(plugins|releases|patches)\/.*)$/;
 
+// ---- the isolated install for other ecosystems: one small table --------------------------------
+// Each profile: the app it is for (manifest and lock file), the recorded install command it stands in
+// for, the download step (network to package hosts only; runs no code of the app or its dependencies),
+// the offline step (no network), the settings every isolated build, check and test of such an app gets
+// (so none can fetch), the files that steer its package manager (someone else's mod may not change
+// them, and none may be planted), and what a mod may not add to its dependency files.
+const quoteArg = (s) => `'${String(s).replace(/'/g, "'\\''")}'`;
+// a dependency file must stay plain text: lines a parser could read differently are refused
+const ODD_CHARS = /\r(?!$)|[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u0085\u2028\u2029\ufeff]/;
+// a filesystem path, not a module or package name
+const FS_PATH = /^\s*(\.{1,2}(\/|\\|$)|\/|~|[A-Za-z]:[\\/]|\\\\)/;
+
+/** go.mod and go.sum lines a mod adds: no replace that points into the filesystem, go.sum lines only hashes. */
+function goRisky(l, file) {
+  if (ODD_CHARS.test(l)) return true;
+  if (/(^|\/)go\.sum$/.test(file)) return l.trim() !== '' && !/^[^\s]+ v[^\s]+ h1:[A-Za-z0-9+/]+=*$/.test(l.trim());
+  // a replace (one line, or inside a replace block) whose target is a folder: code from outside the module cache
+  const arrow = l.indexOf('=>');
+  return arrow >= 0 && FS_PATH.test(l.slice(arrow + 2).replace(/^\s*"/, ''));
+}
+
+const CRATES = /^(registry\+https:\/\/github\.com\/rust-lang\/crates\.io-index|sparse\+https:\/\/index\.crates\.io\/)$/;
+/** Cargo.toml and Cargo.lock lines a mod adds: crates.io only; no git, other registries, patches or paths out of the app. */
+function cargoRisky(l, file, app) {
+  if (ODD_CHARS.test(l)) return true;
+  if (/(^|\/)Cargo\.lock$/.test(file)) {
+    const src = l.match(/^\s*source\s*=\s*"([^"]*)"\s*$/);
+    if (src) return !CRATES.test(src[1]);
+    return /source\s*=|:\/\/|git\+|path\+/.test(l);
+  }
+  const t = l.replace(/#.*$/, '');
+  if (/^\s*\[\s*(patch|replace)\b|\.(patch|replace)\s*[.\]]|\b(git|registry|registry-index|branch|tag|rev)\s*=/.test(t)) return true;
+  // a path dependency: only inside the app (its own crates); never from the rest of the machine
+  for (const m of t.matchAll(/\bpath\s*=\s*["']([^"']*)["']/g)) {
+    const to = path.resolve(app, path.dirname(file), m[1]);
+    if (path.isAbsolute(m[1]) || /^~/.test(m[1]) || !(to === path.resolve(app) || to.startsWith(path.resolve(app) + path.sep))) return true;
+  }
+  return false;
+}
+
+const PYPI = /^https:\/\/(pypi\.org\/simple\/?|files\.pythonhosted\.org\/)/;
+/** pyproject.toml and uv.lock lines a mod adds: PyPI only; no git, path, direct URL or index settings. */
+function uvRisky(l, file) {
+  if (ODD_CHARS.test(l)) return true;
+  if (/(^|\/)uv\.lock$/.test(file)) {
+    for (const m of l.matchAll(/[a-z][a-z0-9+.-]*:\/\/[^\s"'}]*/gi)) if (!PYPI.test(m[0])) return true;
+    // the project itself ("." as a workspace member) is the only local source a lock may name
+    const src = l.match(/\bsource\s*=\s*\{([^}]*)\}/);
+    if (src && !/^\s*(registry\s*=\s*"https:\/\/pypi\.org\/simple\/?"|(virtual|editable)\s*=\s*"\.")\s*$/.test(src[1])) return true;
+    return /\b(git|path|directory|url)\s*=/.test(l.replace(/\b(sdist|wheels)\s*=|\{\s*url\s*=\s*"https:\/\/files\.pythonhosted\.org\/[^"]*"/g, ''));
+  }
+  const t = l.replace(/#.*$/, '');
+  // [tool.uv] settings, sources and indexes, direct references (name @ url) and keyring programs
+  return /\[\s*\[?\s*tool\.uv\b|\b(git|path|url|editable|workspace)\s*=|index|find-links|keyring|insecure|no-build-isolation|@\s*[a-z+]+:/i.test(t);
+}
+
+/** The build back end the project names ([build-system] requires), or null when it cannot be read safely. */
+export function buildRequires(app) {
+  let text;
+  try { text = fs.readFileSync(path.join(app, 'pyproject.toml'), 'utf8'); } catch { return null; }
+  const sec = text.match(/^\[build-system\]\s*$([\s\S]*?)(?=^\[|$(?![\s\S]))/m);
+  // no [build-system]: the legacy default every installer uses
+  if (!sec) return ['setuptools>=40.8.0'];
+  const req = sec[1].match(/^requires\s*=\s*\[([\s\S]*?)\]/m);
+  if (!req) return ['setuptools>=40.8.0'];
+  const items = [...req[1].replace(/#.*$/gm, '').matchAll(/"([^"]*)"|'([^']*)'/g)].map((m) => (m[1] ?? m[2]).trim());
+  // a name with versions only: no markers, URLs or local paths (pip and uv would fetch those from anywhere)
+  const ok = /^[A-Za-z0-9][A-Za-z0-9._-]*(\[[A-Za-z0-9._,-]+\])?\s*((~=|==|!=|<=|>=|<|>)\s*[\w.*+!-]+\s*,?\s*)*$/;
+  return items.every((x) => ok.test(x)) ? items : null;
+}
+
+const PROFILES = [
+  {
+    id: 'go', name: 'Go', manifest: 'go.mod', lock: 'go.sum',
+    install: /^go mod download$/,
+    // the module cache, checked against go.sum and the public checksum database (never switched off);
+    // no Go toolchain is downloaded, no workspace file or user setting is read
+    // (-modcacherw: the zone holding the module cache can be emptied again; Go makes it read-only otherwise)
+    fetch: () => 'GOENV=off GOWORK=off GOTOOLCHAIN=local GOFLAGS="-mod=readonly -modcacherw" GOPROXY=https://proxy.golang.org,direct GOSUMDB=sum.golang.org GONOSUMDB= GONOSUMCHECK= GOPRIVATE= GONOPROXY= GOINSECURE= go mod download',
+    offline: () => 'GOENV=off GOWORK=off GOTOOLCHAIN=local GOFLAGS="-mod=readonly -modcacherw" GOPROXY=off go mod verify',
+    env: (app) => ({ GOENV: 'off', GOWORK: 'off', GOTOOLCHAIN: 'local', GOPROXY: 'off', GOFLAGS: `${fs.existsSync(path.join(app, 'vendor', 'modules.txt')) ? '-mod=vendor' : '-mod=readonly'} -modcacherw` }),
+    config: /(^|\/)(go\.work|go\.work\.sum|go\.env)$/,
+    deps: /(^|\/)(go\.mod|go\.sum)$/,
+    risky: goRisky,
+  },
+  {
+    id: 'rust', name: 'Rust', manifest: 'Cargo.toml', lock: 'Cargo.lock',
+    install: /^cargo fetch( --locked)?$/,
+    // downloads the crates the lock file names, checked against its checksums; build scripts and
+    // procedural macros run only when something is compiled, never here
+    fetch: () => 'RUSTC_WRAPPER= CARGO_BUILD_RUSTC_WRAPPER= RUSTUP_AUTO_INSTALL=0 cargo fetch --locked',
+    offline: () => 'RUSTC_WRAPPER= CARGO_BUILD_RUSTC_WRAPPER= RUSTUP_AUTO_INSTALL=0 cargo fetch --locked --offline',
+    env: () => ({ CARGO_NET_OFFLINE: 'true', RUSTUP_AUTO_INSTALL: '0' }),
+    config: /(^|\/)(\.cargo\/config(\.toml)?|rust-toolchain(\.toml)?)$/,
+    deps: /(^|\/)(Cargo\.toml|Cargo\.lock)$/,
+    risky: cargoRisky,
+  },
+  {
+    id: 'uv', name: 'Python (uv.lock)', manifest: 'pyproject.toml', lock: 'uv.lock', tool: 'uv',
+    install: /^(UV_PROJECT_ENVIRONMENT=\.apex\/venv )?uv sync --frozen( --python [0-9][\w.]*)?$/,
+    // 1. the lock file's wheels only (pinned and hashed; nothing is built, so nothing runs), and the wheels
+    //    of the build back end the project names, into the cache; 2. without network: the project itself
+    //    and any source-only package are built from that cache
+    fetch: (app, cmd) => {
+      const py = (cmd.match(/ --python ([0-9][\w.]*)$/) || [])[1];
+      const req = buildRequires(app);
+      if (!req) return null;
+      const p = py ? ` --python ${py}` : '';
+      return `export UV_PYTHON_DOWNLOADS=never UV_PROJECT_ENVIRONMENT=.apex/venv; uv sync --frozen --no-build --no-install-workspace${p} && uv venv -q --allow-existing "$TMPDIR/modjolt-build-backend"${p} && uv pip install -q --no-build -p "$TMPDIR/modjolt-build-backend" ${req.map(quoteArg).join(' ')}`;
+    },
+    offline: (app, cmd) => {
+      const py = (cmd.match(/ --python ([0-9][\w.]*)$/) || [])[1];
+      return `UV_PYTHON_DOWNLOADS=never UV_PROJECT_ENVIRONMENT=.apex/venv uv sync --frozen --offline${py ? ` --python ${py}` : ''}`;
+    },
+    env: () => ({ UV_OFFLINE: '1', UV_PYTHON_DOWNLOADS: 'never', PIP_NO_INDEX: '1' }),
+    config: /(^|\/)(uv\.toml|pip\.conf|pip\.ini|\.python-version)$/,
+    deps: /(^|\/)(pyproject\.toml|uv\.lock)$/,
+    risky: uvRisky,
+  },
+];
+/** The ecosystem profile of an app (its manifest at the top of the app), or null. */
+export const profileFor = (app) => PROFILES.find((p) => fs.existsSync(path.join(app, p.manifest))) || null;
+/** Settings every isolated build, check and test of this app gets, so none of them can fetch. */
+export const profileEnv = (app) => { const p = profileFor(app); return p ? p.env(app) : {}; };
+/** Every file that steers a package manager, all ecosystems (for the sandbox's write rules). */
+export const PM_CONFIG_ANY = new RegExp(`${PM_CONFIG.source}|${PROFILES.map((p) => p.config.source).join('|')}`);
+/** Files that declare or pin an app's dependencies, all ecosystems. */
+export const DEPENDENCY_FILE = /(^|\/)(package\.json|package-lock\.json|npm-shrinkwrap\.json|pnpm-lock\.yaml|yarn\.lock|bun\.lockb?|requirements[\w.-]*\.txt|pyproject\.toml|poetry\.lock|uv\.lock|Pipfile(\.lock)?|go\.mod|go\.sum|Cargo\.toml|Cargo\.lock|Gemfile(\.lock)?|composer\.(json|lock))$/;
+const SUPPORTED = 'npm, pnpm or Yarn (package lock), Go (go.sum), Rust (Cargo.lock) or Python with uv (uv.lock)';
+
 /**
  * A dependency install with someone else's code in the app, in two isolated steps:
  *   1. download: the lock file's exact versions (checked against the lock file's hashes), with https
@@ -267,6 +399,17 @@ const PM_CONFIG = /(^|\/)(\.yarnrc(\.yml)?|\.npmrc|\.pnpmfile\.[cm]?js|pnpm-work
 export function splitInstall(root, cmd) {
   const c = cmd.trim();
   if (/[;&|`]|\$\((?!sed -n 's\/\^yarnPath: \*\/\/p' \.yarnrc\.yml\))/.test(c.replace(/^npm ci \|\| npm install --no-package-lock$/, 'npm ci'))) return null;
+  // Go, Rust, Python with uv: the profile's own two steps stand in for the recorded command
+  const prof = PROFILES.find((p) => p.install.test(c));
+  if (prof) {
+    const p = profileFor(root);
+    if (p !== prof) return { refused: `the install command is for ${prof.name}, and this app has no ${prof.manifest} at its top` };
+    if (!fs.existsSync(path.join(root, prof.lock))) return { refused: `this ${prof.name} app has no ${prof.lock}, so the exact versions to download are not pinned` };
+    if (prof.tool && run('/bin/sh', ['-c', `command -v ${prof.tool}`]).code !== 0) return { refused: `${prof.tool} is not installed on this machine` };
+    const fetch = prof.fetch(root, c);
+    if (!fetch) return { refused: `the build requirements in ${prof.manifest} ([build-system] requires) are not plain package names and versions` };
+    return { fetch, scripts: prof.offline(root, c), pm: prof.id };
+  }
   // someone else's code: only the lock file's exact versions (no fallback to an unpinned install)
   if (/^npm ci \|\| npm install --no-package-lock$/.test(c)) return { fetch: 'npm ci --ignore-scripts', scripts: 'npm rebuild', pm: 'npm' };
   // an app with no dependencies at all has nothing to download and needs no lock file
@@ -420,8 +563,28 @@ export function riskyDependencyChanges(project, cfg, app = project) {
   // tracked, untracked and ignored alike: a package manager reads a lock file whether git ignores it or not
   const listed = [['--cached', '--others', '--exclude-standard'], ['--others', '--ignored', '--exclude-standard']]
     .flatMap((a) => git(app, ['ls-files', ...a, '-z'], { ok: true }).out.split('\0')).filter(Boolean);
+  const all = [...new Set(listed)].filter((f) => !/(^|\/)(node_modules|target|vendor)\//.test(f));
   const files = [...new Set(listed)].filter((f) => DEP_FILE.test(f) && !/(^|\/)node_modules\//.test(f));
   const found = [];
+  // Go, Rust and Python (uv) dependency files: every line a mod adds is screened by its profile
+  for (const p of PROFILES) {
+    const ci = new RegExp(p.deps.source, 'i');
+    for (const file of all.filter((f) => ci.test(f))) {
+      if (!p.deps.test(file)) { found.push(`a dependency file named in unusual capitals (${file}, ${by})`); continue; }
+      let text;
+      try { text = fs.readFileSync(path.join(app, file), 'utf8'); } catch { continue; }
+      const old = cfg.base?.sha ? git(project, ['show', `${cfg.base.sha}:${file}`], { ok: true }) : null;
+      const was = old?.code === 0 ? old.out : null;
+      if (was === text) continue;
+      if (ODD_CHARS.test(text.replace(/\r\n/g, '\n'))) { found.push(`unusual characters in ${file} (${by})`); continue; }
+      const seen = new Map();
+      for (const l of (was || '').split(/\r?\n/)) seen.set(l, (seen.get(l) || 0) + 1);
+      for (const l of text.split(/\r?\n/)) {
+        if (seen.get(l)) { seen.set(l, seen.get(l) - 1); continue; }
+        if (p.risky(l, file, app)) { found.push(`"${l.trim().slice(0, 80)}" in ${file} (${by})`); break; }
+      }
+    }
+  }
   for (const file of files) {
     // on a disk that ignores capitals, "Pnpm-Lock.yaml" is the file pnpm reads as pnpm-lock.yaml
     if (!DEP_EXACT.test(file)) { found.push(`a dependency file named in unusual capitals (${file}, ${by})`); continue; }
@@ -456,7 +619,29 @@ export function riskyDependencyChanges(project, cfg, app = project) {
 export function plantedConfig(where) {
   const r = git(where, ['ls-files', '--others', '--ignored', '--exclude-standard', '--directory', '--no-empty-directory'], { ok: true }).out.split('\n').filter(Boolean);
   const u = git(where, ['ls-files', '--others', '--exclude-standard'], { ok: true }).out.split('\n').filter(Boolean);
-  return [...new Set([...r, ...u])].filter((f) => !/(^|\/)node_modules\//.test(f) && PM_FILE.test(path.basename(f.replace(/\/$/, ''))));
+  const profileConfig = new RegExp(PROFILES.map((p) => p.config.source).join('|'), 'i');
+  return [...new Set([...r, ...u])].filter((f) => !/(^|\/)node_modules\//.test(f)).flatMap((f) => {
+    const name = f.replace(/\/$/, '');
+    if (PM_FILE.test(path.basename(name)) || profileConfig.test(name)) return [f];
+    // a whole folder git ignores, listed as one entry (.cargo/, sub/): what is in it that a package manager
+    // reads (dependency and build output folders are not walked; a bounded walk, the rest is not read)
+    if (f.endsWith('/')) {
+      const out = [];
+      let budget = 20000;
+      const walk = (rel, depth) => {
+        let ents;
+        try { ents = fs.readdirSync(path.join(where, rel), { withFileTypes: true }); } catch { return; }
+        for (const e of ents) {
+          if (--budget < 0 || out.length >= 5) return;
+          const x = `${rel}/${e.name}`;
+          if (e.isDirectory()) { if (depth < 8 && !/^(node_modules|target|\.git|vendor|\.venv|venv|site-packages|build|dist)$/.test(e.name)) walk(x, depth + 1); } else if (profileConfig.test(x)) out.push(x);
+        }
+      };
+      walk(name, 0);
+      return out;
+    }
+    return [];
+  });
 }
 
 /** How the dependency install runs: a list of steps (argv and environment). */
@@ -468,7 +653,7 @@ export function installRun(project, where, cfg, cmd) {
     for (const id of cfg.order || []) {
       const m = readJson(path.join(adir(project), 'mods', id, 'mod.json'), {});
       if (!m.origin || m.origin.firstParty) continue;
-      const pm = (m.files || []).filter((f) => PM_CONFIG.test(f));
+      const pm = (m.files || []).filter((f) => PM_CONFIG_ANY.test(f));
       if (pm.length) throw new ApexError(`Dependencies were not installed: "${id}" (someone else's mod) changes the package manager's own configuration (${pm.slice(0, 3).join(', ')}), and an isolated install cannot be promised for that. Nothing ran.`, `remove it: modjolt remove ${id}   (or ask its author to leave the package manager alone)`, 2);
     }
     // a snapshot (.apex/active/<id>) keeps the app in its tree/ folder
@@ -478,13 +663,18 @@ export function installRun(project, where, cfg, cmd) {
     const planted = plantedConfig(app);
     if (planted.length) throw new ApexError(`Dependencies were not installed: package-manager configuration that git does not track is in the app (${planted.slice(0, 3).join(', ')}). It may have been left by code that ran here. Nothing ran.`, `look at it, remove it if you did not put it there, then: modjolt install`, 2);
     const split = splitInstall(app, cmd);
-    if (!split) throw new ApexError(`Dependencies were not installed: with someone else's code in this app now or before, ModJolt installs only with npm, pnpm or Yarn in its two isolated steps (download without scripts, then scripts without network), and this install command is not one of those: ${cmd}. Nothing ran.`, 'set an npm, pnpm or Yarn install command: modjolt config install "<command>"   then: modjolt install   (or remove the mod)', 2);
+    if (split?.refused) throw new ApexError(`Dependencies were not installed: with someone else's code in this app now or before, ModJolt installs only in its two isolated steps, and ${split.refused}. Nothing ran.`, 'fix that (or remove the mod), then: modjolt install', 2);
+    // a Python app without uv.lock: nothing pins and hashes what pip or uv would fetch, and building a
+    // source package or running setup.py runs its code while it downloads
+    if (!split && /(^|\s|&&\s*)(uv (sync|pip|venv)|\S*pip3? install|python3? -m (venv|pip))\b/.test(cmd)) throw new ApexError(`Dependencies were not installed: with someone else's code in this app now or before, a Python app is installed only from a uv.lock (pinned, hashed versions; wheels downloaded without running anything, the rest built without network). requirements.txt, setup.py or a pyproject.toml without uv.lock cannot be installed that way: ${cmd}. Nothing ran.`, 'an app with a uv.lock: modjolt config install "UV_PROJECT_ENVIRONMENT=.apex/venv uv sync --frozen"   then: modjolt install   (or remove the mod)', 2);
+    if (!split) throw new ApexError(`Dependencies were not installed: with someone else's code in this app now or before, ModJolt installs only with ${SUPPORTED}, in its two isolated steps (a download that runs no code, then the rest without network), and this install command is not one of those: ${cmd}. Nothing ran.`, 'set one of those install commands: modjolt config install "<command>"   then: modjolt install   (or remove the mod)', 2);
     markUntrusted(project);
+    const npmLike = ['npm', 'pnpm', 'yarn'].includes(split.pm);
     return { steps: [
       // a network failure is retried once, in the same isolated step and the same zone (what the first try
       // already downloaded and checked against the lock file is kept; nothing from any other zone is used)
-      { label: 'download (https to package registries, no install scripts)', argv: sandboxed(split.fetch, { root: where, net: 'fetch', install: true }), env: safeEnv(), retryOnNetwork: true },
-      { label: 'install scripts (no network)', argv: sandboxed(split.scripts, { root: where, net: false, install: true }), env: safeEnv() },
+      { label: npmLike ? 'download (https to package registries, no install scripts)' : `download (${split.pm}: https to package hosts, pinned by the lock file, nothing built or run)`, argv: sandboxed(split.fetch, { root: where, net: 'fetch', install: true }), env: safeEnv(), retryOnNetwork: true },
+      { label: npmLike ? 'install scripts (no network)' : `offline step (${split.pm}: no network)`, argv: sandboxed(split.scripts, { root: where, net: false, install: true }), env: safeEnv() },
     ] };
   }
   return { steps: [{ label: 'install', argv: ['/bin/sh', '-c', cmd], env: { ...process.env, ...zoneEnv(project) } }] };
@@ -498,17 +688,20 @@ export async function runInstallSteps(how, { cwd, timeoutMs, logFile }) {
   let all = '';
   let r = { code: 0 };
   const t0 = Date.now();
+  const done = [];
   for (const st of how.steps) {
+    const ts = Date.now();
     for (let attempt = 1; ; attempt++) {
       r = await execLogged(st.argv[0], st.argv.slice(1), { cwd, env: st.env, timeoutMs: Math.max(1000, timeoutMs - (Date.now() - t0)), logFile });
       const text = fs.readFileSync(logFile, 'utf8');
       all += `${how.steps.length > 1 || attempt > 1 ? `=== ${st.label}${attempt > 1 ? ' (again, after a network error)' : ''}\n` : ''}${text}`;
       if (r.code === 0 || !st.retryOnNetwork || attempt > 1 || !NETWORK_ERROR.test(text)) break;
     }
+    done.push({ label: st.label, ms: Date.now() - ts, code: r.code });
     if (r.code !== 0) break;
   }
   fs.writeFileSync(logFile, all);
-  return r;
+  return { ...r, steps: done };
 }
 
 export async function installIfChanged(root, cfg, before, { force = false } = {}) {
@@ -542,6 +735,8 @@ export async function installIfChanged(root, cfg, before, { force = false } = {}
     const log = fs.readFileSync(logFile, 'utf8');
     const errs = log.split('\n').filter((l) => /\berr(or)?\b|ERR!|missing|not found|cannot/i.test(l)).slice(0, 8).join('\n');
     const hint = /^npm ci\b/.test(cmd) ? 'modjolt config install "npm install --no-package-lock"   (the app\'s lock file does not fit this machine)   then: modjolt install'
+      // isolated, nothing is built while downloading: a package with no wheel for this Python stops it
+      : /marked as `--no-build` but has no binary distribution/.test(log) ? 'a package has no ready-made wheel for this Python, and ModJolt never builds one while downloading. Pick a Python version it has wheels for, e.g.: modjolt config install "UV_PROJECT_ENVIRONMENT=.apex/venv uv sync --frozen --python 3.13"   then: modjolt install'
       : 'fix the install command with: modjolt config install "<command>"   then: modjolt install';
     throw new ApexError(
       `install ${r.timedOut ? `did not finish in ${limit}s` : 'failed'} (${cmd}):\n${errs || tail(log, 8)}\n  full output: ${logFile}`, hint,
@@ -553,7 +748,7 @@ export async function installIfChanged(root, cfg, before, { force = false } = {}
   if (touched.length) git(root, ['checkout', '--', ...touched], { ok: true });
   // remembered together with what was installed, so the same install is not repeated
   fs.writeFileSync(path.join(adir(root), 'installed'), `${sha256(cmd + lockHash(root))}\n`);
-  return { ran: true, ms: Date.now() - t0, restored: touched };
+  return { ran: true, ms: Date.now() - t0, restored: touched, steps: how.steps.length > 1 ? r.steps : [] };
 
 }
 
