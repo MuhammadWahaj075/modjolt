@@ -201,7 +201,10 @@ export function readableRoots(root, zone) {
   // ~/miniforge3 …): a toolchain inside the home folder is opened only from two levels down
   // (~/.nvm/versions/…, ~/.local/share/modjolt/…); others are not available to isolated runs
   const broad = (p) => { const rel = path.relative(home, p); if (rel.startsWith('..') || path.isAbsolute(rel)) return false; const segs = rel.split(path.sep).filter(Boolean); return segs.length < 2 || (['Library', '.local'].includes(segs[0]) && segs.length < 3); };
-  return [...new Set(out)].filter((p) => p !== '/' && !(home === p || home.startsWith(p + path.sep)) && !broad(p));
+  // the app's own folder, its project and its zone are opened wherever they are (an app kept right inside the home
+  // folder, ~/myapp, is two levels shallower than the toolchain rule above allows)
+  const own = new Set([real(root), projectOf(root), real(zone)]);
+  return [...new Set(out)].filter((p) => p !== '/' && !(home === p || home.startsWith(p + path.sep)) && (own.has(p) || !broad(p)));
 }
 const ancestors = (p) => { const out = []; let d = path.dirname(p); while (d !== path.dirname(d)) { out.push(d); d = path.dirname(d); } return out; };
 
@@ -232,8 +235,35 @@ function seatbeltProfile(root, net, opts) {
   }
   // known secret places closed again, even where something above reopened them
   lines.push(`(deny file-read* ${SECRET_PATHS.map((s) => `(subpath ${q(path.join(home, s))})`).join(' ')})`);
+  // Build tools look for files in every folder above the app (Yarn 1: .yarnrc on every command and .npmrc when
+  // it installs; vite-plugin-html: .env files; many others: their configuration). In a home folder they find the
+  // user's own files, which stay closed: a closed file that exists is refused (EPERM), and most tools stop on
+  // that, though they pass a missing one by. So in every closed folder above the app, each entry that exists is
+  // not even seen to exist (existence tests are a separate operation), and tools that check first pass it by.
+  // Missing names are left alone (they stay simply missing). Kept visible: the way down to the app and to its
+  // toolchains. A plain Yarn settings file (no credentials) is readable, since Yarn 1 reads it without checking.
+  const hide = [];
+  const keep = (p) => above.includes(p) || open.some((o) => p === o || p.startsWith(o + path.sep));
+  const closed = (d) => PRIVATE_ROOTS.some((x) => d === x || d.startsWith(x + path.sep));
+  for (const d of ancestors(r).filter(closed)) {
+    let names = [];
+    try { names = fs.readdirSync(d); } catch { continue; }
+    // a crowded folder (the shared temporary folder holds thousands): only what such lookups look for
+    if (names.length > 400) names = names.filter((n) => n.startsWith('.') || /^package\.json$|config|rc$|rc\.|^\.?env/i.test(n)).slice(0, 2000);
+    for (const n of names) {
+      const p = path.join(d, n);
+      if (keep(p)) continue;
+      if (n === '.yarnrc' || n === '.yarnrc.yml') {
+        let text = null;
+        try { if (fs.lstatSync(p).isFile()) text = fs.readFileSync(p, 'utf8'); } catch { /* unreadable: hidden */ }
+        if (text !== null && text.length < 65536 && !/(auth|token|password|ident)/i.test(text)) { lines.push(`(allow file-read* (literal ${q(p)}))`); continue; }
+      }
+      hide.push(p);
+    }
+  }
+  for (let i = 0; i < hide.length; i += 500) lines.push(`(deny file-read* file-test-existence ${hide.slice(i, i + 500).map((p) => `(literal ${q(p)})`).join(' ')})`);
   // ModJolt's own records: the approvals and every other app copy
-  for (const h of appHomes()) lines.push(`(deny file-read* (literal ${q(path.join(real(h), '.approvals.json'))}))`);
+  for (const h of appHomes()) lines.push(`(deny file-read* file-test-existence (literal ${q(path.join(real(h), '.approvals.json'))}))`);
   // ---- network: no connection anywhere, local sockets included (ssh-agent, gpg-agent, other apps)
   lines.push('(deny network-outbound)');
   lines.push('(allow network-outbound (remote ip "localhost:*"))');

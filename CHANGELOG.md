@@ -2,6 +2,10 @@
 
 ## 0.3.0 (release candidate, not published)
 
+rc.22, apps kept in the home folder (found by measuring the first-time journey on an internal disk):
+- Someone else's mod could not be installed or built in an app kept under a home folder. Build tools look for their files in every folder above the app: Yarn 1 reads `.yarnrc` on every command and `.npmrc` when it installs, and Excalidraw's build looks for `.env` files. In a home folder they found the user's own files (for example `~/.npmrc`, `~/.env.local`). Those stay closed, and a closed file that exists was refused (EPERM), which stopped the tool. Now, in every closed folder above the app, the entries that exist are not even seen to exist from inside the sandbox, so tools that look first pass them by. Missing names stay simply missing. A plain Yarn settings file (no credentials) is readable, because Yarn 1 reads it without looking first. Found by measuring the first-time journey on an internal disk; earlier runs kept the app on an external drive, with nothing above it.
+- An app kept directly in the home folder (for example `~/myapp`, set up with `modjolt init`) is now readable to its own checks. It was closed by the rule that keeps broad folders such as `~/Library` closed, so every check there failed at start-up.
+
 rc.21, the user's own yes before publishing:
 - `modjolt publish <mod> --confirm <plan>` now refuses unless the user approved exactly that plan in their own terminal: `modjolt approve --publish <mod>` shows where it goes (account, repository, visibility), the mods it builds on and every file's content, and asks them to type `publish <owner>/<name>`. As with `approve`, it refuses when it can tell an agent is asking. This is a consent step, not a boundary against an agent with unrestricted shell access.
 - The yes is bound to the plan's full digest (files, account login and id, name, visibility, description, topics, author, parents, licence answer). It starts one publication within 24 hours. An interrupted publication of the same plan continues with it; a finished one is not sent again; any change needs a new yes.

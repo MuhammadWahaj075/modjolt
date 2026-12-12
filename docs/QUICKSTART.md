@@ -82,7 +82,7 @@ Note where it stopped and what it said, in your own words. Do not send passwords
 To install ModJolt without any mod, paste this into Claude Code:
 
 ```text
-Install ModJolt from its official release https://github.com/modjolt/modjolt/releases/tag/v0.3.0-rc.21 and, before installing, verify the release and the downloaded file with gh (gh release verify v0.3.0-rc.21 -R modjolt/modjolt, then gh release verify-asset v0.3.0-rc.21 <the file> -R modjolt/modjolt) and check the file against the release's published SHA-256 file. Stop if any check fails. Don't change my shell profile; tell me if a PATH change is needed.
+Install ModJolt from its official release https://github.com/modjolt/modjolt/releases/tag/v0.3.0-rc.22 and, before installing, verify the release and the downloaded file with gh (gh release verify v0.3.0-rc.22 -R modjolt/modjolt, then gh release verify-asset v0.3.0-rc.22 <the file> -R modjolt/modjolt) and check the file against the release's published SHA-256 file. Stop if any check fails. Don't change my shell profile; tell me if a PATH change is needed.
 ```
 
 If anyone gives you a ModJolt link from somewhere else, check that it really is `github.com/modjolt/modjolt` before you use it. An attestation shows the file came from that release; it doesn't make the code safe.
