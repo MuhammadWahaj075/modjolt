@@ -61,7 +61,26 @@ export function approvalOf(hash) { return load().approvals[hash] || null; }
 export function recordApprovals(items) {
   const j = load();
   // build: the mod's build command the person was shown as the one this copy will build with (share.mjs, import)
-  for (const it of items) j.approvals[it.hash] = { id: it.id, source: it.source || null, by: simulating() ? 'simulated' : 'person', at: new Date().toISOString(), policy: SANDBOX_POLICY, scopes: SCOPES, ...(it.build ? { build: it.build } : {}) };
+  // overlayPlan: the hash of the config-overlay plan the person was shown (src/overlay.mjs planSpec): where each file goes, how, executable or not
+  for (const it of items) j.approvals[it.hash] = { id: it.id, source: it.source || null, by: simulating() ? 'simulated' : 'person', at: new Date().toISOString(), policy: SANDBOX_POLICY, scopes: SCOPES, ...(it.build ? { build: it.build } : {}), ...(it.overlayPlan ? { overlayPlan: it.overlayPlan } : {}) };
+  fs.mkdirSync(path.dirname(FILE()), { recursive: true });
+  writeJson(FILE(), j);
+}
+
+// A config overlay writes someone else's files into the user's own configuration: that is done only with the
+// plan the person approved (src/overlay.mjs planSpec). A plan that changed since (a root moved, a strategy or an
+// executable flag changed, another version command) is approved again, shown as it is now.
+export function overlayPlanApproved(approval, plan) {
+  if (!approvedHash(approval)) return false;
+  const j = load();
+  if (j.approvals[approval]?.overlayPlan === plan) return true;
+  const p = (j.overlayPlans || {})[plan];
+  return !!p && p.approval === approval && p.policy === SANDBOX_POLICY && (p.by === 'person' || (p.by === 'simulated' && simulating()));
+}
+export function recordOverlayPlanApprovals(items) {
+  const j = load();
+  j.overlayPlans = j.overlayPlans && typeof j.overlayPlans === 'object' ? j.overlayPlans : {};
+  for (const it of items) j.overlayPlans[it.overlayPlan] = { id: it.id, approval: it.approval, by: simulating() ? 'simulated' : 'person', at: new Date().toISOString(), policy: SANDBOX_POLICY };
   fs.mkdirSync(path.dirname(FILE()), { recursive: true });
   writeJson(FILE(), j);
 }

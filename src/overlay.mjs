@@ -52,7 +52,10 @@ const rootsText = (ov) => rootsOf(ov).map((r) => `${r.from}${r.kind === 'dir' ? 
 /** The installed version: what the recorded command prints (run with the user's rights: it only reads), or the part the recorded pattern picks out of it. */
 export function installedVersion(ov) {
   if (!ov?.version) return null;
-  const r = run('/bin/sh', ['-c', ov.version], { timeout: 30000 });
+  // a version command that came with someone else's mod runs in an empty folder: nothing of the copy (or anywhere) is named by it
+  const cwd = ov.versionFrom ? fs.mkdtempSync(path.join(os.tmpdir(), 'modjolt-version-')) : undefined;
+  let r;
+  try { r = run('/bin/sh', ['-c', ov.version], { timeout: 30000, cwd }); } finally { if (cwd) fs.rmSync(cwd, { recursive: true, force: true }); }
   if (r.code !== 0) return null;
   const text = r.out.trim().replace(/\s+\n/g, '\n');
   if (!ov.versionMatch) return text;
@@ -97,7 +100,7 @@ function realOf(p) {
 }
 
 /** A target is safe to write when it is inside its root, the root is inside the home folder, no link on the way leads out of the root, and it is a plain file (or not there yet). */
-function checkTarget(root, r, target) {
+function checkTarget(root, r, target, copy = root) {
   const top = expand(r.to);
   if (!path.isAbsolute(top) || !inside(target, top) || !inside(top, home()) || top === home()) throw new ApexError(`${short(target)} is outside the declared root ${r.to}; nothing was written.`, 'tell the user');
   const topReal = realOf(top);
@@ -106,7 +109,7 @@ function checkTarget(root, r, target) {
   const parentReal = realOf(path.dirname(target));
   if (!inside(parentReal, fence)) throw new ApexError(`${short(path.dirname(target))} leads outside ${r.to} (to ${parentReal}); nothing was written.`, 'tell the user');
   // ModJolt's own state and the copy itself are never targets
-  for (const own of [path.dirname(overlayHome(root)), root]) if (inside(parentReal, realOf(own))) throw new ApexError(`${short(target)} is inside ModJolt's own files; nothing was written.`, 'declare a root in the user\'s configuration, not in ModJolt\'s folders');
+  for (const own of [path.dirname(overlayHome(root)), root, copy]) if (inside(parentReal, realOf(own))) throw new ApexError(`${short(target)} is inside ModJolt's own files; nothing was written.`, 'declare a root in the user\'s configuration, not in ModJolt\'s folders');
   let st = null;
   try { st = fs.lstatSync(target); } catch { /* not there yet */ }
   if (st && !st.isFile()) throw new ApexError(`${short(target)} is ${st.isSymbolicLink() ? 'a link' : st.isDirectory() ? 'a folder' : 'a special file'}, not a plain file; ModJolt leaves it alone and installs nothing.`, 'tell the user; the overlay cannot be installed over it');
@@ -214,6 +217,7 @@ export function configOverlay(root, cfg, key, val, a, out) {
     try { new RegExp(a.match, 'm'); } catch (e) { throw new ApexError(`The pattern is not a regular expression: ${e.message}`); }
   }
   cfg.overlay.version = cmd;
+  delete cfg.overlay.versionFrom; // the user's own command from now on
   if (typeof a.match === 'string') cfg.overlay.versionMatch = a.match || undefined;
   const v = installedVersion(cfg.overlay);
   out.lines.push(`✓ installed version is read with: ${cmd}${cfg.overlay.versionMatch ? `   (the part matching ${cfg.overlay.versionMatch})` : ''}`);
@@ -607,9 +611,9 @@ function jsonUndo(text, ops, what) {
 
 // ---- lines: the mod's patch, and taking it out again with a three-way merge ------------------------------
 
-function applyPatch(root, cfg, f, base) {
+function applyPatch(root, cfg, f, base, state = root) {
   const patch = git(root, ['diff', '--no-color', '--no-ext-diff', cfg.base.sha, 'HEAD', '--', f.file]).out;
-  const tmp = tmpDir(root);
+  const tmp = tmpDir(state);
   try {
     git(tmp, ['init', '-q']);
     fs.mkdirSync(path.dirname(path.join(tmp, f.file)), { recursive: true });
@@ -676,11 +680,12 @@ function otherOverlays(root) {
 }
 
 /** Everything an install would do, computed without writing any of the user's files (copies of every state are kept in ModJolt's state). */
-export function planOverlay(root, cfg) {
+export function planOverlay(root, cfg, { state = root } = {}) {
+  // state: the copy whose ModJolt state (journal, kept files, what is installed) counts; another folder only for a preview of a mod not added yet
   const ov = overlayOf(cfg);
   if (process.getuid?.() === 0 || process.env.MODJOLT_TEST_OVERLAY_UID === '0') // (the variable: tests only)
     throw new ApexError('ModJolt does not write a config overlay as root: it is the user\'s own configuration, written with their own rights.', 'run it as the user, without sudo');
-  recoverOverlay(root);
+  recoverOverlay(state);
   const { files, outside } = overlayChanges(root, cfg);
   if (outside.length) throw new ApexError(`The mods change files outside the user-config template (${rootsText(ov)}): ${outside.slice(0, 5).join(', ')}. A config overlay installs only the user's own files, never the app's.`, 'change the mods so they touch only that folder');
   if (!files.length) throw new ApexError('The mods change nothing in the user-config template.', 'modjolt status');
@@ -719,9 +724,9 @@ export function planOverlay(root, cfg) {
   const dup = items.find((x, i) => items.findIndex((y) => y.target === x.target) !== i);
   if (dup) throw new ApexError(`Two files of the copy go to ${short(dup.target)}.`, 'declare roots that do not overlap');
   // safety first, for every file, before anything is computed
-  const taken = otherOverlays(root);
+  const taken = otherOverlays(state);
   for (const it of items) {
-    checkTarget(root, it.root, it.target);
+    checkTarget(state, it.root, it.target, root);
     const c = classify(it.target);
     it.class = c;
     if (c.never) throw new ApexError(`${short(it.target)} holds ${c.never}; no overlay ever writes it. Nothing was written.`, 'change the mod so it does not touch that file');
@@ -730,16 +735,16 @@ export function planOverlay(root, cfg) {
   }
   if (problems.length) throw new ApexError(`Not installed; nothing was written:\n  - ${problems.join('\n  - ')}`, 'show the user; nothing changed');
   // what each file becomes: the user's file as it is now, with an earlier install taken out (their own edits kept), then the mod's change
-  const prev = new Map((installedRecord(root)?.files || []).map((f) => [f.target, f]));
+  const prev = new Map((installedRecord(state)?.files || []).map((f) => [f.target, f]));
   const conflicts = []; const notes = []; const plan = []; const record = []; const dirs = [];
   for (const it of items) {
-    const cur = readTarget(root, it.target);
+    const cur = readTarget(state, it.target);
     let base = cur.text;
     let baseMode = cur.state.mode;
     const had = prev.get(it.target);
     if (had) {
-      const u = unapply(root, had, cur);
-      if (u.conflict) { conflicts.push({ target: it.target, why: u.conflict, diff: diffLines(root, kept(root, had.after), cur.text) }); continue; }
+      const u = unapply(state, had, cur);
+      if (u.conflict) { conflicts.push({ target: it.target, why: u.conflict, diff: diffLines(state, kept(state, had.after), cur.text) }); continue; }
       if (u.note) notes.push(u.note);
       base = u.text; baseMode = had.orig.mode || baseMode;
     }
@@ -771,11 +776,11 @@ export function planOverlay(root, cfg) {
       }
       case 'lines':
         if (base === null) throw new ApexError(`The mod adds to ${what}, which the user does not have.`, 'tell the user; the overlay needs that file');
-        text = applyPatch(root, cfg, it, base); break;
+        text = applyPatch(root, cfg, it, base, state); break;
       default: throw new ApexError(`Unknown strategy for ${what}: ${it.strategy}.`);
     }
-    const orig = stateFor(root, base, baseMode);
-    const want = stateFor(root, text, it.fileMode || (base !== null ? baseMode : 0o644));
+    const orig = stateFor(state, base, baseMode);
+    const want = stateFor(state, text, it.fileMode || (base !== null ? baseMode : 0o644));
     const mk = [...new Set([...(had?.dirs || []), ...missingDirs(it.target, expand(it.root.kind === 'dir' ? it.root.to : path.dirname(it.root.to)))])];
     dirs.push(...mk);
     plan.push({ target: it.target, start: cur.state, want, content: text, it, cur: cur.text });
@@ -784,10 +789,10 @@ export function planOverlay(root, cfg) {
   // files an earlier install wrote that this state no longer changes: ModJolt's change taken out, the user's edits kept
   for (const [target, had] of prev) {
     if (items.some((i) => i.target === target)) continue;
-    const cur = readTarget(root, target);
-    const u = unapply(root, had, cur);
-    if (u.conflict) { conflicts.push({ target, why: u.conflict, diff: diffLines(root, kept(root, had.after), cur.text) }); continue; }
-    const want = u.exact ? had.orig : stateFor(root, u.text, cur.state.mode);
+    const cur = readTarget(state, target);
+    const u = unapply(state, had, cur);
+    if (u.conflict) { conflicts.push({ target, why: u.conflict, diff: diffLines(state, kept(state, had.after), cur.text) }); continue; }
+    const want = u.exact ? had.orig : stateFor(state, u.text, cur.state.mode);
     plan.push({ target, start: cur.state, want, content: u.exact ? null : u.text, removed: true, cur: cur.text, it: { strategy: had.strategy }, dirs: had.dirs });
   }
   if (conflicts.length) throw conflictError(conflicts);
@@ -868,4 +873,169 @@ function overlayState(root, cfg, pending) {
   if (v !== rec.pin) return { line: `installed in ${files}, verified on\n      ${rec.pin.split('\n').join(' | ')}\n    but the installed version is now\n      ${(v ?? '(the version command did not answer, or its output does not match the pattern)').split('\n').join(' | ')}\n    It is NOT verified on that version. ${cfg.base?.sha && cfg.base.sha !== rec.base?.sha && !cfg.overlay.pins?.[cfg.base.sha] ? `The copy is now at ${cfg.base.ref}: if that is the installed version, record it (modjolt config version --pin), then modjolt use --overlay` : 'Move the copy to it and check (modjolt update <its commit>), then modjolt config version --pin and modjolt use --overlay'}; or take the overlay out: modjolt use --off`, stale: true };
   const sameTree = rec.tree === git(root, ['rev-parse', 'HEAD^{tree}']).out.trim();
   return { line: `installed in ${files} (verified on ${rec.base.ref}${sameTree ? '' : '; the copy changed since: modjolt use --overlay installs this state'})`, stale: !sameTree };
+}
+
+// ---- sharing: the overlay settings travel with a mod; the plan is what a person approves ----------------------
+
+const stable = (v) => (Array.isArray(v) ? `[${v.map(stable).join(',')}]` : v && typeof v === 'object' ? `{${Object.keys(v).sort().filter((k) => v[k] !== undefined).map((k) => `${JSON.stringify(k)}:${stable(v[k])}`).join(',')}}` : JSON.stringify(v ?? null));
+export const stableJson = stable;
+
+/** What an export carries (mod.json "overlay"): every root, the version command, its pattern and the pin for this copy's commit, every file's strategy and executable flag. */
+export function overlaySpec(cfg) {
+  const ov = overlayOf(cfg);
+  if (!ov) return null;
+  const pin = ov.pins?.[cfg.base?.sha];
+  return {
+    roots: rootsOf(ov).map(({ from, to, kind }) => ({ from, to, kind })),
+    ...(ov.version ? { version: ov.version } : {}), ...(ov.versionMatch ? { versionMatch: ov.versionMatch } : {}),
+    ...(typeof pin === 'string' && cfg.base?.sha ? { pins: { [cfg.base.sha]: pin } } : {}),
+    files: Object.fromEntries(Object.entries(ov.files || {}).sort(([x], [y]) => (x < y ? -1 : 1)).map(([k, d]) => [k, Object.fromEntries(Object.entries(d).filter(([, v]) => v !== undefined))])),
+  };
+}
+
+/** The overlay settings of a mod that arrived: read strictly; anything unexpected refuses the mod. */
+export function checkOverlaySpec(s) {
+  const bad = (why) => new ApexError(`Refused: the mod's config overlay settings are malformed (${why}).`);
+  const obj = (v) => v && typeof v === 'object' && !Array.isArray(v);
+  if (!obj(s)) throw bad('not an object');
+  for (const k of Object.keys(s)) if (!['roots', 'version', 'versionMatch', 'pins', 'files'].includes(k)) throw bad(`unknown field "${k}"`);
+  if (!Array.isArray(s.roots) || !s.roots.length || s.roots.length > 20) throw bad('roots');
+  const roots = s.roots.map((r) => {
+    if (!obj(r) || Object.keys(r).some((k) => !['from', 'to', 'kind'].includes(k))) throw bad('a root');
+    const from = copyPath(r.from);
+    if (!from || from !== r.from) throw bad(`root ${JSON.stringify(r.from)}`);
+    const to = r.to;
+    if (typeof to !== 'string' || to.length > 300 || !/^~\/[^\0\n\r\\]+$/.test(to) || /\/$|\/\//.test(to) || to.slice(2).split('/').some((x) => x === '.' || x === '..')) throw bad(`root target ${JSON.stringify(to)} (a folder or file inside the home folder, as ~/…)`);
+    if (!['dir', 'file'].includes(r.kind)) throw bad('root kind');
+    return { from, to, kind: r.kind };
+  });
+  for (let i = 0; i < roots.length; i++) for (let j = i + 1; j < roots.length; j++) {
+    if (roots[i].from === roots[j].from || inside(roots[i].to, roots[j].to) || inside(roots[j].to, roots[i].to)) throw bad(`roots ${roots[i].to} and ${roots[j].to} overlap`);
+  }
+  const out = { roots };
+  if (s.version !== undefined) {
+    if (typeof s.version !== 'string' || !s.version.trim() || s.version.length > 500 || /[\0\n\r]/.test(s.version)) throw bad('version command');
+    out.version = s.version;
+  }
+  if (s.versionMatch !== undefined) {
+    if (typeof s.versionMatch !== 'string' || s.versionMatch.length > 300) throw bad('version pattern');
+    try { new RegExp(s.versionMatch, 'm'); } catch { throw bad('version pattern'); }
+    out.versionMatch = s.versionMatch;
+  }
+  if (s.pins !== undefined) {
+    if (!obj(s.pins) || Object.keys(s.pins).length > 5) throw bad('pins');
+    for (const [k, v] of Object.entries(s.pins)) if (!/^[0-9a-f]{40}$/.test(k) || typeof v !== 'string' || v.length > 2000) throw bad('a pin');
+    out.pins = { ...s.pins };
+  }
+  const ov = { roots };
+  out.files = {};
+  if (s.files !== undefined) {
+    if (!obj(s.files) || Object.keys(s.files).length > 500) throw bad('files');
+    for (const [k, d] of Object.entries(s.files)) {
+      if (copyPath(k) !== k || !mapCopyPath(ov, k)) throw bad(`file ${JSON.stringify(k)} (not inside a root)`);
+      if (!obj(d) || Object.keys(d).some((x) => !['strategy', 'into', 'format', 'executable'].includes(x))) throw bad(`file ${k}`);
+      if (!STRATEGIES.includes(d.strategy)) throw bad(`strategy of ${k}`);
+      if (d.executable !== undefined && d.executable !== true) throw bad(`executable flag of ${k}`);
+      if (d.strategy === 'include') {
+        if (copyPath(d.into) !== d.into || d.into === k || !mapCopyPath(ov, d.into) || !INCLUDE[d.format]) throw bad(`include of ${k}`);
+      } else if (d.into !== undefined) throw bad(`file ${k}`);
+      if (d.strategy === 'merge') { if (!['json', 'toml', 'ini'].includes(d.format)) throw bad(`merge format of ${k}`); } else if (d.strategy !== 'include' && d.format !== undefined) throw bad(`file ${k}`);
+      if (d.strategy === 'auto' && !d.executable) throw bad(`file ${k}`);
+      out.files[k] = { ...d };
+    }
+  }
+  return out;
+}
+
+// Someone else's version command runs with the user's rights, outside any sandbox, each time the overlay is
+// installed or its status is read. It is taken over only when it is plainly a version query: a package
+// manager's query of named packages, or one program asked for its version. Anything else is shown, never set.
+const VERSION_QUERY = [
+  /^(pacman -Q|rpm -q|dpkg-query -W|brew list --versions|apk info -v|xbps-query -p pkgver|flatpak info)( [A-Za-z0-9][\w.+-]*)+$/,
+  /^[A-Za-z0-9][\w.+-]* (--version|-V|version)$/,
+];
+export const versionQuery = (cmd) => typeof cmd === 'string' && VERSION_QUERY.some((re) => re.test(cmd));
+
+/** The overlay settings a copy takes over from a mod's (after the person's approval): { ov, notes }. */
+export function overlayFromSpec(spec, baseSha) {
+  const roots = spec.roots.map((r) => ({ ...r }));
+  const ov = { roots, from: roots[0].from, to: roots[0].to, files: structuredClone(spec.files || {}) };
+  const notes = [];
+  if (spec.version && versionQuery(spec.version)) {
+    ov.version = spec.version; ov.versionFrom = 'import';
+    if (spec.versionMatch) ov.versionMatch = spec.versionMatch;
+    if (typeof spec.pins?.[baseSha] === 'string') ov.pins = { [baseSha]: spec.pins[baseSha] };
+  } else if (spec.version) notes.push(`its version command is not taken over (only a package query or "<program> --version" is: it would run with your rights): ${JSON.stringify(spec.version.slice(0, 200))}; set your own: modjolt config version "<command>"${spec.versionMatch ? ` --match ${JSON.stringify(spec.versionMatch)}` : ''}, then modjolt config version --pin`);
+  return { ov, notes };
+}
+
+/** The settings this copy will use for a mod: its own when it has them (never replaced), else the mod's. */
+export const effectiveOverlay = (cfg, spec) => cfg.overlay || (spec ? overlayFromSpec(spec, cfg.base?.sha).ov : null);
+
+const tildeOf = (r, f) => (r.kind === 'dir' ? `${r.to}/${f.slice(r.from.length + 1)}` : r.to);
+
+/** The plan for one mod's files, as settings (independent of the user's own files): where each file goes, how, executable or not, and the version it is pinned to. Its hash is what an approval binds. */
+export function planSpec(ov, files, baseSha) {
+  const decl = ov?.files || {};
+  const entries = [];
+  const seen = new Set();
+  const add = (f, extra = {}) => {
+    if (seen.has(f)) return;
+    seen.add(f);
+    const m = mapCopyPath(ov, f);
+    if (!m) { entries.push({ file: f, outside: true }); return; }
+    const d = decl[f] || {};
+    const c = classify(m.target);
+    entries.push({ file: f, to: tildeOf(m.root, f), strategy: d.strategy || 'auto', ...(d.format ? { format: d.format } : {}), ...(d.into ? { into: d.into } : {}), ...(d.executable ? { executable: true } : {}), ...(c.login ? { atLogin: c.login } : {}), ...(c.never ? { never: c.never } : {}), ...extra });
+  };
+  const own = [...new Set(files || [])].sort();
+  for (const f of own) add(f);
+  for (const f of own) if (decl[f]?.strategy === 'include' && decl[f].into) add(decl[f].into, { hook: true });
+  entries.sort((x, y) => (x.file < y.file ? -1 : x.file > y.file ? 1 : 0));
+  const spec = { roots: rootsOf(ov).map(({ from, to, kind }) => ({ from, to, kind })), version: ov?.version || null, versionMatch: ov?.versionMatch || null, pin: ov?.pins?.[baseSha] ?? null, files: entries };
+  return { spec, hash: sha256(`modjolt-overlay-plan/1\n${stable(spec)}`) };
+}
+
+const STRATEGY_TEXT = { auto: 'added, appended or the mod\'s lines (chosen from the change)', add: 'a new file', replace: 'replaces the user\'s file (theirs kept for undo)', merge: 'keys set in the user\'s own file', include: 'a drop-in file, hooked in with an include line', lines: 'the mod\'s lines, applied to the user\'s own file' };
+// the lines a patch changes in one file
+function patchLines(patch, file) {
+  const L = []; let on = false;
+  for (const l of String(patch || '').split('\n')) {
+    if (l.startsWith('diff --git ')) { on = l === `diff --git a/${file} b/${file}`; continue; }
+    if (on && /^[+-]/.test(l) && !/^(\+\+\+|---) /.test(l)) L.push(l);
+  }
+  return L.slice(0, 150);
+}
+
+/** The plan as settings, file by file (shown when the plan cannot be computed against the user's own files). */
+export function describeSpec(spec, patch = '') {
+  const L = [];
+  for (const e of spec.files) {
+    if (e.outside) { L.push(`  ${e.file}  OUTSIDE every root: a config overlay refuses to install it`); continue; }
+    L.push(`  ${e.to}  ${e.hook ? 'the user\'s own file, where an include line for the files hooked into it is added' : STRATEGY_TEXT[e.strategy] || e.strategy}${e.format ? ` [${e.format}]` : ''}${e.into ? `, hooked into ${e.into}` : ''}   (from ${e.file})`);
+    if (e.never) L.push(`    ! holds ${e.never}: no overlay ever writes it (refused)`);
+    if (e.executable) L.push(`    ! EXECUTABLE CONFIG${e.atLogin ? `: ${e.atLogin}, run at login` : ''}; it runs with the user's rights`);
+    else if (e.atLogin) L.push(`    ! ${e.atLogin} (runs at login): refused unless declared executable config`);
+    L.push(...patchLines(patch, e.file).map((l) => `      ${l}`));
+  }
+  return L;
+}
+
+/** The full plan (as modjolt use --overlay --preview shows it) of this copy with one more mod's patch applied, without adding it: null when the patch does not apply here. */
+export function previewWith(root, cfg, ov, patch) {
+  const d = tmpDir(root);
+  const w = path.join(d, 'copy');
+  try {
+    git(d, ['clone', '-q', '--shared', '--no-checkout', '--', root, w]);
+    git(w, ['-c', 'core.hooksPath=/dev/null', 'checkout', '-q', '--detach', git(root, ['rev-parse', 'HEAD']).out.trim()]);
+    fs.writeFileSync(path.join(d, 'mod.patch'), patch);
+    if (git(w, ['apply', '--whitespace=nowarn', path.join(d, 'mod.patch')], { ok: true }).code !== 0) return null;
+    git(w, ['add', '-A']);
+    git(w, ['-c', 'user.name=modjolt', '-c', 'user.email=modjolt@localhost', '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=/dev/null', 'commit', '-q', '--no-verify', '-m', 'preview']);
+    const p = planOverlay(w, { ...cfg, overlay: ov }, { state: root });
+    return { lines: describePlan(root, p), notes: p.notes };
+  } finally {
+    fs.rmSync(overlayHome(w), { recursive: true, force: true });
+    fs.rmSync(d, { recursive: true, force: true });
+  }
 }

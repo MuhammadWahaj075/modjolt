@@ -10,7 +10,8 @@ import { ApexError, execLogged, git, listFiles, readJson, secs, sha256, tail, wr
 import { adir, apexHome, atState, isDirty, loadMod, modDir, patchFile, treeSha } from './project.mjs';
 import { buildOutputsFor, markUntrusted, noSandboxWhy, safeEnv, sandboxed, sandboxKind, taintedProject, unsandboxed, zoneDir } from './sandbox.mjs';
 import { blockedAdvice, blockedWrites, leftoversBefore, retryWatcher } from './blocked.mjs';
-import { approvedHash } from './trust.mjs';
+import { approvedHash, overlayPlanApproved } from './trust.mjs';
+import { planSpec } from './overlay.mjs';
 
 const DEFAULT_TIMEOUT_S = 600;
 /** How long a build or check may go without progress (no output, almost no processor time) before it is stopped. */
@@ -106,6 +107,13 @@ export function relock(root, mod) {
 export function isApproved(root, mod) {
   if (!mod.origin || mod.origin.firstParty) return true;
   return approvedHash(mod.origin.approval || mod.origin.hash);
+}
+/** Someone else's approved mods in a config overlay whose plan as it is now (src/overlay.mjs planSpec) is not the one the person approved: [{ id, plan, approval }]. */
+export function overlayPlansWaiting(root, cfg) {
+  if (!cfg.overlay) return [];
+  return (cfg.order || []).map((id) => loadMod(root, id)).filter((m) => m.origin && !m.origin.firstParty && isApproved(root, m))
+    .map((m) => ({ id: m.id, approval: m.origin.approval || m.origin.hash, plan: planSpec(cfg.overlay, m.files || [], cfg.base.sha).hash }))
+    .filter((x) => !overlayPlanApproved(x.approval, x.plan));
 }
 /** Someone else's code that has not been approved: while it is in the app, nothing of the app runs. */
 export const thirdParty = (mod) => !!mod.origin && !mod.origin.firstParty;

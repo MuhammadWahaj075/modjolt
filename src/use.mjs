@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { ApexError, run } from './util.mjs';
 import { loadCfg, loadMod, requireRoot, saveCfg, treeSha, isDirty } from './project.mjs';
-import { approveStep, isApproved } from './checks.mjs';
+import { approveStep, isApproved, overlayPlansWaiting } from './checks.mjs';
 import { activate, activeLine, currentLink, deactivate } from './activate.mjs';
 import { taintedProject } from './sandbox.mjs';
 import { loadOp } from './stack.mjs';
@@ -300,6 +300,8 @@ async function useOverlay(root, cfg, a, out) {
     out.lines.push(...describePlan(root, p));
     for (const n of p.notes) out.lines.push(`  ${n}`);
     out.lines.push(!pin ? '  ! the installed version is not pinned yet: modjolt config version --pin' : v === pin ? `  installed version: ${pin.split('\n').join(' | ')} (the pinned one)` : `  ! the installed version (${(v || 'no answer').split('\n').join(' | ')}) is not the pinned one (${pin.split('\n').join(' | ')}): it would refuse`);
+    const plans = overlayPlansWaiting(root, cfg);
+    if (plans.length) out.lines.push(`  ! someone else's mod (${plans.map((x) => x.id).join(', ')}): this plan is not the one the user approved; modjolt use --overlay refuses until they approve it (modjolt approve, in their own terminal)`);
     out.lines.push('  Every check runs again before anything is written. Nothing was written now.');
     out.next = 'show the user this plan; only after they agree: modjolt use --overlay';
     return;
@@ -312,6 +314,9 @@ async function useOverlay(root, cfg, a, out) {
   // someone else's mod is written into the user's own configuration only with their own approval
   const waiting = unapprovedImports(root, cfg);
   if (waiting.length) throw approvalNeeded(root, waiting);
+  // and only with the file-by-file plan the person approved: a root, a strategy, an executable flag or the version changed since asks again
+  const plans = overlayPlansWaiting(root, cfg);
+  if (plans.length) throw new ApexError(`The plan for writing ${plans.map((x) => `"${x.id}"`).join(', ')} into the user's own configuration is not the one the user approved (a root, a file's strategy, an executable flag or the version command was changed since, or it was never shown to them). Nothing was written.`, `ask the user to run, in their own terminal (not through you): cd ${root} && modjolt approve ${plans.map((x) => x.id).join(' ')}   (it shows the plan as it is now)   then: modjolt use --overlay`, 2);
   // verified on exactly this code: every check of every mod passes (remembered passes count; nothing is installed on a failure)
   const res = await runChecks(root, cfg, cfg.order);
   const bad = Object.entries(res).flatMap(([id, rs]) => rs.filter((r) => r.status !== 'pass').map((r) => `${id}/${r.name} (${r.status}${r.reason ? `: ${r.reason}` : ''})`));

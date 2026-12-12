@@ -13,10 +13,11 @@ import { ApexError, git, listFiles, printable, readJson, run, sha256, writeJson 
 import {
   DEPENDENCY_FILE, ID_RE, adir, apexHome, checkId, findRoot, loadCfg, loadMod, modDir, ownContentHash, readIntent, requireRoot, saveCfg, saveMod, unreviewed,
 } from './project.mjs';
-import { approveStep, isApproved, lockedChanges, modState, proofOf } from './checks.mjs';
-import { SIMULATION, agentContext, approvalOf, approvedHash, recordApprovals } from './trust.mjs';
+import { approveStep, isApproved, lockedChanges, modState, overlayPlansWaiting, proofOf } from './checks.mjs';
+import { SIMULATION, agentContext, approvalOf, approvedHash, overlayPlanApproved, recordApprovals, recordOverlayPlanApprovals } from './trust.mjs';
 import { loadOp, requireClean, requireNoOp, stackCommits, startOp } from './stack.mjs';
 import { OUTPUT_NAMES, activeHome, noSandboxWhy, sandboxKind } from './sandbox.mjs';
+import { checkOverlaySpec, describePlan, describeSpec, effectiveOverlay, overlayFromSpec, overlaySpec, planOverlay, planSpec, previewWith, stableJson } from './overlay.mjs';
 import { BRAND, officialTag, releaseHome, releaseRepo } from './brand.mjs';
 
 const MAX_BYTES = 20 * 1024 * 1024;
@@ -83,9 +84,14 @@ function exportable(root, cfg, id, { author, title } = {}) {
       ...(cfg.testedResult?.on === `${cfg.base.sha}:${cfg.order.join(',')}` && cfg.order.includes(id) ? { appTests: `run by the author with this mod (\`${BRAND.command} test\`): ${cfg.testedResult.text}` } : {}),
     },
     // how the author's copy was set up: shown to whoever imports, never run from here
-    setup: Object.fromEntries(Object.entries({ ...portable(cfg.commands, root), ...(cfg.overlay ? { overlay: `${cfg.overlay.from} ${cfg.overlay.to}`, ...(cfg.overlay.version ? { version: cfg.overlay.version } : {}) } : {}) }).filter(([, v]) => typeof v !== 'string' || !privateIn(v))),
+    setup: Object.fromEntries(Object.entries(portable(cfg.commands, root)).filter(([, v]) => typeof v !== 'string' || !privateIn(v))),
+    // a config overlay: every root, the version command, its pattern and pin, every file's strategy and executable flag
+    // (taken over by whoever imports it only with their approval of the plan they are shown: src/overlay.mjs)
+    ...(cfg.overlay ? { overlay: publicOverlay(overlaySpec(cfg)) } : {}),
   };
 }
+// a version command naming a folder on this machine does not travel (the pattern and pin go with it)
+const publicOverlay = (spec) => (spec.version && privateIn(spec.version) ? (({ version, versionMatch, pins, ...rest }) => rest)(spec) : spec);
 // an app fetched from a folder on this machine travels by its name only
 const publicApp = (app) => (path.isAbsolute(String(app || '')) ? `local:${path.basename(app)}` : app);
 const privateIn = (v) => [os.homedir(), '/Volumes/'].some((p) => v.includes(p));
@@ -180,9 +186,10 @@ export function modReadme(meta, intent, { url, review: flags = [], license, imag
   L.push(`| Last tested | ${String(ev.state || 'unknown').toUpperCase()} on ${ev.on?.version || ref} · ${ev.on?.os || '?'} · Node ${ev.on?.node || '?'} · ${ev.on?.date || '?'} |`);
   L.push(`| Behavioral checks | ${checks} |`);
   L.push(`| Application regression coverage | ${ev.appTests ? ev.appTests : `not run by the author (your agent can run ${app}'s own tests: \`${BRAND.command} test\`)`} |`);
-  const overlay = typeof meta.setup?.overlay === 'string' ? meta.setup.overlay.split(' ') : null;
-  L.push(overlay
-    ? `| Runtime | a config overlay: \`${BRAND.command} use --overlay\` writes the files it changes in \`${overlay[0]}/\` into your own \`${overlay[1] || '~/.config'}/\`, only while the installed version is the one it was verified on; \`${BRAND.command} use --off\` puts every file back exactly as it was |`
+  const roots = Array.isArray(meta.overlay?.roots) ? meta.overlay.roots : null;
+  const execs = Object.entries(meta.overlay?.files || {}).filter(([, d]) => d?.executable).map(([f]) => `\`${f}\``);
+  L.push(roots
+    ? `| Runtime | a config overlay: \`${BRAND.command} use --overlay\` writes the files it changes (${roots.map((r) => `\`${r.from}${r.kind === 'dir' ? '/' : ''}\` into your \`${r.to}${r.kind === 'dir' ? '/' : ''}\``).join(', ')}), only after you approve the file-by-file plan and only while the installed version is the one it was verified on${meta.overlay.version ? ` (\`${meta.overlay.version}\`)` : ''}; \`${BRAND.command} use --off\` puts every file back as it was${execs.length ? `. Executable config: ${execs.join(', ')}` : ''} |`
     : `| Runtime | \`${BRAND.command} use --link\` gives you a command that runs the last verified copy |`);
   L.push(`| Permissions and trust | Someone else's code. Nothing of it runs before your own approval. Its checks, dependency install and build then run in the operating system's sandbox (macOS: sandbox-exec; Linux: bubblewrap): your home folder, other projects and drives closed, writes only inside the app copy, no network (the dependency download alone reaches package registries, and runs nothing; install scripts and builds then run sandboxed without network). The app then runs with your own rights |`);
   L.push(`| Dependencies | ${deps} |`, '');
@@ -511,6 +518,7 @@ function validate(dir, root = null) {
     // a dependency is fetched only from a public address, never from a path on someone's disk
     if (r.source !== undefined && !publicSource(r.source)) delete r.source;
   }
+  if (mod.overlay !== undefined) mod.overlay = checkOverlaySpec(mod.overlay);
   if (Number(mod.apexMod) > FORMAT) throw new ApexError(`"${mod.id}" was made with a newer version of ${BRAND.product} (format ${mod.apexMod}); this one reads up to ${FORMAT}.`, `update ${BRAND.product} from ${releaseHome()}`);
   const patchPath = path.join(dir, 'patch.diff');
   const main = fs.existsSync(patchPath) ? fs.readFileSync(patchPath, 'utf8') : '';
@@ -599,7 +607,9 @@ function contentHash(dir, mod, patch) {
 function approvalHash(identity, mod) {
   const parents = (mod.requires || []).map((r) => `${r.id}@${r.hash || ''}`).sort().join(',');
   const setup = JSON.stringify(mod.setup && typeof mod.setup === 'object' ? Object.fromEntries(Object.entries(mod.setup).sort()) : {});
-  return sha256(['approval/1', identity, parents, setup, String(mod.app || '')].join('\n'));
+  // a config overlay's settings (roots, version command, pattern and pin, every file's strategy and executable flag)
+  const overlay = mod.overlay ? [`overlay/1 ${stableJson(mod.overlay)}`] : [];
+  return sha256(['approval/1', identity, parents, setup, String(mod.app || ''), ...overlay].join('\n'));
 }
 
 function printReview(out, v, flags, intent, base) {
@@ -747,7 +757,11 @@ export async function importCmd(a, out) {
       const arrivedBuild = typeof theirs.build === 'string' ? theirs.build : null;
       for (const k of Object.keys(theirs)) theirs[k] = local(theirs[k], root);
       // a config overlay (src/overlay.mjs): where its files go in the user's home is the user's own decision, never taken over
-      if (typeof theirs.overlay === 'string' && !cfg.overlay) out.lines.push(`  "${id}" is a config overlay: its author installs the files it changes in ${JSON.stringify(theirs.overlay)} (template folder, then user folder). Not taken over; to install it later, set this copy up yourself: modjolt config overlay <folder> <user folder>, modjolt config version "<command>"${typeof theirs.version === 'string' ? ` (the author's: ${JSON.stringify(theirs.version.slice(0, 200))})` : ''}, modjolt config version --pin`);
+      // its roots, version and per-file strategies are part of what the person approves, shown as the file-by-file plan
+      if (v.mod.overlay) {
+        out.lines.push(`  "${id}" is a config overlay: ${v.mod.overlay.roots.map((r) => `${r.from}${r.kind === 'dir' ? '/' : ''} → ${r.to}`).join(', ')}${v.mod.overlay.version ? `; installed version read with ${JSON.stringify(v.mod.overlay.version.slice(0, 200))}` : ''}.`);
+        out.lines.push(cfg.overlay ? '    This copy keeps its own overlay settings; the approval shows the plan with them.' : '    Its settings are set with the approval, which shows every file it would write into the user\'s own configuration.');
+      }
       // A build command runs isolated exactly like the mod's checks, and those checks rely on what it
       // produces. Only a first-party example's build is taken over (and said): what a build makes is what
       // the user's command runs, so anyone else's is shown and left to the user. Install is never taken over.
@@ -851,6 +865,18 @@ export async function importCmd(a, out) {
       out.lines.push(`  build command set from "${s.v.mod.id}", as approved with it (a build runs isolated, like the checks; what it builds is what your command runs)${had ? `, in place of ${JSON.stringify(had.slice(0, 200))}` : ''}: ${JSON.stringify(theirs.slice(0, 300))}`);
     }
 
+    // A config overlay's settings (roots, version command, pattern, pin, strategies, executable flags), approved with the
+    // mod as the plan the person was shown: set where this copy has none of its own (its own are never replaced).
+    for (const s of staged) {
+      if (!s.v.mod.overlay || cfg.overlay) continue;
+      if (!isBundled(s.source) && !approvedHash(s.approval)) continue;
+      const { ov, notes } = overlayFromSpec(s.v.mod.overlay, cfg.base.sha);
+      cfg.overlay = ov;
+      saveCfg(root, cfg);
+      out.lines.push(`  config overlay set from "${s.v.mod.id}"${isBundled(s.source) ? '' : ', as approved with it'}: ${ov.roots.map((r) => `${r.from}${r.kind === 'dir' ? '/' : ''} → ${r.to}`).join(', ')}${ov.version ? `; version: ${ov.version}${ov.pins?.[cfg.base.sha] ? ` (pinned: ${ov.pins[cfg.base.sha].split('\n').join(' | ')})` : ''}` : ''}`);
+      for (const n of notes) out.lines.push(`    ${n}`);
+    }
+
     // add to the stack: applied, verified with everything else, proven — or nothing changes
     for (const s of staged) {
       const id = s.v.mod.id;
@@ -890,6 +916,37 @@ export async function importCmd(a, out) {
 
 // ---- approval: the user's own decision, at their own keyboard -----------------------------
 
+// A config overlay's plan, file by file, as modjolt use --overlay --preview shows it (computed against the user's own
+// files, with the mod's code applied to a throwaway clone when it is not added yet), and the hash the approval binds.
+function overlayPlanText(root, cfg, eff, files, patch, { pending, notes = [] }) {
+  const { spec, hash } = planSpec(eff, files, cfg.base.sha);
+  const L = [`  CONFIG OVERLAY: what it writes into your own configuration (plan ${hash.slice(0, 12)}; the same as modjolt use --overlay --preview). The approval is bound to exactly this plan: a changed root, strategy, executable flag or version command asks again.`];
+  let real = null; let why = null;
+  try {
+    if (pending) real = previewWith(root, cfg, eff, patch);
+    else { const p = planOverlay(root, cfg); real = { lines: describePlan(root, p), notes: p.notes }; }
+  } catch (e) { why = String(e.message || e); }
+  if (real) L.push(...real.lines, ...real.notes.map((n) => `  ${n}`));
+  else {
+    L.push(why ? `  ! as the user's files are now, it would not be installed (nothing is written until it can be):
+${why.split('\n').map((l) => `      ${l}`).join('\n')}` : '  (its code does not apply to this copy as it is now; per file, with the mod\'s own lines:)');
+    L.push(...describeSpec(spec, patch));
+  }
+  const execs = spec.files.filter((e) => e.executable);
+  if (execs.length) L.push(`  ! EXECUTABLE CONFIG in this plan: ${execs.map((e) => `${e.to}${e.atLogin ? ` (${e.atLogin}, run at login)` : ''}`).join(', ')}`);
+  L.push(`  roots: ${spec.roots.map((r) => `${r.from}${r.kind === 'dir' ? '/' : ''} → ${r.to}${r.kind === 'dir' ? '/' : ''}`).join(', ')}`);
+  L.push(spec.version
+    ? `  installed version read with: ${spec.version}${spec.versionMatch ? `   (the part matching ${spec.versionMatch})` : ''}; it runs with your own rights, not isolated, in an empty folder, whenever the overlay is installed or its status is read. Written only while it gives: ${spec.pin === null ? '(not pinned yet: modjolt config version --pin)' : spec.pin.split('\n').join(' | ')}`
+    : '  no version command: nothing is written until one is recorded and pinned (modjolt config version "<command>", then modjolt config version --pin)');
+  for (const n of notes) L.push(`  ${n}`);
+  return { hash, lines: L };
+}
+const patchOf = (dir, sha) => {
+  const at = path.join(dir, 'patches', `${String(sha || '').slice(0, 12)}.diff`);
+  const p = fs.existsSync(at) ? at : path.join(dir, 'patch.diff');
+  return fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : '';
+};
+
 export async function approve(a, out) {
   const root = requireRoot();
   const pendBase = path.join(adir(root), 'inbox', 'pending');
@@ -900,10 +957,13 @@ export async function approve(a, out) {
   const pendingIds = fs.existsSync(pendBase) ? fs.readdirSync(pendBase) : [];
   // the user's own changes saved while someone else's code could write the working copy
   const ownWaiting = (loadCfg(root).order || []).filter((m) => unreviewed(root, loadMod(root, m)));
+  // someone else's approved config overlay whose file-by-file plan changed since (or was never shown)
+  const cfgA = loadCfg(root);
+  const planWaiting = overlayPlansWaiting(root, cfgA);
   // installed without an approval of what was screened (before 0.3.0, or approved only in a
   // simulation): nothing proves what is on disk is what arrived, so it is fetched and approved fresh
   const stale = (a._.length ? a._ : unapprovedInstalled()).filter((x) => !pendingIds.includes(x) && fs.existsSync(modDir(root, x)) && unapprovedInstalled().includes(x));
-  const ids = [...new Set(a._.length ? a._.filter((x) => !stale.includes(x)) : [...pendingIds, ...ownWaiting])].map((x) => checkId(x));
+  const ids = [...new Set(a._.length ? a._.filter((x) => !stale.includes(x)) : [...pendingIds, ...ownWaiting, ...planWaiting.map((x) => x.id)])].map((x) => checkId(x));
   if (stale.length && !ids.length) {
     throw new ApexError(
       `${stale.map((x) => `"${x}"`).join(', ')} ${stale.length > 1 ? 'were' : 'was'} installed before approvals came first. What is on disk cannot be matched to what its author shared, so it is not approved as it is: it is fetched again, shown and approved fresh.`,
@@ -914,7 +974,13 @@ export async function approve(a, out) {
   for (const id of ids) {
     const pend = path.join(pendBase, id);
     const installed = fs.existsSync(modDir(root, id)) ? loadMod(root, id) : null;
-    if (fs.existsSync(pend)) {
+    // installed and approved as it arrived (its inbox copy may still be there): only its overlay plan is new or changed
+    const planOnly = planWaiting.find((x) => x.id === id && (!fs.existsSync(pend) || readJson(path.join(pend, '.pending.json'), {}).approval === x.approval));
+    if (planOnly) {
+      const m = loadMod(root, id);
+      const shown = overlayPlanText(root, cfgA, cfgA.overlay, m.files || [], patchOf(modDir(root, id), cfgA.base.sha), { pending: false });
+      items.push({ id, planOnly: true, approval: planOnly.approval, overlayPlan: shown.hash, overlayLines: shown.lines, files: m.files || [] });
+    } else if (fs.existsSync(pend)) {
       const v = validate(pend, root);
       const rec = readJson(path.join(pend, '.pending.json'), {});
       // what is shown is what is approved: the files on disk must still be the ones that arrived
@@ -922,7 +988,14 @@ export async function approve(a, out) {
       if (identity !== rec.hash || approvalHash(identity, v.mod) !== rec.approval) {
         throw new ApexError(`"${id}" changed after it arrived; it is not the content that was screened. Nothing was approved.`, 'modjolt import <its source> again, then show it to the user', 2);
       }
-      items.push({ id, hash: rec.approval, source: rec.source, v, build: typeof v.mod.setup?.build === 'string' && v.mod.setup.build.length < 500 ? v.mod.setup.build : null, intent: fs.existsSync(path.join(pend, 'intent.md')) ? fs.readFileSync(path.join(pend, 'intent.md'), 'utf8').trim() : '', where: path.join(pend, 'patch.diff') });
+      const it = { id, hash: rec.approval, source: rec.source, v, build: typeof v.mod.setup?.build === 'string' && v.mod.setup.build.length < 500 ? v.mod.setup.build : null, intent: fs.existsSync(path.join(pend, 'intent.md')) ? fs.readFileSync(path.join(pend, 'intent.md'), 'utf8').trim() : '', where: path.join(pend, 'patch.diff') };
+      // a config overlay: the plan it writes into the user's own configuration, with the settings this copy will use
+      const eff = effectiveOverlay(cfgA, v.mod.overlay);
+      if (eff) {
+        const shown = overlayPlanText(root, cfgA, eff, v.files, patchOf(pend, cfgA.base.sha), { pending: true, notes: !cfgA.overlay && v.mod.overlay ? overlayFromSpec(v.mod.overlay, cfgA.base.sha).notes : [] });
+        Object.assign(it, { overlayPlan: shown.hash, overlayLines: shown.lines, files: v.files, spec: v.mod.overlay });
+      }
+      items.push(it);
     } else if (ownWaiting.includes(id)) {
       items.push({ id, own: true, ownSeen: ownContentHash(root, id), where: path.join(modDir(root, id), 'patch.diff') });
     } else throw new ApexError(`There is no mod "${id}" from someone else waiting for approval.`, 'modjolt status');
@@ -938,6 +1011,7 @@ export async function approve(a, out) {
   }
   const say = (t = '') => console.log(printable(t));
   for (const it of items) {
+    if (it.planOnly) say(`"${it.id}" (someone else's mod, approved earlier): the plan for writing it into your own configuration is new or changed since you approved it.`);
     if (it.own) {
       say(`"${it.id}": its code was taken from this folder while code from someone else could change files here.`);
       say('  Check that it holds only what it should; anything else may have been put there by that code.');
@@ -974,6 +1048,7 @@ export async function approve(a, out) {
         say(code.split('\n').map((l) => `    ${l}`).join('\n'));
       });
     }
+    if (it.overlayLines) say(it.overlayLines.join('\n'));
     say('');
   }
   say('What approving allows, for exactly the content above (anything changed asks again):');
@@ -985,6 +1060,7 @@ export async function approve(a, out) {
   say('     builds then run without network); writes only inside this app copy');
   say('  3. the app with this code, when you start it: it runs with your own rights (your files, network and');
   say('     accounts), NOT sandboxed, like any program you install. Passing checks show it works, not that it is safe.');
+  if (items.some((i) => i.overlayLines)) say('  4. a config overlay: modjolt use --overlay writes exactly the plan shown above into your own configuration, with your rights (only while every check passes and the installed version is the pinned one; modjolt use --off takes it out)');
   const word = items.length === 1 ? items[0].id : `approve ${items.length}`;
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
   // input that ends without an answer is a refusal, never a crash
@@ -992,10 +1068,13 @@ export async function approve(a, out) {
   rl.close();
   if (answer.trim() !== word) { out.lines.push('Not approved. Nothing of it runs.'); out.code = 1; return; }
   // what was shown is what is approved: nothing installed may have changed while the person read it
-  for (const it of items) if ((it.seen && hashOfDir(modDir(root, it.id)) !== it.seen) || (it.own && ownContentHash(root, it.id) !== it.ownSeen)) {
+  const cfgNow0 = loadCfg(root);
+  const planNow = (it) => planSpec(it.planOnly ? cfgNow0.overlay : effectiveOverlay(cfgNow0, it.spec), it.files, cfgNow0.base.sha).hash;
+  for (const it of items) if ((it.seen && hashOfDir(modDir(root, it.id)) !== it.seen) || (it.own && ownContentHash(root, it.id) !== it.ownSeen) || (it.overlayPlan && planNow(it) !== it.overlayPlan)) {
     out.lines.push(`"${it.id}" changed while it was being shown. Nothing was approved.`); out.code = 2; return;
   }
-  recordApprovals(items.filter((i) => !i.own));
+  recordApprovals(items.filter((i) => !i.own && !i.planOnly));
+  if (items.some((i) => i.planOnly)) recordOverlayPlanApprovals(items.filter((i) => i.planOnly));
   for (const it of items.filter((i) => i.own)) {
     const m = loadMod(root, it.id);
     m.review = { ...m.review, by: process.env[SIMULATION] === '1' ? 'simulated' : 'person', at: new Date().toISOString(), hash: it.ownSeen };
