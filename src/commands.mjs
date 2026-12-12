@@ -644,6 +644,12 @@ export async function rollback(a, out) {
   const cfg = loadCfg(root);
   cfg.use = here.use || null;
   if (here.overlay) cfg.overlay = here.overlay; // set up on this machine, like use
+  // and so is how the app is installed, built, tested and started (modjolt config install|build|test|run): going back
+  // to an earlier state of the mods never puts back the commands guessed when the copy was made (E38)
+  if (here.commands && typeof here.commands === 'object') {
+    if (here.commands.build !== cfg.commands?.build) fs.rmSync(path.join(aa, 'cache.json'), { force: true }); // results of another build say nothing
+    cfg.commands = { ...here.commands };
+  }
   const before = lockHash(root);
   removeProjectAgentFiles(root);
   git(root, ['checkout', '-q', '-B', LIVE, cfg.live]);

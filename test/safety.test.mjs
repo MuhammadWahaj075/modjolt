@@ -1042,8 +1042,16 @@ test('undo does not forget that someone else\'s code ran', async () => {
   fs.appendFileSync(path.join(b.root, '.git', 'info', 'exclude'), 'node_modules/\n');
   ok(importApproved(b.run, b.home, b.root, 'import', path.join(TMP, 'taint2-shelf', 'double')));
   assert.ok(fs.existsSync(path.join(b.root, 'node_modules/.bin/husky')));
+  // the user's own install command is kept by the undo (E38); it is not one of the isolated installs, and the
+  // project stays untrusted, so it is refused and nothing runs; with the guessed (isolatable) one it runs in two steps
   ok(b.run('undo'));
   assert.equal(taintedProject(b.root), true, 'still untrusted after the undo');
+  assert.equal(JSON.parse(fs.readFileSync(path.join(b.root, '.apex', 'apex.json'), 'utf8')).commands.install, INSTALL);
+  const refused = b.run('install', '--fresh');
+  assert.notEqual(refused.code, 0, refused.out);
+  assert.match(refused.out, /not one of those[\s\S]*Nothing ran/);
+  const first = sh(path.join(b.root, '.apex'), 'git rev-list --max-parents=0 HEAD').trim();
+  ok(b.run('config', 'install', JSON.parse(sh(path.join(b.root, '.apex'), `git show ${first}:apex.json`)).commands.install));
   ok(b.run('install', '--fresh'));
   assert.match(fs.readFileSync(path.join(b.root, '.apex', 'logs', 'install.log'), 'utf8'), /=== download[\s\S]*=== install scripts \(no network\)/, 'the install still runs isolated, in two steps');
 });

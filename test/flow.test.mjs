@@ -520,6 +520,25 @@ test('modjolt use --link makes a command that runs the customised copy and follo
   ok(p.run('use', '--off'));
 });
 
+test('set-up commands (config install, build, test, run) survive undo back to the start (E38)', () => {
+  const p = project('setup-undo');
+  const guessed = JSON.parse(fs.readFileSync(path.join(p.root, '.apex/apex.json'), 'utf8')).commands;
+  ok(p.run('config', 'install', 'true # my install'));
+  ok(p.run('config', 'build', 'true # my build'));
+  ok(p.run('config', 'test', 'true # my tests'));
+  ok(p.run('config', 'run', 'sh "{copy}/greet"'));
+  addShout(p);
+  ok(p.run('undo'));
+  assert.match(ok(p.run('history')).out, /back to: start/);
+  assert.match(ok(p.run('status')).out, /mods: none|no mods/i);
+  const cmds = JSON.parse(fs.readFileSync(path.join(p.root, '.apex/apex.json'), 'utf8')).commands;
+  assert.deepEqual({ install: cmds.install, build: cmds.build, test: cmds.test, run: cmds.run }, { install: 'true # my install', build: 'true # my build', test: 'true # my tests', run: 'sh "{copy}/greet"' });
+  assert.notDeepEqual(cmds, guessed);
+  const st = ok(p.run('config')).out;
+  assert.match(st, /my install/);
+  assert.match(st, /my build/);
+});
+
 test('a run command may name the copy as $MODJOLT_ROOT, as {copy} (the way an export writes it), or, as recorded before the rename, $APEX_ROOT', () => {
   for (const [v, run] of [['MODJOLT_ROOT', 'sh "$MODJOLT_ROOT/greet"'], ['APEX_ROOT', 'sh "$APEX_ROOT/greet"'], ['copy', 'sh "{copy}/greet"']]) {
     const p = project(`vars-${v}`);
