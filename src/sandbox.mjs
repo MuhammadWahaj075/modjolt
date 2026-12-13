@@ -527,12 +527,14 @@ function seatbeltProfile(root, net, opts) {
       // a build: a package.json (that name exactly) inside a build-output folder (buildOutputs)
       if (opts.build) for (const o of opts.outputs || []) if (o === base || o.startsWith(`${base}/`) || base.startsWith(`${o}/`)) g.push(`(allow file-write* (regex #"^${rx(o)}/(.*/)?package\\.json$"))`);
     }
-    for (const re of agentPathRegexes(r)) g.push(`(deny file-write* (regex #"${re.replace(/"/g, '\\"')}"))`);
+    for (const re of agentPathRegexes(base)) g.push(`(deny file-write* (regex #"${re.replace(/"/g, '\\"')}"))`);
+    // (each rule here is scoped to `base`: guards(o) for a folder opened again inside .apex must not take back,
+    // for the whole project, the dependency folders guards(r) opened to installs)
     // what a later install or tool reads as instructions: package-manager configuration and plugins,
     // compiled Python, and git's own data, at any depth (a snapshot's tree has its own .git file)
-    g.push(`(deny file-write* (regex #"^${rx(r)}/(.*/)?(\\.npmrc|\\.yarnrc|\\.yarnrc\\.yml|\\.pnpmfile\\.[cm]?js|pnpm-workspace\\.yaml|bunfig\\.toml|\\.yarn/(plugins|releases|patches|sdks)|__pycache__|\\.git)(/|$)"))`);
+    g.push(`(deny file-write* (regex #"^${rx(base)}/(.*/)?(\\.npmrc|\\.yarnrc|\\.yarnrc\\.yml|\\.pnpmfile\\.[cm]?js|pnpm-workspace\\.yaml|bunfig\\.toml|\\.yarn/(plugins|releases|patches|sdks)|__pycache__|\\.git)(/|$)"))`);
     // the same for Go, Rust and Python (uv): workspace files, Cargo's configuration and toolchain files, uv and pip settings
-    g.push(`(deny file-write* (regex #"^${rx(r)}/(.*/)?(${['go.work', 'go.work.sum', '.cargo/config', '.cargo/config.toml', 'rust-toolchain', 'rust-toolchain.toml', 'uv.toml', 'pip.conf', 'pip.ini', '.python-version'].map(ci).join('|')})$"))`);
+    g.push(`(deny file-write* (regex #"^${rx(base)}/(.*/)?(${['go.work', 'go.work.sum', '.cargo/config', '.cargo/config.toml', 'rust-toolchain', 'rust-toolchain.toml', 'uv.toml', 'pip.conf', 'pip.ini', '.python-version'].map(ci).join('|')})$"))`);
     // dependency folders hold other people's packages as published (some ship a .github or a CLAUDE.md);
     // installs must be able to write them, and nothing trusted ever uses a folder untrusted code could write (activate.mjs)
     if (opts.install) g.push(`(allow file-write* (regex #"^${rx(base)}/(.*/)?(node_modules|site-packages|\\.venv|vendor)/"))`);

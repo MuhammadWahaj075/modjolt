@@ -746,6 +746,25 @@ test('sharing an extension of a received mod: the parent keeps its author and tr
   assert.match(ok(run(c, 'status')).out, /double[\s\S]*triple/);
 });
 
+test('macOS: an isolated install may write packages that ship editor or agent folders inside node_modules (as published); checks may not, and the project\'s own stay closed', { skip: process.platform !== 'darwin' }, async () => {
+  const { sandboxed, sandboxKind } = await import('../src/sandbox.mjs');
+  if (sandboxKind() !== 'seatbelt') return;
+  const root = path.join(TMP, 'install-agent-dirs');
+  fs.mkdirSync(path.join(root, '.apex', 'venv'), { recursive: true });
+  sh(root, `git init -q && ${G} commit -q --allow-empty -m init`);
+  const can = (cmd, opts) => { const a = sandboxed(cmd, { root, net: false, ...opts }); return spawnSync(a[0], a.slice(1), { cwd: root, encoding: 'utf8' }).status === 0; };
+  // seen with pnpm and the inflection package, which ships a .vscode folder (the guards of .apex/venv took it back for the whole project)
+  assert.ok(can('mkdir -p node_modules/.pnpm/inflection@3.0.2/node_modules/inflection_tmp_1/.vscode', { install: true }), 'install: a package\'s .vscode inside node_modules');
+  assert.ok(can('mkdir -p node_modules/pkg/.claude && touch node_modules/pkg/CLAUDE.md', { install: true }), 'install: a package\'s agent files inside node_modules');
+  assert.ok(can('mkdir -p .apex/venv/lib/site-packages/p/.vscode', { install: true }), 'install: inside the environment\'s site-packages');
+  assert.ok(!can('mkdir -p .vscode', { install: true }), 'install: the project\'s own .vscode stays closed');
+  assert.ok(!can('mkdir -p sub/.claude', { install: true }), 'install: agent folders elsewhere in the project stay closed');
+  assert.ok(!can('mkdir -p .apex/venv/x/.vscode', { install: true }), 'install: inside .apex/venv outside its dependency folders, closed');
+  assert.ok(!can('touch .apex/venv/.npmrc', { install: true }), 'install: package-manager configuration in .apex/venv, closed');
+  assert.ok(!can('mkdir -p node_modules/qq/.vscode', {}), 'a check: not even inside node_modules');
+  assert.ok(!can('mkdir -p node_modules/q3 && touch node_modules/q3/.npmrc', {}), 'a check: no package-manager configuration inside node_modules');
+});
+
 test('a check can write only the project, its untrusted zone and shared temporary folders; never caches the user\'s own builds read, the state the user runs or other folders', { skip: !['darwin', 'linux'].includes(process.platform) }, async () => {
   const { sandboxed, sandboxKind } = await import('../src/sandbox.mjs');
   if (!sandboxKind()) return;
