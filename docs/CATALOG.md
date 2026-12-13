@@ -1,6 +1,6 @@
 # The ModJolt catalog
 
-16 official mods for 11 open-source apps. Each one answers a real request from that app's community, is verified on the exact app version shown (its check fails on the stock app and passes with the mod), and has a copy-paste install request on its own page.
+26 official mods for 18 open-source apps. Each one answers a real request from that app's community, is verified on the exact app version shown (its check fails on the stock app and passes with the mod), and has a copy-paste install request on its own page.
 
 Official mods are published by ModJolt; they are not made or endorsed by the apps' projects, and verification is not a security review. Community mods live in their authors' own repositories: [browse by topic](https://github.com/search?q=topic%3Amodjolt-mod+is%3Apublic+fork%3Atrue+-user%3Amodjolt&type=repositories).
 
@@ -14,12 +14,27 @@ Official mods are published by ModJolt; they are not made or endorsed by the app
 | [paste-table](https://github.com/modjolt/excalidraw-paste-table) | Paste cells copied from a spreadsheet (Google Sheets, Excel) as a grouped hand-drawn table; chart pasting, text and elements unchanged. | v0.18.1 | [excalidraw#3762](https://github.com/excalidraw/excalidraw/issues/3762), [excalidraw#4847](https://github.com/excalidraw/excalidraw/issues/4847) |
 | [corner-roundness](https://github.com/modjolt/excalidraw-corner-radius) | Small, medium or large corner radius for round rectangles, per rectangle. | v0.18.1 | [excalidraw#3600](https://github.com/excalidraw/excalidraw/issues/3600) |
 
-**Swagger UI** &nbsp;<sub>[swagger-api/swagger-ui](https://github.com/swagger-api/swagger-ui) · 2 mods</sub>
+**CyberChef** &nbsp;<sub>[gchq/CyberChef](https://github.com/gchq/CyberChef) · 3 mods</sub>
+
+| Mod | What you get | Verified on | Requested in |
+|---|---|---|---|
+| [brotli](https://github.com/modjolt/cyberchef-brotli) | Brotli Compress and Brotli Decompress operations in CyberChef, lazily loaded. | v11.7.0 | [CyberChef#914](https://github.com/gchq/CyberChef/issues/914) |
+| [zstd](https://github.com/modjolt/cyberchef-zstd) | Zstd Compress and Decompress operations in CyberChef, with Detect File Type and Magic support. | v11.7.0 | [CyberChef#1470](https://github.com/gchq/CyberChef/issues/1470) |
+| [svg](https://github.com/modjolt/cyberchef-svg-render) | Render Image shows SVG safely (as an image, no scripts run), with an optional background. | v11.7.0 | [CyberChef#1393](https://github.com/gchq/CyberChef/issues/1393) |
+
+**Swagger UI** &nbsp;<sub>[swagger-api/swagger-ui](https://github.com/swagger-api/swagger-ui) · 3 mods</sub>
 
 | Mod | What you get | Verified on | Requested in |
 |---|---|---|---|
 | [oauth-scopes](https://github.com/modjolt/swagger-ui-oauth-scopes) | The OAuth scopes each operation requires, shown next to its padlock in Swagger UI. | v5.36.0 | [swagger-ui#5062](https://github.com/swagger-api/swagger-ui/issues/5062) |
 | [model-links](https://github.com/modjolt/swagger-ui-model-links) | Deep links to schemas in Swagger UI: a URL per schema and a jump icon next to every $ref type. | v5.36.0 | [swagger-ui#1369](https://github.com/swagger-api/swagger-ui/issues/1369) |
+| [example-placeholders](https://github.com/modjolt/swagger-ui-example-placeholders) | Parameter examples show as placeholders in Try it out instead of being sent as values; defaults still fill in. | v5.36.0 | [swagger-ui#5776](https://github.com/swagger-api/swagger-ui/issues/5776) |
+
+**ATT&CK Navigator** &nbsp;<sub>[mitre-attack/attack-navigator](https://github.com/mitre-attack/attack-navigator) · 1 mod</sub>
+
+| Mod | What you get | Verified on | Requested in |
+|---|---|---|---|
+| [start-view](https://github.com/modjolt/attack-navigator-start-view) | Choose ATT&CK Navigator's matrix layout from the link or config.json, and its starting theme from config.json. | v5.3.2 | [attack-navigator#346](https://github.com/mitre-attack/attack-navigator/issues/346), [attack-navigator#418](https://github.com/mitre-attack/attack-navigator/issues/418) |
 
 **ChartDB** &nbsp;<sub>[chartdb/chartdb](https://github.com/chartdb/chartdb) · 1 mod</sub>
 
@@ -27,11 +42,11 @@ Official mods are published by ModJolt; they are not made or endorsed by the app
 |---|---|---|---|
 | [comments-on-diagram](https://github.com/modjolt/chartdb-table-comments) | Table and column comments written on the ChartDB diagram (and in image exports). | v1.21.0 | [chartdb#186](https://github.com/chartdb/chartdb/issues/186) |
 
-**CyberChef** &nbsp;<sub>[gchq/CyberChef](https://github.com/gchq/CyberChef) · 1 mod</sub>
+**cryptii** &nbsp;<sub>[cryptii/cryptii](https://github.com/cryptii/cryptii) · 1 mod</sub>
 
 | Mod | What you get | Verified on | Requested in |
 |---|---|---|---|
-| [brotli](https://github.com/modjolt/cyberchef-brotli) | Brotli Compress and Brotli Decompress operations in CyberChef, lazily loaded. | v11.7.0 | [CyberChef#914](https://github.com/gchq/CyberChef/issues/914) |
+| [base58](https://github.com/modjolt/cryptii-base58) | Base58 and Base58Check encoding in cryptii, with Bitcoin, Flickr, Ripple or custom alphabets. | v4.0.11 | [cryptii#96](https://github.com/cryptii/cryptii/issues/96) |
 
 **drawDB** &nbsp;<sub>[drawdb-io/drawdb](https://github.com/drawdb-io/drawdb) · 1 mod</sub>
 
@@ -44,6 +59,18 @@ Official mods are published by ModJolt; they are not made or endorsed by the app
 | Mod | What you get | Verified on | Requested in |
 |---|---|---|---|
 | [simple-icons](https://github.com/modjolt/flame-simple-icons) | Brand icons from Simple Icons (si:github) for Flame apps and bookmarks, drawn like its Material Design icons. | v2.4.0 | [flame#364](https://github.com/pawelmalak/flame/issues/364) |
+
+**GraphQL Voyager** &nbsp;<sub>[APIs-guru/graphql-voyager](https://github.com/APIs-guru/graphql-voyager) · 1 mod</sub>
+
+| Mod | What you get | Verified on | Requested in |
+|---|---|---|---|
+| [export-image](https://github.com/modjolt/graphql-voyager-export-image) | Export GraphQL Voyager's schema graph as a self-contained SVG or a PNG at 1x/2x/4x. | v2.1.0 | [graphql-voyager#62](https://github.com/APIs-guru/graphql-voyager/issues/62) |
+
+**Hollama** &nbsp;<sub>[fmaclen/hollama](https://github.com/fmaclen/hollama) · 1 mod</sub>
+
+| Mod | What you get | Verified on | Requested in |
+|---|---|---|---|
+| [edit-reply](https://github.com/modjolt/hollama-edit-reply) | Edit an assistant reply in Hollama, so later turns use the corrected text instead of the wrong answer. | 0.39.0 | [hollama#328](https://github.com/fmaclen/hollama/issues/328) |
 
 **Homer** &nbsp;<sub>[homer-dashboard/homer](https://github.com/homer-dashboard/homer) · 1 mod</sub>
 
@@ -63,11 +90,29 @@ Official mods are published by ModJolt; they are not made or endorsed by the app
 |---|---|---|---|
 | [delay](https://github.com/modjolt/json-server-delay) | A `--delay` option (in milliseconds) for json-server v1, removed upstream, to test front ends against a slow API. | v1.0.0-beta.15 | [json-server#1545](https://github.com/typicode/json-server/issues/1545), [json-server#1534](https://github.com/typicode/json-server/issues/1534) |
 
+**Netron** &nbsp;<sub>[lutzroeder/netron](https://github.com/lutzroeder/netron) · 1 mod</sub>
+
+| Mod | What you get | Verified on | Requested in |
+|---|---|---|---|
+| [tensor-heatmap](https://github.com/modjolt/netron-tensor-heatmap) | See a weight tensor as a colour heatmap under its values in Netron's sidebar. | v9.4.0 | [netron#65](https://github.com/lutzroeder/netron/issues/65) |
+
+**reveal.js** &nbsp;<sub>[hakimel/reveal.js](https://github.com/hakimel/reveal.js) · 1 mod</sub>
+
+| Mod | What you get | Verified on | Requested in |
+|---|---|---|---|
+| [default-background](https://github.com/modjolt/revealjs-default-background) | One default background on .slides for every slide in reveal.js; a slide's own background still wins. | 6.0.2 | [reveal.js#1227](https://github.com/hakimel/reveal.js/issues/1227) |
+
 **SVGOMG** &nbsp;<sub>[jakearchibald/svgomg](https://github.com/jakearchibald/svgomg) · 1 mod</sub>
 
 | Mod | What you get | Verified on | Requested in |
 |---|---|---|---|
 | [remove-data-attrs](https://github.com/modjolt/svgomg-remove-data-attrs) | A Remove data-* attributes switch in SVGOMG, off by default, for the data-name clutter Illustrator and Figma write. | main@f925656 | [svgomg#154](https://github.com/jakearchibald/svgomg/issues/154) |
+
+**TensorFlow Playground** &nbsp;<sub>[tensorflow/playground](https://github.com/tensorflow/playground) · 1 mod</sub>
+
+| Mod | What you get | Verified on | Requested in |
+|---|---|---|---|
+| [custom-data](https://github.com/modjolt/playground-custom-data) | Load your own CSV or JSON points into TensorFlow Playground and train on them. | 02469bd | [playground#119](https://github.com/tensorflow/playground/issues/119) |
 
 **Uptime Kuma** &nbsp;<sub>[louislam/uptime-kuma](https://github.com/louislam/uptime-kuma) · 1 mod</sub>
 
