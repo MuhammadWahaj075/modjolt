@@ -1,8 +1,24 @@
 # Changelog
 
-## Unreleased (cross-platform release candidate: branches xplat-profiles, xplat-overlays, xplat-python, linux-lab findings)
+## 0.4.0-rc.1 (2026-12-13)
 
-Test suites on the merged head: see `docs/PLATFORMS.md` (support matrix). Not released.
+The first release for Linux as well as macOS (Linux verified in virtual machines only; see `docs/PLATFORMS.md`), with Go, Rust and Python apps, config overlays, and the fix for the rc.23 macOS screen-capture gap. Moving from rc.23: `docs/MIGRATION.md`. Test counts per system for this exact commit are in the release notes.
+
+**Read first (macOS):** browser checks of someone else's mods are refused on macOS (fails closed). Importing a mod whose checks drive a browser (every published catalog mod except json-server `delay`: 25 of 26 on 2026-12-13) stops after approval with its checks failing, and `modjolt abort` leaves it out. Your own mods keep the browser; on Linux such mods verify with Chromium's own sandbox.
+
+### Known limitations of this release
+
+- macOS: someone else's browser-check mods cannot be verified or added (above).
+- `modjolt test` cannot run Playwright suites (the browser for checks refuses some of Playwright's launch switches); it now says no test ran (E44, below).
+- A build that writes a generated `package.json` outside a framework's output folder (Paraglide's `src/lib/paraglide/messages/package.json`, SvelteKit apps such as Hollama) is refused (E45, not changed): the catalog's Hollama `edit-reply` is therefore expected to stop at its isolated build on every system (from reading the build; not run end to end).
+- macOS: pnpm 12 cannot install isolated (it keeps an operation lock in `/tmp`, which isolated steps cannot write); with pnpm 10 or 11 on `PATH` set `modjolt config install "pnpm install --frozen-lockfile"`. An app whose `packageManager` pins pnpm 10 or 11 is not affected.
+- Linux: virtual machines only, no real hardware or desktop session; Ubuntu 23.10 to 24.04 need an AppArmor profile for bubblewrap; Chromium as a snap cannot be used for checks; WSL2 and Windows are not supported. Omarchy config overlays are EXPERIMENTAL.
+
+### Fixes since the cross-platform candidate
+
+- **Fixed (E44):** `modjolt test` reported a Playwright suite whose browser could not start as "N failure(s) appear only with your mods" (each run named a new temporary profile folder, so every failing line looked new). When no test passed and the output shows the tests could not start, it now says "no test ran", exits 2 and blames no mod. Test: `test/flow.test.mjs`.
+- **Fixed (regression on the branch, macOS):** isolated installs refused agent-named folders that published packages ship inside `node_modules` (pnpm stopped on `inflection`'s `.vscode`, installing json-server): the guards for a folder opened again inside `.apex` were written for the whole project. Each is now scoped to its folder; the project's own agent, editor and package-manager files stay closed, and checks still cannot write them in `node_modules`. rc.23 did not have this. Test: `test/safety.test.mjs`.
+- **Fixed (macOS, messages only):** a browser check refused because someone else's code is or was in the project is now told apart. `check`, `save` and an import, update or remove that stops on such checks say the checks cannot pass on this Mac, that nothing in the code or checks is wrong because of it, and (for an operation) that `modjolt abort` returns to the last good state. Before, they said "fix the code", "fail as expected" or "repair the mod". Test: `test/flow.test.mjs`.
 
 ### Security
 

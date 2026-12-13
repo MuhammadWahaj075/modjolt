@@ -21,6 +21,10 @@ modjolt use --overlay                 # writes the two files; then: hyprctl relo
 modjolt use --off                     # puts both files back exactly as they were
 ```
 
+**EXPERIMENTAL.** Verified only in a VM (aarch64, Omarchy's `edge` channel), never on a real user's machine.
+
+**Another Omarchy version installed?** The commands above are for Omarchy at commit `f72858e` (the commit this mod was made on). For another version, make the copy at `f72858e` as above, then move it to yours before installing: `modjolt update <your Omarchy commit or tag>` (it carries the mod and re-runs every check), then `modjolt config version --pin`, `modjolt use --overlay --preview` and `modjolt use --overlay`. This route was tested once, on `edge` from `f72858e` to `b100d51` (below). If a check fails after the update, nothing is written; keep what you have.
+
 Needs `bubblewrap` (`sudo pacman -S bubblewrap`; the aarch64 edge image tested already had it, as a dependency of glycin and webkit2gtk) and Lua 5.5 (`lua`, installed with Omarchy). Without bubblewrap the checks do not run at all.
 
 ## What the checks prove, and how
@@ -32,7 +36,7 @@ The checks run isolated (bubblewrap): no network, the real home folder and `/run
 | `workspaces` | proof (fails on stock Omarchy) | with a second monitor plugged in: Super+1/2/3 from either monitor land on workspaces 1/2/3 (stock: 11/12/13 on the second), Super+Shift+4 moves a window to 4, and nothing is renumbered by a reload or an unplug and replug |
 | `bar-labels` | proof | starting from the block file stock Omarchy leaves behind, no monitor is left on a block other than the first (stock: the second monitor on block 1, labelled 11-20) |
 | `config-loads` | guard | `Hyprland --verify-config` (Hyprland itself) reports `config ok` for the whole configuration |
-| `bindings-unchanged` | guard | all 248 key bindings and their descriptions are exactly stock Omarchy's |
+| `bindings-unchanged` | guard | every key binding and its description is exactly stock Omarchy's (248 at `f72858e`; 251 at `b100d51`) |
 
 **Honest limit:** the checks do not start a compositor. A private headless Hyprland cannot run inside the sandbox (see `docs/PLATFORMS.md`: aquamarine 0.16 will not start headless-only, its nested backend needs protocol versions sway 1.12 and weston 15 do not offer, and a `vkms` device is taken over by the running session). So `checks/stand-in.lua` runs Omarchy's real configuration under a stand-in for Hyprland's Lua API (`hl`) that models monitors, workspaces, focus, windows and the dispatchers the workspace code uses. The stand-in was checked against the real compositor: in the lab VM's real Hyprland session the same scenario gave the same numbers, stock and with the overlay (below).
 
@@ -50,4 +54,5 @@ Verified there:
 Needs real hardware or users (not verified):
 - physical monitors and docks (identity from EDID make/model/serial; docks that rename connectors; a laptop panel `eDP-*` that Omarchy puts first), hotplug timing, mirrored outputs;
 - GPUs and drivers (Intel, AMD, Nvidia), real key presses on real keyboards (the VM used `hyprctl dispatch`; keys through QEMU were verified separately in the lab), the bar on real multi-monitor layouts;
-- x86_64 and Omarchy's stable channel (only aarch64 `edge` was run), and Omarchy's full update flow on a machine with the 10 GiB it asks for.
+- x86_64 and Omarchy's stable channel (only aarch64 `edge` was run), and Omarchy's full update flow on a machine with the 10 GiB it asks for;
+- Hyprland's automatic reload when a configuration file changes: never observed; only `hyprctl reload` was used after installing.

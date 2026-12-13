@@ -20,7 +20,7 @@
   <a href="#create-your-own"><strong>→ Create your own</strong></a> <sub>install ModJolt, then describe your feature</sub>
 </p>
 
-<p align="center"><sub>Open source · Local-first · No ModJolt account · Public preview for Claude Code on macOS (Apple silicon) · <a href="#before-you-start">What you need</a> · <a href="docs/QUICKSTART.md">Quickstart</a> · <a href="SECURITY.md">Security</a></sub></p>
+<p align="center"><sub>Open source · Local-first · No ModJolt account · Public preview for Claude Code on macOS (Apple silicon) and Linux (verified in virtual machines) · <a href="#before-you-start">What you need</a> · <a href="docs/QUICKSTART.md">Quickstart</a> · <a href="SECURITY.md">Security</a></sub></p>
 
 <a name="explore-the-mods"></a><a name="real-requests-working-solutions"></a>
 
@@ -112,7 +112,7 @@ People asked these apps for these features, often for years. Each mod below adds
 
 Now the change has to be understood, kept, combined, tested and handed over. Your agent can do each of those by hand, every time. ModJolt gives it a structured workflow for the whole lifecycle instead: the change becomes a **mod**, a small package that carries what the feature should do, the code, the checks that show it works and the exact app version it was built on. That is what lets the next update, the next mod and the next person build on it.
 
-*Already keep a branch or a patch stack with tests?* Then a mod will look familiar: it is a patch, checks and a small manifest. What ModJolt adds is the workflow around them, run by your agent: checks that must **fail without the change** before they count, pins to the exact app version and to any mods it builds on, **your own approval in your Terminal** before someone else's code runs, checks and builds in the macOS sandbox, and a pinned link with a copy-paste request for the next person. Repairs after an update are still done by your agent, with the checks telling it what broke.
+*Already keep a branch or a patch stack with tests?* Then a mod will look familiar: it is a patch, checks and a small manifest. What ModJolt adds is the workflow around them, run by your agent: checks that must **fail without the change** before they count, pins to the exact app version and to any mods it builds on, **your own approval in your Terminal** before someone else's code runs, checks and builds in the operating system's sandbox (macOS or Linux), and a pinned link with a copy-paste request for the next person. Repairs after an update are still done by your agent, with the checks telling it what broke.
 
 <p align="center"><img src="docs/brand/landing/make-keep-share.gif" alt="A 36-second story: a cover showing Excalidraw with isometric dots, then Excalidraw as it ships with grid lines; the request for a dot grid; the dot grid working; the mod's folder on GitHub with its intent, code change, checks and pins; a second mod by another author adding isometric dots on top; the pinned link someone else pastes; Excalidraw updating from 0.18.0 to 0.18.1 with both mods' checks passing again without repair; and the line Make the feature. Keep the change." width="100%"></p>
 
@@ -188,11 +188,13 @@ The whole mod, with its `intent.md`, `patch.diff` and the checks' code, is at [m
 
 Pick a mod from the [gallery](#real-requests-working-solutions) or the [catalog](#the-catalog) and paste its request into Claude Code: every mod page has one, pinned to that exact mod. The request below is the one we tested end to end, so it is the recommended first try.
 
-<a name="before-you-start"></a>**What you need:** a Mac with Apple silicon, Claude Code, Node.js 22, git, the GitHub CLI (`gh`, signed in to any free GitHub account, to verify the release; there is no ModJolt account), Google Chrome and about 10 GB free. **Time:** the first run of this Excalidraw request took about 40 to 55 minutes in our measurement, with the app on an external USB SSD, most of it building and checking Excalidraw in isolation. That figure is for this request; we have not timed every mod. Later starts take seconds.
+<a name="before-you-start"></a>**Which systems:** this release runs on **macOS** (Apple silicon) and **Linux** (bubblewrap; verified in virtual machines only, never on real hardware or a desktop session). What works where is in [docs/PLATFORMS.md](docs/PLATFORMS.md). **On macOS, someone else's mods whose checks drive a browser (most web-app mods, this one included) cannot be verified in this release:** ModJolt starts no browser for someone else's code on a Mac, because Chrome's own sandbox cannot run inside ModJolt's. After your approval the import stops with the reason, and `modjolt abort` leaves the mod out. On Linux such mods verify (the Excalidraw dot-grid mod this request builds on did, in a Debian 13 VM); on a Mac, [create your own](#create-your-own) mods (they keep the browser). Moving from 0.3.0-rc.23: [docs/MIGRATION.md](docs/MIGRATION.md).
+
+**What you need:** Claude Code, Node.js 22, git, the GitHub CLI (`gh`, signed in to any free GitHub account, to verify the release; there is no ModJolt account) and about 10 GB free. On macOS: Apple silicon and Google Chrome. On Linux: bubblewrap 0.8 or later and unprivileged user namespaces (`modjolt doctor` says whether this machine has them), and for browser checks Chromium or Chrome from your distribution or Google, not a snap. Ubuntu 23.10 to 24.04 need a small AppArmor profile for bubblewrap first ([PLATFORMS.md](docs/PLATFORMS.md#linux-bubblewrap)); without it someone else's mods are refused. WSL2 and Windows are not supported. **Time:** the first run of this Excalidraw request took about 40 to 55 minutes in our measurement on a Mac, with the app on an external USB SSD, most of it building and checking Excalidraw in isolation. That figure is for this request; we have not timed every mod. Later starts take seconds.
 
 <!-- VERIFIED_INSTALL:BEGIN -->
 ```text
-Give me Excalidraw with this exact mod: https://github.com/modjolt/excalidraw-isometric-grid/tree/1c8e343f252e2c7ef6ad4b41dc2f7231f55e4f95/iso-dot-grid and nothing else. If ModJolt is not installed, get it only from its official release https://github.com/modjolt/modjolt/releases/tag/v0.3.0-rc.23 and, before installing, verify the release and the downloaded file with gh (gh release verify v0.3.0-rc.23 -R modjolt/modjolt, then gh release verify-asset v0.3.0-rc.23 <the file> -R modjolt/modjolt) and check the file against the release's published SHA-256 file. Use a fresh copy of Excalidraw v0.18.1. Show me what the mods change and stop for my own approval before any third-party code runs. Then open the working app. Stop if any verification fails.
+Give me Excalidraw with this exact mod: https://github.com/modjolt/excalidraw-isometric-grid/tree/1c8e343f252e2c7ef6ad4b41dc2f7231f55e4f95/iso-dot-grid and nothing else. If ModJolt is not installed, get it only from its official release https://github.com/modjolt/modjolt/releases/tag/v0.4.0-rc.1 and, before installing, verify the release and the downloaded file with gh (gh release verify v0.4.0-rc.1 -R modjolt/modjolt, then gh release verify-asset v0.4.0-rc.1 <the file> -R modjolt/modjolt) and check the file against the release's published SHA-256 file. Use a fresh copy of Excalidraw v0.18.1. Show me what the mods change and stop for my own approval before any third-party code runs. Then open the working app. Stop if any verification fails.
 ```
 
 Your agent verifies and installs ModJolt, downloads Excalidraw 0.18.1 into a new folder, fetches the mod and the dot-grid mod it builds on, and shows you what they change. **You approve them yourself, in your own Terminal window.** Then it checks them and opens Excalidraw with **Dot grid** and **Isometric grid** in its menu.
@@ -204,7 +206,7 @@ Your agent verifies and installs ModJolt, downloads Excalidraw 0.18.1 into a new
 
 <br>
 
-**Tested on:** a Mac with Apple silicon (macOS 27), Claude Code 2.1, Node.js 22 (with its Corepack), git with Apple's Command Line Tools, the GitHub CLI (`gh`, signed in, to verify the release), Google Chrome (checks drive a real browser) and about 10 GB of free disk space. Some apps need a different Node.js version; their mod page says so. Node 25 and newer lack Corepack and are not supported. Intel Macs, Linux, Windows and other coding agents are not supported in this preview. ModJolt itself is free; your AI agent may have its own subscription or usage costs.
+**Tested on:** a Mac with Apple silicon (macOS 27), Claude Code 2.1, Node.js 22 (with its Corepack), git with Apple's Command Line Tools, the GitHub CLI (`gh`, signed in, to verify the release), Google Chrome (checks drive a real browser) and about 10 GB of free disk space; and, in virtual machines, Debian 13, Fedora 45 and Ubuntu 26.04 (aarch64), Debian 13 and Arch Linux (x86_64, emulated), with Node.js 22.22.1 and the distribution's Chromium. Some apps need a different Node.js version; their mod page says so. Node 25 and newer lack Corepack and are not supported. Intel Macs, Linux on real hardware, Windows, WSL2 and other coding agents are not tested. ModJolt itself is free; your AI agent may have its own subscription or usage costs.
 
 **Time:** allow about an hour the first time, most of it ModJolt installing, building and checking the app in isolation, twice: once to verify the mods, once to prepare the copy you run. That is what we measured with the app on an external USB SSD (about 40 to 55 minutes); an internal disk is likely faster, but we have not measured it yet. Later starts take seconds.
 
@@ -222,7 +224,7 @@ You don't need an existing mod or anyone's permission. Two steps in Claude Code,
 **1. Install ModJolt only.** The same release checks as the request above, without any app or mod:
 
 ```text
-Install ModJolt from its official release https://github.com/modjolt/modjolt/releases/tag/v0.3.0-rc.23 and, before installing, verify the release and the downloaded file with gh (gh release verify v0.3.0-rc.23 -R modjolt/modjolt, then gh release verify-asset v0.3.0-rc.23 <the file> -R modjolt/modjolt) and check the file against the release's published SHA-256 file. Stop if any check fails. Don't change my shell profile; tell me if a PATH change is needed.
+Install ModJolt from its official release https://github.com/modjolt/modjolt/releases/tag/v0.4.0-rc.1 and, before installing, verify the release and the downloaded file with gh (gh release verify v0.4.0-rc.1 -R modjolt/modjolt, then gh release verify-asset v0.4.0-rc.1 <the file> -R modjolt/modjolt) and check the file against the release's published SHA-256 file. Stop if any check fails. Don't change my shell profile; tell me if a PATH change is needed.
 ```
 
 **2. Describe your feature**, in your own words:
@@ -304,7 +306,7 @@ ModJolt refuses to publish anything that looks like a secret or a path on your m
 
 - **Verified behavior.** A mod's own checks drive the real app. "Verified" means those checks pass: it is not a security certification, and not a run of the app's whole test suite.
 - **Your consent.** Someone else's mod is code. Nothing of it runs until you approve it, in your own Terminal, after seeing what it changes. Terminal approval is not a hard barrier against an agent allowed to run any command as you: keep your agent's permission prompts on.
-- **Isolation, then your rights.** Approved checks, installs and builds run in the macOS sandbox. The customized app you then open runs with your own rights, like any program you install.
+- **Isolation, then your rights.** Approved checks, installs and builds run in the operating system's sandbox (macOS `sandbox-exec`, Linux bubblewrap). The customized app you then open runs with your own rights, like any program you install.
 - **Undo is code-only.** Rolling back restores code, not data the app stored. Use a fresh copy and disposable data for your first tries.
 
 <details>
@@ -315,7 +317,7 @@ ModJolt refuses to publish anything that looks like a secret or a path on your m
 This is an early-access preview, tested only on the setup above. ModJolt's checks and isolation are part of the product; they are not a security certification.
 
 - **Before approval**, ModJolt only downloads someone else's mod and shows you what it changes. The approval covers exactly that content; any change to its code, checks, permissions or ModJolt's security policy asks again. ModJolt refuses approvals it can tell come from an agent, but a coding agent allowed to run any command as you could still work around that.
-- **After approval**, its checks, the dependency install and the build run in the macOS sandbox: your home folder, other projects and drives are closed, writes go only into the app copy, and there is no network, except the dependency download, which reaches package registries and runs no install scripts. If the sandbox is not available, nothing runs.
+- **After approval**, its checks, the dependency install and the build run in the operating system's sandbox: your home folder, other projects and drives are closed, writes go only into the app copy, and there is no network, except the dependency download, which reaches package registries and runs no install scripts. If the sandbox is not available, nothing runs.
 - **Once someone else's code has run in a project, ModJolt never trusts that project again by itself**, even after the mod is removed. The copy you actually run is built in its own sealed folder, which nothing that ran isolated can change.
 - **The customized app then runs with your own rights**, like any program you install.
 

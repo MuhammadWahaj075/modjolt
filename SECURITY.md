@@ -21,7 +21,7 @@ The rest of this page is the detail.
 
 ## Supported versions
 
-Only the latest release gets security fixes. Upgrade by running the newer release's `install.sh`; the previous version stays installed until the next upgrade, so you can go back. This is an early-access preview: tested on macOS (Apple silicon) with Claude Code only.
+Only the latest release gets security fixes. Upgrade by running the newer release's `install.sh`; the previous version stays installed until the next upgrade, so you can go back. This is an early-access preview, tested with Claude Code on macOS (Apple silicon) and, in virtual machines only, on Linux (see docs/PLATFORMS.md).
 
 ## What the tool protects, and what it does not
 

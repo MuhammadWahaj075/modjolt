@@ -8,23 +8,45 @@ In these runs the person's approval of the imported mod was not given (only a pe
 **builds only**: install, build and checks work; a later step is known not to.
 **not supported**: refused (fails closed, nothing runs) or never tried.
 
-## Support matrix (the cross-platform release candidate, merged head)
+## Support matrix (0.4.0-rc.1)
 
-Test suite: `node --test test/*.test.mjs` (142 tests on the security head) on the code of the merged head. **VM-verified** means run on that system in a virtual machine (Lima; Omarchy in QEMU) by the maintainers, never by a user and never on its real hardware. A person's approval was never given in these runs (only a person can): approvals in the suite are the tests' simulated ones, and the end-to-end runs stop where a person would approve.
+**Real Mac** means run on the maintainers' own Mac (not a VM). **VM-verified** means run in a virtual machine (Lima; Omarchy in QEMU) by the maintainers: never on that system's real hardware, never with a graphical desktop session, never by a user. A person's approval was never given in these runs (only a person can): approvals in the test suite are the tests' simulated ones, and the end-to-end runs stop where a person would approve, then exercise the same code and checks as the user's own mod in a copy marked as having run someone else's code (the isolated path). The test counts of the release commit on each system are in the release notes.
 
-| System | Arch | Sandbox | VM-verified on this head | Needs real hardware or a user |
+| System | Arch | Sandbox | Verified how | Someone else's mods | Browser checks of someone else's mods | Needs real hardware or a user |
+|---|---|---|---|---|---|---|
+| macOS 27 (Apple silicon) | arm64 | `sandbox-exec` | real Mac: test suite, end to end | yes | **refused (fails closed)**; your own mods keep the browser | other Macs and macOS versions; Intel Macs (never run) |
+| Debian 13 | aarch64 | bubblewrap 0.12.0 | VM: suite, end to end, catalog mods | yes | yes (Chromium's own sandbox on) | a desktop session; real hardware |
+| Fedora 45, SELinux enforcing | aarch64 | bubblewrap 0.13.1 | VM: suite, json-server end to end | yes | yes | a desktop session; real hardware |
+| Ubuntu 26.04 | aarch64 | bubblewrap 0.11.1 (the distribution's `bwrap-userns-restrict` profile) | VM: suite, json-server end to end | yes | only with a non-snap Chromium or Chrome (Ubuntu ships Chromium as a snap: refused) | a desktop session; real hardware; 25.04 and 25.10 never run |
+| Ubuntu 23.10 to 24.04, defaults | aarch64 | none (AppArmor restricts user namespaces) | VM: refusals asserted by the suite (`test/refusals.test.mjs`), `modjolt doctor` exits 1 with the reason | **refused (fails closed)** until the AppArmor profile below is added; your own mods work | refused | the AppArmor profile on a real install |
+| Debian 13 | x86_64 (emulated) | bubblewrap 0.12.0 | VM (QEMU, about 10× slower): suite, json-server end to end | yes | yes | real x86_64 hardware |
+| Arch Linux | x86_64 (emulated) | bubblewrap 0.13.1 | VM (QEMU): suite, json-server end to end | yes | yes | real x86_64 hardware |
+| Omarchy (Try Omarchy `edge` image) | aarch64 | bubblewrap 0.13.1 | VM (QEMU): config overlay example only, **EXPERIMENTAL** | config overlays only | not applicable | a real user's machine; x86_64; the stable channel; physical monitors, docks and GPUs; Hyprland's automatic reload (only `hyprctl reload` was used) |
+| Other distributions; any Linux desktop session (GNOME, KDE, Hyprland) | | | not verified | | | real hardware or users: Wayland/X11 sockets, a desktop's D-Bus, Flatpak and portal FUSE mounts |
+| WSL2 | | | **not supported** | | | never run on Windows; see below |
+| Windows (native) | | | **not supported** | | | no sandbox ModJolt can use; fails closed |
+
+### Ecosystems, toolchains and what was verified
+
+For someone else's mod the install runs in two isolated steps (a download that runs no code, then an offline step); builds, checks and tests are isolated too. Your own mods in a project no one else's code ran in install as you do.
+
+| Ecosystem | Toolchains in the verified runs | End to end (real app) | Where | Commits and evidence |
 |---|---|---|---|---|
-| macOS (the maintainers' Mac, not a VM) | Apple silicon | `sandbox-exec` | suite: 138 pass, 0 fail, 4 skip (Linux only; 142 tests, no Chrome crash report). End to end: NextChat 1d3dc331 own mod with `yarn build`, VERIFIED; cookiecutter v2.7.1 (uv) and jrnl v4.6 (Poetry lock) own mods VERIFIED, made the command in use with `use --link` and run | other Macs and macOS versions; Intel Macs (not tested) |
-| Debian 13, Lima | aarch64 | bubblewrap 0.12.0 | suite: 137 pass, 0 fail, 5 skip (security head b7990d2; 142 tests); 131 pass, 0 fail, 3 skip on c01f9c4. End to end: json-server (own mod, save VERIFIED, undo); reveal.js 6.0.2 with the published `modjolt/revealjs-default-background` (import from its commit link stops for the person's approval; an agent's approve is refused; the same pinned code as an own mod: VERIFIED with its two browser checks); fd v10.5.2 (Rust, built, VERIFIED, undo) | a desktop session; real hardware |
-| Fedora 45, SELinux enforcing, Lima | aarch64 | bubblewrap 0.13.1 | suite: 131 pass, 0 fail, 3 skip; json-server end to end; Chromium's own sandbox active | a desktop session; real hardware |
-| Ubuntu 26.04, Lima | aarch64 | bubblewrap 0.11.1 (its `bwrap-userns-restrict` profile) | suite: 121 pass, 0 fail, 13 skip (9 need uv, not installed there; browser checks refused: Chromium is a snap only); json-server end to end | a desktop session; real hardware; Ubuntu 25.04 and 25.10 not checked |
-| Ubuntu 24.04, defaults, Lima | aarch64 | none: AppArmor restricts user namespaces | **fails closed**, as intended, and tested as such: suite 89 pass, 0 fail, 53 skip (the 30 tests that need a sandbox skip with the reason; `test/refusals.test.mjs` asserts the refusals: `modjolt doctor` exits 1 naming the setting, the CLI check of a project someone else's code ran in exits 2 and runs nothing); json-server end to end | the AppArmor profile below on a real install |
-| Debian 13, Lima, emulated | x86_64 | bubblewrap 0.12.0 | not re-run on this head (the run was cut short); the previous run of the xplat-profiles branch passed (rows below) | real x86_64 hardware |
-| Arch Linux, Lima, emulated | x86_64 | bubblewrap 0.13.1 | not re-run on this head (the run was cut short); the previous run of the xplat-profiles branch passed (rows below) | real x86_64 hardware |
-| Omarchy (Try Omarchy `edge`, QEMU) | aarch64 | bubblewrap 0.13.1 | the `global-workspaces` overlay exported with its settings, imported into a fresh home: the approval shows the file-by-file plan and was not given; the same change as the user's own mod: VERIFIED, written into a throwaway `~/.config`, undone byte for byte | a real Hyprland session, monitors and docks, GPUs; x86_64 and the stable channel |
-| Linux desktops with a graphical session (GNOME, KDE, Hyprland), other distributions | | | not verified | real hardware or users: Wayland/X11 sockets, a desktop's D-Bus, Flatpak and portal FUSE mounts |
-| WSL2 | | | **not supported** | not tested; see below |
-| Windows (native) | | | **not supported** | no sandbox ModJolt can use; fails closed |
+| Node.js: npm, pnpm, Yarn (Corepack) | Node.js 22.22.1; npm 10 and 11; pnpm 10 (pnpm 12 on Linux); Yarn 1 via Corepack | json-server v1.0.0-beta.15 (pnpm); reveal.js 6.0.2, cryptii v4.0.11, TensorFlow Playground, drawDB v1.9.0, Swagger UI v5.36.0, Excalidraw v0.18.1 with their published catalog mods (browser checks); NextChat 1d3dc331 (`yarn build`, Next.js standalone); Nuxt 4 starter | json-server: real Mac and every VM; catalog mods: Debian 13 VM (see the release notes); NextChat and Nuxt: real Mac | `c852073` (build-output folders), `ef21f8a` (installs of packages that ship editor folders, macOS) |
+| Go | Go 1.24.4 (Debian's package; duf), Go 1.26.12 (Debian, gotify), Homebrew's Go on macOS | muesli/duf v0.9.1 (own mod in a project marked as having run someone else's code: two-step install, build, proof and guard, VERIFIED, undo); gotify/server v3.2.0 (cgo + SQLite) | duf: Debian 13 VM (2026-12-13, this release's code); gotify: real Mac and Debian 13 VM (2026-12-12, `9f3ca3b`) | `9f3ca3b`, `7a48acc` |
+| Rust | rustup's toolchain (Debian's cargo 1.85 is too old for fd 10.5.2) | sharkdp/fd v10.5.2 (built, VERIFIED, undo) | real Mac; Debian 13 VM | `9f3ca3b`, `ddef240` (narrowed Linux build-script exemption: only `.github/workflows` inside `target/…/build/<crate>/out/`) |
+| Python with uv (`uv.lock`) | uv 0.10.9; Python 3.13.5 (Debian), system Python (macOS) | cookiecutter v2.7.1, including the sealed copy in use (`use --link`) | real Mac; Debian 13 VM | `06d6865` (uv seal), `5f13a01` (E39: every file needs a SHA-256) |
+| Python from other locks (`python-lock`) | uv 0.10.9; Python 3.13 | jrnl v4.6 (`poetry.lock`); aws-sam-cli v1.175.0 (hashed requirements) | real Mac; Debian 13 VM | `1938459`, `99bccb7`; PDM and `pylock.toml`: unit-tested only |
+| Shell, no dependencies | | the test suite's shell apps | every system | |
+| Config overlays (any app's configuration) | git 2.47.3, tmux 3.5a, cargo 1.85.1 | `examples/config-overlays/demo.sh` | Debian 13 VM | `079fcd5`, `bee9fd5` (E36: plan approval) |
+| Omarchy config overlay, **EXPERIMENTAL** | omarchy-dev 4.0.0 (`f72858e`) and 4.6.0 (`b100d51`), Hyprland 0.57.2 | `examples/omarchy-global-workspaces` | Omarchy `edge` aarch64 VM only | `37afdf9`, `c6574cd` |
+| Anything else (Ruby, PHP, Java, .NET, `make deps`, unhashed Python) | | not supported: fails closed, naming what is supported | | |
+
+Known limits that apply to every system: Playwright suites do not run under `modjolt test` (it says "no test ran"); a build that writes a generated `package.json` outside a framework's output folder (Paraglide, as in SvelteKit apps such as Hollama) is refused; on macOS, pnpm 12 cannot install isolated (it keeps a lock in `/tmp`, which isolated steps cannot write): use pnpm 10 or 11 (`npm i -g pnpm@10`, then `modjolt config install "pnpm install --frozen-lockfile"`).
+
+### Earlier per-commit results
+
+Before the release commit: macOS 138 pass, 0 fail, 4 skip (142 tests, security head); Debian 13 137/0/5 at `b7990d2`; Fedora 45 131/0/3, Ubuntu 26.04 121/0/13, Debian 13 x86_64 and Arch x86_64 passing at `c01f9c4` or the earlier branch head; Ubuntu 24.04 89/0/53 at `37c9240` (30 refusals skipped with the reason and asserted).
 
 ## macOS (Apple silicon, `sandbox-exec`)
 
@@ -93,6 +115,8 @@ The same profiles and the same two install steps as on macOS, isolated by bubble
 | laptops and desktops with a graphical session, other distributions | | | not verified | needs real hardware or users (Wayland/X11 sockets, a desktop's D-Bus, Flatpak/portal FUSE mounts) |
 | WSL2 | | | not supported | never run on Windows; what is implemented is below |
 
+**Install on Linux.** Node.js 22 and git as on macOS, then bubblewrap and, for browser checks, Chromium from the distribution (or Google Chrome), never the snap: Debian `sudo apt install bubblewrap chromium`; Fedora `sudo dnf install bubblewrap chromium`; Arch and Omarchy `sudo pacman -S bubblewrap chromium`; Ubuntu `sudo apt install bubblewrap` plus Google Chrome's `.deb` (Ubuntu's `chromium` is a snap and is refused). Install ModJolt from the release tarball with `./install.sh` as on macOS, then run `modjolt doctor`: it says whether bubblewrap, user namespaces and the browser's own sandbox work on this machine. Without a sandbox, someone else's mods are refused (fails closed); your own mods work.
+
 Ubuntu 23.10 to 24.04 (Ubuntu 26.04 ships and loads `bwrap-userns-restrict`, which already does this; 25.04 and 25.10 not checked): allow user namespaces for bubblewrap alone (not system-wide) with `/etc/apparmor.d/bwrap`:
 
     abi <abi/4.0>,
@@ -153,6 +177,9 @@ Verified on real apps (Debian 13 aarch64, Lima VM, bubblewrap; `examples/config-
 | The same VM, re-run with the general overlay engine (2026-12-13), in a throwaway home under `/tmp` (the lab user's real `~/.config` unchanged, checked by hash) | aarch64 | omarchy-dev 4.0.0.r8675.gf72858e, Hyprland 0.57.2 | 0.13.1 | verified (VM) | stock Omarchy `config/hypr` plus a line of the user's own at the end of `hyprland.lua`; the example as the user's own mod: both proofs fail on stock and pass with it, both guards pass (isolated); preview writes nothing; killed between the two files and put back byte for byte by `modjolt status`; installed (the three lines appended after the user's own last line), `Hyprland --verify-config` on the installed home: `config ok`; undo keeps a line the user added after the install; a different installed version is refused |
 | Without bubblewrap | | | missing | fails closed | `modjolt check` refuses with the reason (`modjolt doctor`); a user installs it with `sudo pacman -S bubblewrap` |
 | x86_64, the stable channel, real monitors and docks, GPUs (Intel, AMD, Nvidia) | | | | not verified | needs real hardware or users |
+| Hyprland's automatic reload when a configuration file changes | | | | not verified | never observed: only `hyprctl reload` was used after installing |
+
+Omarchy support is **EXPERIMENTAL** until a real user's machine verifies it: every result above is from the aarch64 `edge` image in a VM.
 
 The checks cannot start a private Hyprland inside the sandbox: Hyprland 0.57's backend library (aquamarine 0.16) will not start with only its headless backend (no device to allocate buffers from), its nested (Wayland) backend needs a host compositor offering `wl_compositor` 6 and `xdg_wm_base` 6 (sway 1.12 and weston 15 offer 5), and a virtual KMS device (`vkms`, which needs root to load) is taken over by the user's running session as a second GPU. So the example's checks run Omarchy's real Lua configuration, at the pinned commit, under a stand-in for Hyprland's Lua API that models monitors and workspaces, and Hyprland's own `--verify-config` for the configuration errors. They never reach the user's session (`/run` and the home folder are closed to them).
 

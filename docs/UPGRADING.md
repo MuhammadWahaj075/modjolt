@@ -16,6 +16,10 @@ The previous version stays in `~/.local/share/modjolt/<previous>`. Your apps, mo
 
 After an upgrade, the remembered results of every check are forgotten, because they are tied to the tool's version. The next `modjolt check` or `modjolt save` runs them again. That is slower once, and it is deliberate.
 
+## From 0.3.0-rc.23 to 0.4.0-rc.1
+
+See [MIGRATION.md](MIGRATION.md): what changes on macOS (browser checks of someone else's mods are refused, no screen for isolated steps), approvals (unchanged except config overlays), set-up commands that survive undo, Python locks, and Linux.
+
 ## From a version that used the `apex` command (0.3.0-rc.14 and earlier)
 
 Installing this version over an earlier one:

@@ -106,5 +106,11 @@ case ":$PATH:" in
      say "      export PATH=\"$BINDIR:\$PATH\"" ;;
 esac
 
+if [ "$(uname -s)" = Linux ]; then
+  say "  Linux: someone else's mods need bubblewrap 0.8 or later and unprivileged user namespaces (Ubuntu 23.10 to 24.04: an AppArmor"
+  say "  profile first), and browser checks a Chromium or Chrome that is not a snap. WSL2 is not supported. Check this machine: modjolt doctor"
+  say "  (details: docs/PLATFORMS.md)"
+fi
+
 # ---- teach the agents installed here (only files this tool owns) ----------------------
 node "$DATA/current/bin/modjolt.mjs" setup
