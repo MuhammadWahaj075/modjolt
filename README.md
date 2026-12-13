@@ -1,65 +1,144 @@
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/wordmark-dark.svg">
-  <img src="docs/brand/wordmark-light.svg" alt="ModJolt" width="240">
-</picture>
+<!-- ModJolt public landing page. The FEATURED_MODS and CATALOG blocks are generated from the catalog (render-catalog.py); keep the VERIFIED_INSTALL request exactly as tested. -->
+<p align="center">
+  <img src="docs/brand/landing/hero.png" alt="ModJolt. Don't rebuild it. Make it yours. The features you wish existed, in the open-source apps you already use. Shown: real screenshots of ChartDB, drawDB and Homer with ModJolt mods." width="100%">
+</p>
 
-# Don't rebuild it. Make it yours.
+<h1 align="center">Missing a feature? Make it real.</h1>
 
-**Your favorite open-source apps, with the features you always wanted.** Turn the features you wish existed into reusable mods, using the AI coding agent you already use.
+<p align="center">Add the features you wish existed to the open-source apps you already use, with the AI coding agent you already use.<br>Keep each one as a <strong>mod</strong> you can reuse, remix, share and carry to the next release.</p>
 
-![The same sketch in Excalidraw: grid lines as it ships, then dot paper, then isometric dot paper, switched from Excalidraw's own menu](docs/images/modjolt-excalidraw-demo.gif)
+<p align="center"><strong>Your AI agent writes the change. ModJolt makes it reusable.</strong></p>
 
-*Real Excalidraw 0.18.1 with the two official demonstration mods below, switched from Excalidraw's own menu. A 30-second operator demo: idle time cut, approval simulated ([how it was made](docs/images/DEMO-NOTES.md)). The mods' authors, "Frankie" and "Hana", are simulated personas.*
+<p align="center">
+  <a href="#explore-the-mods"><strong>Explore mods</strong></a> &nbsp;·&nbsp;
+  <a href="#make-your-own"><strong>Create your own</strong></a> &nbsp;·&nbsp;
+  <a href="#try-a-mod-today">Try one now</a> &nbsp;·&nbsp;
+  <a href="docs/QUICKSTART.md">Quickstart</a>
+</p>
 
-**Your AI agent writes the change. ModJolt makes it reusable.**
+<p align="center"><sub>Vibe modding · Open source · Local-first · No ModJolt account · Public preview for Claude Code on macOS</sub></p>
 
-- **Create:** ask for the feature you want, in your own words. ModJolt keeps it as a *mod*: your request, the code change, and a check that proves it works.
-- **Remix:** combine mods, or build your idea on top of someone else's.
-- **Keep:** carry your mods to the app's next release; they are checked again, and your working version stays if they can't be verified.
-- **Share:** send someone a GitHub link to the mod you made. Nothing is published unless you publish it.
+## Explore the mods
 
-No ModJolt account, hosted service or separate model API key. You don't need an existing mod or a community to start: your own feature is a mod too.
+**Real requests from open-source communities, built and verified.** Every mod below answers a feature request people asked the app for, often for years, and runs in your own local copy of the app.
 
-### Try it
+<!-- FEATURED_MODS:BEGIN -->
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="https://github.com/modjolt/chartdb-table-comments"><img src="docs/catalog/cards/comments-on-diagram.jpg" alt="Screenshot: ChartDB with the comments-on-diagram mod. Read table and column comments right on the diagram." width="100%"></a><br>
+      <strong>ChartDB</strong> · Read table and column comments right on the diagram<br>
+      <sub>Verified on ChartDB v1.21.0</sub> &nbsp; <a href="https://github.com/modjolt/chartdb-table-comments"><strong>Get the mod →</strong></a>
+    </td>
+    <td width="50%" valign="top">
+      <a href="https://github.com/modjolt/drawdb-crows-foot"><img src="docs/catalog/cards/crows-foot.jpg" alt="Screenshot: drawDB with the crows-foot mod. Draw relationships in crow's foot notation." width="100%"></a><br>
+      <strong>drawDB</strong> · Draw relationships in crow's foot notation<br>
+      <sub>Verified on drawDB v1.9.0</sub> &nbsp; <a href="https://github.com/modjolt/drawdb-crows-foot"><strong>Get the mod →</strong></a>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="https://github.com/modjolt/homer-collapsible-groups"><img src="docs/catalog/cards/collapsible-groups.jpg" alt="Screenshot: Homer with the collapsible-groups mod. Collapse the dashboard groups you don't need." width="100%"></a><br>
+      <strong>Homer</strong> · Collapse the dashboard groups you don't need<br>
+      <sub>Verified on Homer v26.12.1</sub> &nbsp; <a href="https://github.com/modjolt/homer-collapsible-groups"><strong>Get the mod →</strong></a>
+    </td>
+    <td width="50%" valign="top">
+      <a href="https://github.com/modjolt/cyberchef-brotli"><img src="docs/catalog/cards/brotli.jpg" alt="Screenshot: CyberChef with the brotli mod. Compress and decompress Brotli in the browser." width="100%"></a><br>
+      <strong>CyberChef</strong> · Compress and decompress Brotli in the browser<br>
+      <sub>Verified on CyberChef v11.7.0</sub> &nbsp; <a href="https://github.com/modjolt/cyberchef-brotli"><strong>Get the mod →</strong></a>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="https://github.com/modjolt/excalidraw-paste-table"><img src="docs/catalog/cards/paste-table.jpg" alt="Screenshot: Excalidraw with the paste-table mod. Paste spreadsheet cells as a hand-drawn table." width="100%"></a><br>
+      <strong>Excalidraw</strong> · Paste spreadsheet cells as a hand-drawn table<br>
+      <sub>Verified on Excalidraw v0.18.1</sub> &nbsp; <a href="https://github.com/modjolt/excalidraw-paste-table"><strong>Get the mod →</strong></a>
+    </td>
+    <td width="50%" valign="top">
+      <a href="https://github.com/modjolt/it-tools-uuid-v6-v7"><img src="docs/catalog/cards/uuid-v6-v7.jpg" alt="Screenshot: IT Tools with the uuid-v6-v7 mod. Generate time-ordered UUID v6 and v7." width="100%"></a><br>
+      <strong>IT Tools</strong> · Generate time-ordered UUID v6 and v7<br>
+      <sub>Verified on IT Tools v2024.10.22-7ca5933</sub> &nbsp; <a href="https://github.com/modjolt/it-tools-uuid-v6-v7"><strong>Get the mod →</strong></a>
+    </td>
+  </tr>
+</table>
+
+*Real screenshots of each mod running in its app, taken during the mod's verification run.*
+
+**[See all 10 mods for 6 apps ↓](#the-catalog)**
+<!-- FEATURED_MODS:END -->
+
+## See what changes
+
+<!-- SHOWCASE:BEGIN -->
+<p align="center">
+  <a href="https://github.com/modjolt/drawdb-crows-foot"><img src="docs/brand/landing/compare-drawdb.gif" alt="drawDB v1.9.0, the same diagram as it ships with 1 and n labels, then with the crow's foot mod" width="100%"></a>
+</p>
+
+<table>
+  <tr>
+    <td width="50%" valign="top"><a href="https://github.com/modjolt/homer-collapsible-groups"><img src="docs/brand/landing/compare-homer.jpg" alt="Homer dashboard before and after: the Network group folded away with one click" width="100%"></a></td>
+    <td width="50%" valign="top"><a href="https://github.com/modjolt/excalidraw-isometric-grid"><img src="docs/brand/landing/compare-excalidraw.jpg" alt="Excalidraw before and after: stock grid lines, then isometric dot paper" width="100%"></a></td>
+  </tr>
+</table>
+
+*Before and after, from each mod's verification run: the stock app and the modded app, same version, same data.*
+<!-- SHOWCASE:END -->
+
+## Try a mod today
 
 Copy this into **Claude Code** on your Mac:
 
+<!-- VERIFIED_INSTALL:BEGIN -->
 ```text
 Give me Excalidraw with this exact mod: https://github.com/modjolt/excalidraw-isometric-grid/tree/1c8e343f252e2c7ef6ad4b41dc2f7231f55e4f95/iso-dot-grid and nothing else. If ModJolt is not installed, get it only from its official release https://github.com/modjolt/modjolt/releases/tag/v0.3.0-rc.23 and, before installing, verify the release and the downloaded file with gh (gh release verify v0.3.0-rc.23 -R modjolt/modjolt, then gh release verify-asset v0.3.0-rc.23 <the file> -R modjolt/modjolt) and check the file against the release's published SHA-256 file. Use a fresh copy of Excalidraw v0.18.1. Show me what the mods change and stop for my own approval before any third-party code runs. Then open the working app. Stop if any verification fails.
 ```
 
 Your agent verifies and installs ModJolt, downloads Excalidraw 0.18.1 into a new folder, fetches the mod and the dot-grid mod it builds on, and shows you what they change. **You approve them yourself, in your own Terminal window.** Then it checks them and opens Excalidraw with **Dot grid** and **Isometric grid** in its menu.
 
-Found another mod? Use that mod's own page: its request names that mod, so you get the feature you came for. Want only ModJolt? Use the [install-only request](docs/QUICKSTART.md#install-only).
+**Want a different mod?** Every mod's page has its own copy-paste request, pinned to that exact mod. Want only ModJolt? Use the [install-only request](docs/QUICKSTART.md#install-only). New to this? The [step-by-step first-time guide](docs/QUICKSTART.md) walks through every screen.
 
-Allow about an hour the first time, most of it ModJolt installing, building and checking Excalidraw in isolation, twice: once to verify the mods, once to prepare the copy you run. That is what we measured with the app on an external USB SSD (about 40 to 55 minutes); an internal disk is likely faster, but we have not measured it yet. Later starts take seconds. [Step-by-step first-time guide](docs/QUICKSTART.md).
+<details>
+<summary><strong>What you need, and how long it takes</strong></summary>
 
-**What this release is tested on:** a Mac with Apple silicon (macOS 27), Claude Code 2.1, Node.js 22 (with its Corepack), git with Apple's Command Line Tools, Google Chrome (the Excalidraw checks drive a real browser) and about 10 GB of free disk space. Node 25 and newer lack Corepack and are not supported. Intel Macs, Linux, Windows and other coding agents are not supported in this preview. During private early access you also need a GitHub account with access to the ModJolt repositories, and `gh` signed in with git access (`gh auth login`, answering Yes to "Authenticate Git", or `gh auth setup-git`). ModJolt itself is free; your AI agent may have its own subscription or usage costs.
+<br>
 
-> **Excalidraw 0.18.0 is affected by [GHSA-39h7-pwv7-rc3x](https://github.com/excalidraw/excalidraw/security/advisories/GHSA-39h7-pwv7-rc3x), fixed in 0.18.1.** Earlier links to these mods (commits `4b01d47` and `486f63e`) were made on 0.18.0 and are kept only so old links keep resolving: don't use them for new copies. The README inside the v0.3.0-rc.18 release still shows the old link: use this page, or the README of a newer release.
+**Tested on:** a Mac with Apple silicon (macOS 27), Claude Code 2.1, Node.js 22 (with its Corepack), git with Apple's Command Line Tools, the GitHub CLI (`gh`, signed in, to verify the release), Google Chrome (checks drive a real browser) and about 10 GB of free disk space. Some apps need a different Node.js version; their mod page says so. Node 25 and newer lack Corepack and are not supported. Intel Macs, Linux, Windows and other coding agents are not supported in this preview. ModJolt itself is free; your AI agent may have its own subscription or usage costs.
 
-### Why not just ask your agent to edit the code?
+**Time:** allow about an hour the first time, most of it ModJolt installing, building and checking the app in isolation, twice: once to verify the mods, once to prepare the copy you run. That is what we measured with the app on an external USB SSD (about 40 to 55 minutes); an internal disk is likely faster, but we have not measured it yet. Later starts take seconds.
 
-Do: that's how every mod starts. The trouble comes later, when you want that change again on the next release, on another machine, or for a friend. An edit in a working copy is easy to lose and hard to hand over.
+> **Excalidraw 0.18.0 is affected by [GHSA-39h7-pwv7-rc3x](https://github.com/excalidraw/excalidraw/security/advisories/GHSA-39h7-pwv7-rc3x), fixed in 0.18.1.** Earlier links to the grid mods (commits `4b01d47` and `486f63e`) were made on 0.18.0 and are kept only so old links keep resolving: don't use them for new copies. The README inside the v0.3.0-rc.18 release still shows the old link: use this page, or the README of a newer release.
 
-ModJolt keeps what your agent made as a mod: your request, the change, the exact app version it was made on, and checks that drive the real app. A change counts as working only when its check fails without it and passes with it. So it can be reapplied after an update, combined with other mods, shared as a link, and undone in one step. You still own the code, and you decide when to update or share. If the app already has a setting or plugin that does what you want, use that instead.
+</details>
+<!-- VERIFIED_INSTALL:END -->
 
-### Find mods
+## Make your own
 
-**Official demonstrations** (published by ModJolt; not made or endorsed by the Excalidraw project, and not a security review):
+**Can't find the feature you want? That's where it gets interesting.** You don't need an existing mod, a community or anyone's permission. Once ModJolt is installed, tell your agent what you wish your app could do:
 
-| Mod | What you get | Tested on |
-|---|---|---|
-| [Excalidraw dot grid](https://github.com/modjolt/excalidraw-dot-grid) | Dot-grid paper instead of grid lines, in Excalidraw's own menu | Excalidraw 0.18.1 |
-| [Excalidraw isometric grid](https://github.com/modjolt/excalidraw-isometric-grid) | Isometric dot paper for technical sketches, built on the dot-grid mod | Excalidraw 0.18.1 |
+```text
+Use ModJolt to add <my feature> to a fresh local copy of <my open-source app>.
+Keep it as a reusable mod with behavior checks, let me approve anything third-party before it runs,
+then verify the feature and show me the working app.
+```
 
-Both grids are visual only: they don't change snapping or exports, and they are for your own local copy of Excalidraw, not excalidraw.com. The upstream proposal for the same idea is [excalidraw#9893](https://github.com/excalidraw/excalidraw/pull/9893); if Excalidraw ships it, use the built-in option.
+Your agent writes the change. ModJolt keeps it as a mod: your request, the code change, the exact app version, and a check that drives the real app. A change counts as working only when its check **fails without it and passes with it**. If the app already has a setting or plugin that does what you want, use that instead.
 
-**Community mods** are in their authors' own repositories. Browse public ones by topic: [all mods](https://github.com/search?q=topic%3Amodjolt-mod+is%3Apublic+fork%3Atrue&type=repositories) · [Excalidraw mods](https://github.com/search?q=topic%3Aexcalidraw-mod+is%3Apublic+fork%3Atrue&type=repositories). Or ask your agent: "find a ModJolt mod for &lt;app&gt; that &lt;does what you want&gt;". Topics are chosen by each author, so the list can be incomplete, lag behind, or include mods nobody has checked: read a mod's page before you use it, and never treat a search result as approved. Nothing found? Make it yourself (below), then share it.
+<p align="center"><img src="docs/images/modjolt-excalidraw-demo.gif" alt="The same sketch in Excalidraw: grid lines as it ships, then dot paper, then isometric dot paper, switched from Excalidraw's own menu" width="80%"></p>
 
-ModJolt also comes with [reviewed examples](examples/NOTICE.md): Prettier (`<br>` instead of `<br />`, requested since 2018 in [prettier#5246](https://github.com/prettier/prettier/issues/5246)), fd (a config file for default options) and Gotify (delete old messages). Ask your agent: "add ModJolt's prettier-html-void-no-slash example".
+<p align="center"><sub>Real Excalidraw with two mods, switched from its own menu. A 30-second operator demo on 0.18.0: idle time cut, approval simulated, mod authors "Frankie" and "Hana" are simulated personas (<a href="docs/images/DEMO-NOTES.md">how it was made</a>).</sub></p>
 
-### Remix it. Share it. Keep it working.
+**The first mod can be just for you. The next person can build on it.**
+
+## Beyond the first AI edit
+
+You can already ask an AI agent to change code: that's how every mod starts. The trouble comes later, when you want that change again on the next release, on another machine, or for a friend. An edit in a working copy is easy to lose and hard to hand over.
+
+| | |
+| :--- | :--- |
+| **Create** | Ask for the feature in your own words. Get a mod with a check that proves it works. |
+| **Remix** | Combine mods, or build your idea on top of someone else's. |
+| **Share** | Send a GitHub link to the mod instead of a whole customized app. |
+| **Keep** | Carry your mods to the app's next release. They are checked again, and your working version stays if they can't be verified. |
 
 ```text
 Add my own idea on top of this mod: <your idea>. Keep the original mod as a pinned dependency, verify the new behavior separately, and prepare a GitHub-ready export for me to review.
@@ -69,31 +148,100 @@ Add my own idea on top of this mod: <your idea>. Keep the original mod as a pinn
 Update my customized app to the new release, keep my mods, and keep my current working version if they can't be verified.
 ```
 
+An update can still need repair, and not every app or mod fits. Your agent does the coding; you choose what to run, update and share. You still own the code.
+
+## The catalog
+
+Every official mod, by app. Each page shows the request it answers, its checks, real screenshots, its limits and a pinned install request.
+
+<!-- CATALOG:BEGIN -->
+**Excalidraw** &nbsp;<sub>[excalidraw/excalidraw](https://github.com/excalidraw/excalidraw) · 5 mods</sub>
+
+| Mod | What you get | Verified on |
+|---|---|---|
+| [dot-grid](https://github.com/modjolt/excalidraw-dot-grid) | Dot-grid paper instead of grid lines, switchable from Excalidraw's own menu. | v0.18.1 |
+| [iso-dot-grid](https://github.com/modjolt/excalidraw-isometric-grid) | Isometric dot paper for sketching 3D boxes and isometric diagrams. | v0.18.1 |
+| [arrowhead-size](https://github.com/modjolt/excalidraw-arrowhead-size) | Small / Medium / Large arrowheads per arrow, from the properties panel; Medium is stock; saved in the drawing. | v0.18.1 |
+| [paste-table](https://github.com/modjolt/excalidraw-paste-table) | Paste cells copied from a spreadsheet (Google Sheets, Excel) as a grouped hand-drawn table; chart pasting, text and elements unchanged. | v0.18.1 |
+| [corner-roundness](https://github.com/modjolt/excalidraw-corner-radius) | Small, medium or large corner radius for round rectangles, per rectangle. | v0.18.1 |
+
+**ChartDB** &nbsp;<sub>[chartdb/chartdb](https://github.com/chartdb/chartdb) · 1 mod</sub>
+
+| Mod | What you get | Verified on |
+|---|---|---|
+| [comments-on-diagram](https://github.com/modjolt/chartdb-table-comments) | Table and column comments written on the ChartDB diagram (and in image exports). | v1.21.0 |
+
+**CyberChef** &nbsp;<sub>[gchq/CyberChef](https://github.com/gchq/CyberChef) · 1 mod</sub>
+
+| Mod | What you get | Verified on |
+|---|---|---|
+| [brotli](https://github.com/modjolt/cyberchef-brotli) | Brotli Compress and Brotli Decompress operations in CyberChef, lazily loaded. | v11.7.0 |
+
+**drawDB** &nbsp;<sub>[drawdb-io/drawdb](https://github.com/drawdb-io/drawdb) · 1 mod</sub>
+
+| Mod | What you get | Verified on |
+|---|---|---|
+| [crows-foot](https://github.com/modjolt/drawdb-crows-foot) | Crow's foot notation for relationships in drawDB (View > Crow's foot notation). | v1.9.0 |
+
+**Homer** &nbsp;<sub>[homer-dashboard/homer](https://github.com/homer-dashboard/homer) · 1 mod</sub>
+
+| Mod | What you get | Verified on |
+|---|---|---|
+| [collapsible-groups](https://github.com/modjolt/homer-collapsible-groups) | Collapsible service groups in the Homer dashboard, remembered per group; collapsed: true in config. | v26.12.1 |
+
+**IT Tools** &nbsp;<sub>[CorentinTh/it-tools](https://github.com/CorentinTh/it-tools) · 1 mod</sub>
+
+| Mod | What you get | Verified on |
+|---|---|---|
+| [uuid-v6-v7](https://github.com/modjolt/it-tools-uuid-v6-v7) | UUID v6 and v7 (RFC 9562) in the IT Tools UUID generator, in creation order. | v2024.10.22-7ca5933 |
+<!-- CATALOG:END -->
+
+**More:** [the full catalog with the requests each mod answers](docs/CATALOG.md) · [community mods by topic](https://github.com/search?q=topic%3Amodjolt-mod+is%3Apublic+fork%3Atrue&type=repositories) · [reviewed examples](examples/NOTICE.md) for Prettier, fd and Gotify
+
+Official mods are published by ModJolt, not made or endorsed by the apps' projects, and each is for your own local copy of the app. Community mods live in their authors' own repositories; topics are chosen by each author, so a search can be incomplete or include mods nobody has checked. Read a mod's page before you use it. Nothing found? Ask your agent "find a ModJolt mod for &lt;app&gt; that &lt;does what you want&gt;", or [make it yourself](#make-your-own).
+
+## Share what you made
+
+Made a feature someone else would love? Ask your agent:
+
 ```text
 Share my mod with the community.
 ```
 
-Your agent prepares a public repository under your own GitHub account (you need the GitHub CLI, signed in: `gh auth login`) and prepares the exact plan: the name, the visibility, the files, the topics, the licence note. You approve it in your own terminal (`modjolt approve --publish <mod>`), which shows every file that would be sent; nothing is sent before that, and any change needs a new yes. Then it publishes and gives you a link pinned to that exact version; its page has a copy-paste request for the next person and the topics that let others find it (`vibe-modding`, `modjolt-mod`). New repositories can take from minutes to a day to appear in GitHub search; the link works at once.
+Your agent prepares a public repository under your own GitHub account and the exact plan: the name, the visibility, the files, the topics, the licence note. You approve it in your own terminal (`modjolt approve --publish <mod>`), which shows every file that would be sent; nothing is sent before that, and any change needs a new yes. You get a link pinned to that exact version, with a copy-paste request for the next person and the topics that let others find it (`vibe-modding`, `modjolt-mod`, `<app>-mod`).
 
-ModJolt refuses to publish anything that looks like a secret or a path on your machine, a mod built on a parent that others cannot fetch, or into a repository it did not create. Commits use your GitHub noreply address, not your email. Your mods live in your own repositories: there is no central registry, review queue or account. To make only a folder, without GitHub: ask for an export.
+ModJolt refuses to publish anything that looks like a secret or a path on your machine, a mod built on a parent that others cannot fetch, or into a repository it did not create. Commits use your GitHub noreply address. There is no central registry, review queue or account. To make only a folder, without GitHub, ask for an export.
 
-### Trust
+## Built for trust, not blind execution
+
+- **Verified behavior.** A mod's own checks drive the real app. "Verified" means those checks pass: it is not a security certification, and not a run of the app's whole test suite.
+- **Your consent.** Someone else's mod is code. Nothing of it runs until you approve it, in your own Terminal, after seeing what it changes. Terminal approval is not a hard barrier against an agent allowed to run any command as you: keep your agent's permission prompts on.
+- **Isolation, then your rights.** Approved checks, installs and builds run in the macOS sandbox. The customized app you then open runs with your own rights, like any program you install.
+- **Undo is code-only.** Rolling back restores code, not data the app stored. Use a fresh copy and disposable data for your first tries.
+
+<details>
+<summary><strong>The details</strong></summary>
+
+<br>
 
 This is an early-access preview, tested only on the setup above. ModJolt's checks and isolation are part of the product; they are not a security certification.
 
-- **Someone else's mod is code. Nothing of it runs until you approve it, in your own Terminal.** Before that, ModJolt only downloads it and shows you what it changes. The approval covers exactly that content; any change to its code, checks, permissions or ModJolt's security policy asks again. ModJolt refuses approvals it can tell come from an agent, but a coding agent allowed to run any command as you could still work around that: keep your agent's permission prompts on.
+- **Before approval**, ModJolt only downloads someone else's mod and shows you what it changes. The approval covers exactly that content; any change to its code, checks, permissions or ModJolt's security policy asks again. ModJolt refuses approvals it can tell come from an agent, but a coding agent allowed to run any command as you could still work around that.
 - **After approval**, its checks, the dependency install and the build run in the macOS sandbox: your home folder, other projects and drives are closed, writes go only into the app copy, and there is no network, except the dependency download, which reaches package registries and runs no install scripts. If the sandbox is not available, nothing runs.
 - **Once someone else's code has run in a project, ModJolt never trusts that project again by itself**, even after the mod is removed. The copy you actually run is built in its own sealed folder, which nothing that ran isolated can change.
-- **The customised app then runs with your own rights**, like any program you install.
-- "Verified" means the mod's own checks pass: not a security review, and not a run of the whole app's test suite.
-- Undo restores code, not data the app stored. Use a test copy and disposable data for your first tries.
+- **The customized app then runs with your own rights**, like any program you install.
 
-[Security model and limitations](SECURITY.md) · [Upgrade, roll back and uninstall](docs/UPGRADING.md)
+</details>
 
-### More
+[Security model and limitations](SECURITY.md) · [Measured evidence and its limits](docs/EVIDENCE.md) · [Upgrade, roll back and uninstall](docs/UPGRADING.md)
 
-[How a mod is stored](spec/mod-format.md) · [Measured evidence and its limits](docs/EVIDENCE.md) · [The guide your agent reads](skill/SKILL.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
+## Get started, contribute, explore
 
-**What's the one feature you wish your favorite open-source app had?**
+[Quickstart](docs/QUICKSTART.md) · [Full catalog](docs/CATALOG.md) · [How a mod is stored](spec/mod-format.md) · [The guide your agent reads](skill/SKILL.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [Report an issue](https://github.com/modjolt/modjolt/issues)
 
-Independent project, not affiliated with or endorsed by the apps it modifies. Licensed under Apache-2.0 ([LICENSE](LICENSE), [NOTICE](NOTICE)); each mod's code change follows the licence of the app it changes. No account, no server, no telemetry; ModJolt never calls an AI model itself.
+No account, no server, no telemetry; ModJolt never calls an AI model itself. ModJolt is an independent open-source project, not affiliated with or endorsed by the apps it modifies. Engine: [Apache-2.0](LICENSE), with [NOTICE](NOTICE). Each mod's code change follows the licence of the app it changes.
+
+---
+
+<p align="center"><strong>What's the one feature you wish your favorite open-source app had?</strong></p>
+<p align="center">Don't rebuild it. Make it yours.</p>
