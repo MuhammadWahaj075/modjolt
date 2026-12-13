@@ -255,7 +255,7 @@ We tested this twice, on edge, in the VM (the second time with this release, to 
 
 **Verified, in a VM only.** Omarchy edge on aarch64 in QEMU, with Hyprland 0.57.2 and one virtual display plus a virtual second output. In that VM we tested:
 
-- this guide, step by step, with the released ModJolt 0.4.0-rc.1 from a fresh VM (2026-12-13); 0.4.0-rc.2 differs only by a verification-integrity fix, and its test suite passed on Linux in VMs, but this guide has not been re-run step by step with rc.2. The two `gh release verify…` commands were run on a Mac, not in the VM;
+- this guide, step by step, with the released ModJolt 0.4.0-rc.2 from a fresh VM (2026-12-13; also with 0.4.0-rc.1 earlier the same day). The two `gh release verify…` commands were run on a Mac, not in the VM;
 - creating the mod, checking it in the sandbox, and installing it into `~/.config`;
 - the real Hyprland session after `hyprctl reload`: global numbers, no renumbering on unplug and replug, no config errors;
 - undo, byte for byte;
