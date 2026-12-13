@@ -26,38 +26,38 @@
 <table>
   <tr>
     <td width="50%" valign="top">
-      <a href="https://github.com/modjolt/chartdb-table-comments"><img src="docs/catalog/cards/comments-on-diagram.jpg" alt="Screenshot: ChartDB with the comments-on-diagram mod. Read table and column comments right on the diagram." width="100%"></a><br>
-      <strong>ChartDB</strong> · Read table and column comments right on the diagram<br>
-      <sub>Verified on ChartDB v1.21.0</sub> &nbsp; <a href="https://github.com/modjolt/chartdb-table-comments"><strong>Get the mod →</strong></a>
+      <a href="https://github.com/modjolt/chartdb-table-comments"><img src="docs/catalog/cards/comments-on-diagram.jpg" alt="Screenshot: ChartDB with the comments-on-diagram mod. See table and column comments on the diagram." width="100%"></a><br>
+      <strong>ChartDB</strong> &nbsp;·&nbsp; <a href="https://github.com/modjolt/chartdb-table-comments"><strong>Get the mod →</strong></a><br>
+      <sub>Verified on v1.21.0 · asked for in <a href="https://github.com/chartdb/chartdb/issues/186">chartdb#186</a></sub>
     </td>
     <td width="50%" valign="top">
       <a href="https://github.com/modjolt/drawdb-crows-foot"><img src="docs/catalog/cards/crows-foot.jpg" alt="Screenshot: drawDB with the crows-foot mod. Draw relationships in crow's foot notation." width="100%"></a><br>
-      <strong>drawDB</strong> · Draw relationships in crow's foot notation<br>
-      <sub>Verified on drawDB v1.9.0</sub> &nbsp; <a href="https://github.com/modjolt/drawdb-crows-foot"><strong>Get the mod →</strong></a>
+      <strong>drawDB</strong> &nbsp;·&nbsp; <a href="https://github.com/modjolt/drawdb-crows-foot"><strong>Get the mod →</strong></a><br>
+      <sub>Verified on v1.9.0 · asked for in <a href="https://github.com/drawdb-io/drawdb/issues/301">drawdb#301</a></sub>
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
       <a href="https://github.com/modjolt/homer-collapsible-groups"><img src="docs/catalog/cards/collapsible-groups.jpg" alt="Screenshot: Homer with the collapsible-groups mod. Collapse the dashboard groups you don't need." width="100%"></a><br>
-      <strong>Homer</strong> · Collapse the dashboard groups you don't need<br>
-      <sub>Verified on Homer v26.12.1</sub> &nbsp; <a href="https://github.com/modjolt/homer-collapsible-groups"><strong>Get the mod →</strong></a>
+      <strong>Homer</strong> &nbsp;·&nbsp; <a href="https://github.com/modjolt/homer-collapsible-groups"><strong>Get the mod →</strong></a><br>
+      <sub>Verified on v26.12.1 · asked for in <a href="https://github.com/homer-dashboard/homer/issues/161">homer#161</a></sub>
     </td>
     <td width="50%" valign="top">
       <a href="https://github.com/modjolt/cyberchef-brotli"><img src="docs/catalog/cards/brotli.jpg" alt="Screenshot: CyberChef with the brotli mod. Compress and decompress Brotli in the browser." width="100%"></a><br>
-      <strong>CyberChef</strong> · Compress and decompress Brotli in the browser<br>
-      <sub>Verified on CyberChef v11.7.0</sub> &nbsp; <a href="https://github.com/modjolt/cyberchef-brotli"><strong>Get the mod →</strong></a>
+      <strong>CyberChef</strong> &nbsp;·&nbsp; <a href="https://github.com/modjolt/cyberchef-brotli"><strong>Get the mod →</strong></a><br>
+      <sub>Verified on v11.7.0 · asked for in <a href="https://github.com/gchq/CyberChef/issues/914">CyberChef#914</a></sub>
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
       <a href="https://github.com/modjolt/excalidraw-paste-table"><img src="docs/catalog/cards/paste-table.jpg" alt="Screenshot: Excalidraw with the paste-table mod. Paste spreadsheet cells as a hand-drawn table." width="100%"></a><br>
-      <strong>Excalidraw</strong> · Paste spreadsheet cells as a hand-drawn table<br>
-      <sub>Verified on Excalidraw v0.18.1</sub> &nbsp; <a href="https://github.com/modjolt/excalidraw-paste-table"><strong>Get the mod →</strong></a>
+      <strong>Excalidraw</strong> &nbsp;·&nbsp; <a href="https://github.com/modjolt/excalidraw-paste-table"><strong>Get the mod →</strong></a><br>
+      <sub>Verified on v0.18.1 · asked for in <a href="https://github.com/excalidraw/excalidraw/issues/3762">excalidraw#3762</a></sub>
     </td>
     <td width="50%" valign="top">
       <a href="https://github.com/modjolt/it-tools-uuid-v6-v7"><img src="docs/catalog/cards/uuid-v6-v7.jpg" alt="Screenshot: IT Tools with the uuid-v6-v7 mod. Generate time-ordered UUID v6 and v7." width="100%"></a><br>
-      <strong>IT Tools</strong> · Generate time-ordered UUID v6 and v7<br>
-      <sub>Verified on IT Tools v2024.10.22-7ca5933</sub> &nbsp; <a href="https://github.com/modjolt/it-tools-uuid-v6-v7"><strong>Get the mod →</strong></a>
+      <strong>IT Tools</strong> &nbsp;·&nbsp; <a href="https://github.com/modjolt/it-tools-uuid-v6-v7"><strong>Get the mod →</strong></a><br>
+      <sub>Verified on v2024.10.22-7ca5933 · asked for in <a href="https://github.com/CorentinTh/it-tools/issues/1654">it-tools#1654</a></sub>
     </td>
   </tr>
 </table>
