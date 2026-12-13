@@ -1,0 +1,22 @@
+name: Share a mod you made
+description: You made a mod with ModJolt. Tell us so others can find it. (You can also post it in Discussions → Show and tell.)
+title: "Community mod: <app> + <mod>"
+labels: [community-mod]
+body:
+  - type: input
+    id: link
+    attributes:
+      label: Link to your mod's repository
+      description: Public repo with the exported mod. Adding the topic `modjolt-mod` makes it show up in the community search.
+    validations:
+      required: true
+  - type: input
+    id: request
+    attributes:
+      label: The issue or discussion it answers (optional)
+  - type: checkboxes
+    id: ok
+    attributes:
+      label: Listing
+      options:
+        - label: It's fine to link to it from the ModJolt catalog's community section.

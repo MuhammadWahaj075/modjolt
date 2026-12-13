@@ -1,0 +1,36 @@
+name: It worked for me
+description: You installed a mod with ModJolt and it worked (or almost did). Two minutes, all optional except the mod.
+title: "Worked: <mod> on <system>"
+labels: [install-report]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for telling us. Reports from real installs are how we learn what works. Please leave out tokens, private URLs and anything personal.
+  - type: input
+    id: mod
+    attributes:
+      label: Which mod?
+      description: A link to the mod or its name, e.g. modjolt/json-server-delay
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: How did it go?
+      options:
+        - It worked, the app runs with the mod
+        - It worked after I fixed something (tell us below)
+        - It stopped part way (tell us where below)
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System
+      description: e.g. macOS 27 Apple silicon, Fedora 45 x86_64, Omarchy edge. `modjolt --version` too, if you have it.
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else? (optional)
+      description: What surprised you, what was slow, what you'd change.

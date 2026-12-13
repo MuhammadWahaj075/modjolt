@@ -334,6 +334,13 @@ This is an early-access preview, tested only on the setup above. ModJolt's check
 
 [Security model and limitations](SECURITY.md) · [Measured evidence and its limits](docs/EVIDENCE.md) · [Upgrade, roll back and uninstall](docs/UPGRADING.md)
 
+## Tried it? Tell us (two minutes, optional)
+
+- **It worked, or almost:** [report your install](https://github.com/modjolt/modjolt/issues/new?template=it-worked.yml). Real installs are how we learn what works.
+- **Stuck:** ask in [Q&A](https://github.com/modjolt/modjolt/discussions/categories/q-a). We answer.
+- **Want a feature in an app:** [request a mod](https://github.com/modjolt/modjolt/issues/new?template=mod-idea.md), or support for [an app or system](https://github.com/modjolt/modjolt/issues/new?template=new-app.yml).
+- **Made a mod:** [share it](https://github.com/modjolt/modjolt/issues/new?template=share-mod.yml) or post it in [Show and tell](https://github.com/modjolt/modjolt/discussions/categories/show-and-tell).
+
 ## Get started, contribute, explore
 
 [Quickstart](docs/QUICKSTART.md) · [Full catalog](docs/CATALOG.md) · [How a mod is stored](spec/mod-format.md) · [The guide your agent reads](skill/SKILL.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [Report an issue](https://github.com/modjolt/modjolt/issues)

@@ -1,1 +1,11 @@
 blank_issues_enabled: false
+contact_links:
+  - name: Questions and help
+    url: https://github.com/modjolt/modjolt/discussions/categories/q-a
+    about: Stuck installing or using a mod? Ask here; we answer.
+  - name: Show and tell
+    url: https://github.com/modjolt/modjolt/discussions/categories/show-and-tell
+    about: Share a mod you made or a screenshot of one working.
+  - name: Security problem
+    url: https://github.com/modjolt/modjolt/security/advisories/new
+    about: Report it privately, not as an issue.
