@@ -16,6 +16,10 @@ The previous version stays in `~/.local/share/modjolt/<previous>`. Your apps, mo
 
 After an upgrade, the remembered results of every check are forgotten, because they are tied to the tool's version. The next `modjolt check` or `modjolt save` runs them again. That is slower once, and it is deliberate.
 
+## From 0.4.0-rc.1 to 0.4.0-rc.2
+
+One fix, nothing else: a check that did not complete on the app without the mod is no longer dropped in silence. Such a mod now shows **INCOMPLETE**, not VERIFIED. After upgrading, run `modjolt status` in each app folder; for any mod shown INCOMPLETE, run `modjolt save <mod>` on a quieter machine. Details and what to do if it times out again: [MODJOLT-2026-002](advisories/MODJOLT-2026-002.md).
+
 ## From 0.3.0-rc.23 to 0.4.0-rc.1
 
 See [MIGRATION.md](MIGRATION.md): what changes on macOS (browser checks of someone else's mods are refused, no screen for isolated steps), approvals (unchanged except config overlays), set-up commands that survive undo, Python locks, and Linux.
