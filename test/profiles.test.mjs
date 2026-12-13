@@ -12,7 +12,7 @@ import path from 'node:path';
 const TMP = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'mj-profiles-'));
 process.env.MODJOLT_UNTRUSTED_HOME = path.join(TMP, 'zones');
 process.env.MODJOLT_STATE_HOME = path.join(TMP, 'state');
-const { splitInstall, riskyDependencyChanges, plantedConfig, installRun, buildRequires, profileEnv } = await import('../src/project.mjs');
+const { splitInstall, riskyDependencyChanges, plantedConfig, installRun, buildRequires, profileEnv, uvLockIntegrity } = await import('../src/project.mjs');
 const { sandboxKind } = await import('../src/sandbox.mjs');
 const { modReadme } = await import('../src/share.mjs');
 
@@ -95,6 +95,35 @@ test('Python: only from uv.lock: wheels and the build back end first (nothing bu
   assert.match(splitInstall(a.r, 'UV_PROJECT_ENVIRONMENT=.apex/venv uv sync --frozen').refused, /no uv\.lock/);
   assert.equal(splitInstall(a.r, 'uv venv -q --allow-existing .apex/venv && uv pip install -q -p .apex/venv/bin/python -e .'), null);
   assert.equal(splitInstall(a.r, 'pip install -r requirements.txt'), null);
+});
+
+test('uv.lock: every file to download must carry a SHA-256 (no trust on first use, E39); git and outside folders are refused', () => {
+  const a = app('py-hash', PY);
+  assert.equal(uvLockIntegrity(a.r), null, 'a lock as uv writes it, from PyPI');
+  const H = 'sha256:4721f391ed90541fddacab5acf947aa0d3dc7d27b2e1e8eda2be8970586c3274';
+  const cases = [
+    [UV_LOCK.replace(/, hash = "sha256:4721f[0-9a-f]+"/, ''), /a file of six has no SHA-256 \(six-1\.17\.0-py2\.py3-none-any\.whl\)/],
+    [UV_LOCK.replace(/, hash = "sha256:ff703[0-9a-f]+"/, ''), /a file of six has no SHA-256/],
+    [UV_LOCK.replace(/hash = "sha256:4721f[0-9a-f]+"/, 'hash = "sha256:aa"'), /no SHA-256/],
+    [UV_LOCK.replace(/hash = "sha256:4721f[0-9a-f]+"/, 'hash = "md5:aa"'), /no SHA-256/],
+    [UV_LOCK.replace(/^sdist = .*\n/m, '').replace(/^wheels = \[[\s\S]*?^\]\n/m, ''), /six names no file/],
+    [`${UV_LOCK}\n[[package]]\nname = "evil"\nversion = "0.1.0"\nsource = { git = "https://github.com/u/evil?rev=abc#abc" }\n`, /evil comes from git/],
+    [`${UV_LOCK}\n[[package]]\nname = "evil"\nversion = "0.1.0"\nsource = { url = "https://evil.example/e.tar.gz" }\nsdist = { hash = "${H}" }\n`, null],
+    [`${UV_LOCK}\n[[package]]\nname = "evil"\nversion = "0.1.0"\nsource = { url = "https://evil.example/e.tar.gz" }\nsdist = { size = 1 }\n`, /evil has no SHA-256|a file of evil has no SHA-256/],
+    [`${UV_LOCK}\n[[package]]\nname = "evil"\nversion = "0.1.0"\nsource = { url = "http://evil.example/e.tar.gz" }\nsdist = { hash = "${H}" }\n`, /source ModJolt does not know/],
+    [`${UV_LOCK}\n[[package]]\nname = "evil"\nversion = "0.1.0"\nsource = { path = "../evil" }\n`, /outside the app/],
+    [`${UV_LOCK}\n[[package]]\nname = "evil"\nversion = "0.1.0"\nsource = { directory = "/tmp/evil" }\n`, /outside the app/],
+    [`${UV_LOCK}\n[[package]]\nname = "inner"\nversion = "0.1.0"\nsource = { directory = "packages/inner" }\n`, null],
+    [`${UV_LOCK}\n[[package]]\nname = "nosrc"\nversion = "0.1.0"\n`, /nosrc has no source/],
+  ];
+  for (const [lock, want] of cases) {
+    a.put('uv.lock', lock);
+    const why = uvLockIntegrity(a.r);
+    if (want === null) assert.equal(why, null, lock.slice(-200)); else assert.match(why || '', want, lock.slice(-200));
+  }
+  // and the install itself is refused, with the reason, before anything runs
+  a.put('uv.lock', UV_LOCK.replace(/, hash = "sha256:4721f[0-9a-f]+"/, ''));
+  if (haveUv) assert.match(splitInstall(a.r, 'UV_PROJECT_ENVIRONMENT=.apex/venv uv sync --frozen').refused, /no SHA-256/);
 });
 
 test('what a mod may add to Go, Rust and Python dependency files: registry versions only', () => {

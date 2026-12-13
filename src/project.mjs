@@ -323,6 +323,41 @@ function uvRisky(l, file) {
   return /\[\s*\[?\s*tool\.uv\b|\b(git|path|url|editable|workspace)\s*=|index|find-links|keyring|insecure|no-build-isolation|@\s*[a-z+]+:/i.test(t);
 }
 
+/**
+ * Whether every file uv.lock makes uv download is pinned by its content (E39: no trust on first use): each package
+ * from the registry or a URL names at least one file, and every sdist and wheel carries a SHA-256, which uv checks
+ * on download. A git source (pinned to a commit, never to a content hash ModJolt or uv checks for the built package),
+ * or a local source outside the app, is refused. The project itself and local folders inside the app download
+ * nothing. Returns why it cannot be trusted, or null.
+ */
+export function uvLockIntegrity(app) {
+  let text;
+  try { text = fs.readFileSync(path.join(app, 'uv.lock'), 'utf8'); } catch { return 'its uv.lock cannot be read'; }
+  const HASH = /\bhash\s*=\s*"sha256:[0-9a-f]{64}"/;
+  for (const block of text.split(/^\[\[package\]\]\s*$/m).slice(1)) {
+    const body = block.split(/^\[(?!\[package\]\])/m)[0]; // (up to its sub-tables: [package.metadata] names requirements, not files)
+    const name = (body.match(/^name\s*=\s*"([^"]*)"/m) || [])[1] || '?';
+    const src = (body.match(/^source\s*=\s*\{([^}]*)\}/m) || [])[1];
+    if (src === undefined) return `uv.lock: ${name} has no source`;
+    const local = src.match(/^\s*(virtual|editable|directory|path)\s*=\s*"([^"]*)"\s*$/);
+    if (local) {
+      if (path.isAbsolute(local[2]) || local[2].split(/[\\/]/).includes('..')) return `uv.lock: ${name} is taken from a folder outside the app (${local[2]})`;
+      continue;
+    }
+    if (/^\s*git\s*=/.test(src)) return `uv.lock: ${name} comes from git, which pins a commit, not the content of the files installed (no hash to check them against)`;
+    if (!/^\s*(registry|url)\s*=\s*"https:\/\/[^"]*"\s*$/.test(src)) return `uv.lock: ${name} has a source ModJolt does not know (${src.trim().slice(0, 80)})`;
+    const files = [];
+    const sdist = body.match(/^sdist\s*=\s*(\{[^}]*\})/m);
+    if (sdist) files.push(sdist[1]);
+    const wheels = body.match(/^wheels\s*=\s*\[([\s\S]*?)^\]/m) || body.match(/^wheels\s*=\s*\[(.*)\]\s*$/m);
+    if (wheels) files.push(...(wheels[1].match(/\{[^}]*\}/g) || []));
+    if (!files.length) return `uv.lock: ${name} names no file with a hash to download`;
+    const bare = files.find((f) => !HASH.test(f));
+    if (bare) return `uv.lock: a file of ${name} has no SHA-256 (${(bare.match(/url\s*=\s*"([^"]*)"/) || [, 'its sdist'])[1].split('/').pop().slice(0, 80)}); ModJolt does not trust a download by its version alone`;
+  }
+  return null;
+}
+
 /** The build back end the project names ([build-system] requires), or null when it cannot be read safely. */
 export function buildRequires(app) {
   let text;
@@ -448,6 +483,7 @@ export function splitInstall(root, cmd, opts = {}) {
     if (p !== prof) return { refused: `the install command is for ${prof.name}, and this app has no ${prof.manifest} at its top` };
     if (!fs.existsSync(path.join(root, prof.lock))) return { refused: `this ${prof.name} app has no ${prof.lock}, so the exact versions to download are not pinned` };
     if (prof.tool && run('/bin/sh', ['-c', `command -v ${prof.tool}`]).code !== 0) return { refused: `${prof.tool} is not installed on this machine` };
+    if (prof.id === 'uv') { const why = uvLockIntegrity(root); if (why) return { refused: why }; }
     const fetch = prof.fetch(root, c, opts);
     if (!fetch) return { refused: `the build requirements in ${prof.manifest} ([build-system] requires) are not plain package names and versions` };
     return { fetch, scripts: prof.offline(root, c, opts), pm: prof.id };
