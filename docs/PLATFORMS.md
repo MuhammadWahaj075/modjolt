@@ -21,7 +21,7 @@ In these runs the person's approval of the imported mod was not given (only a pe
 | Ubuntu 23.10 to 24.04, defaults | aarch64 | none (AppArmor restricts user namespaces) | VM: refusals asserted by the suite (`test/refusals.test.mjs`), `modjolt doctor` exits 1 with the reason | **refused (fails closed)** until the AppArmor profile below is added; your own mods work | refused | the AppArmor profile on a real install |
 | Debian 13 | x86_64 (emulated) | bubblewrap 0.12.0 | VM (QEMU, about 10× slower): suite, json-server end to end | yes | yes | real x86_64 hardware |
 | Arch Linux | x86_64 (emulated) | bubblewrap 0.13.1 | VM (QEMU): suite, json-server end to end | yes | yes | real x86_64 hardware |
-| Omarchy (Try Omarchy `edge` image) | aarch64 | bubblewrap 0.13.1 | VM (QEMU): config overlay example only, **EXPERIMENTAL** | config overlays only | not applicable | a real user's machine; x86_64; the stable channel; physical monitors, docks and GPUs; Hyprland's automatic reload (only `hyprctl reload` was used) |
+| Omarchy (Try Omarchy `edge` image) | aarch64 | bubblewrap 0.13.1 | VM (QEMU): config overlay example only, **EXPERIMENTAL** ([pilot guide](OMARCHY-PILOT.md)) | config overlays only | not applicable | a real user's machine; x86_64; the stable channel; physical monitors, docks and GPUs; Hyprland's automatic reload (only `hyprctl reload` was used) |
 | Other distributions; any Linux desktop session (GNOME, KDE, Hyprland) | | | not verified | | | real hardware or users: Wayland/X11 sockets, a desktop's D-Bus, Flatpak and portal FUSE mounts |
 | WSL2 | | | **not supported** | | | never run on Windows; see below |
 | Windows (native) | | | **not supported** | | | no sandbox ModJolt can use; fails closed |
