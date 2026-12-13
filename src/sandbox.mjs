@@ -432,7 +432,8 @@ function seatbeltProfile(root, net, opts) {
   const open = readableRoots(r, opts.zone);
   lines.push(`(allow file-read* ${open.map((p) => `(subpath ${q(p)})`).join(' ')})`);
   // finding one's own folder (getcwd, realpath) needs to see the folders above it, not what else is in them
-  const links = toolLinks(r, opts.zone).map((x) => x.link);
+  // (and single files a caller names: the program of an imported version command, src/overlay.mjs)
+  const links = [...toolLinks(r, opts.zone).map((x) => x.link), ...(opts.readFiles || [])];
   if (links.length) lines.push(`(allow file-read* ${links.map((p) => `(literal ${q(p)})`).join(' ')})`);
   const above = [...new Set([...open, ...links].flatMap(ancestors))];
   if (above.length) lines.push(`(allow file-read-metadata ${above.map((p) => `(literal ${q(p)})`).join(' ')})`);
@@ -726,6 +727,7 @@ export function bwrapArgs(root, net, opts, sys = linuxSystem()) {
   for (const p of RUN_KEEP) if (sys.exists(p)) a.push('--ro-bind', p, p);
   // a command on PATH that is a link into a toolchain opened above, inside a closed folder: the link alone, made again
   for (const { link, to } of toolLinks(r, opts.zone)) if (hidden(link)) a.push('--symlink', to, link);
+  for (const f of opts.readFiles || []) if (hidden(f) && sys.exists(f)) a.push('--ro-bind', f, f);
   if (net && sys.resolv && hidden(sys.resolv) && sys.exists(sys.resolv)) a.push('--ro-bind', sys.resolv, sys.resolv);
   a.push('--bind', r, r);
   a.push('--bind', opts.zone, opts.zone);
@@ -822,10 +824,10 @@ export function browserProfile(root) {
 }
 
 /** Returns the argv that runs `shellCommand` isolated, or null when no sandbox exists here. */
-export function sandboxed(shellCommand, { root, net = false, build = false, install = false, untrusted = false }) {
+export function sandboxed(shellCommand, { root, net = false, build = false, install = false, untrusted = false, browser = true, read = [] }) {
   const kind = sandboxKind();
   if (!kind) return null;
-  const opts = { build, install, zone: zoneDir(root) };
+  const opts = { build, install, zone: zoneDir(root), readFiles: read };
   // a build may write a package.json inside the app's build-output folders only (buildOutputs), decided here,
   // outside the sandbox, before the build runs
   if (build && !install) opts.outputs = buildOutputsFor(root).dirs;
@@ -846,7 +848,7 @@ export function sandboxed(shellCommand, { root, net = false, build = false, inst
   // checks and builds that drive a browser get "$CHROME": a stand-in that asks ModJolt to start the real one.
   // macOS: only for a project no one else's code is or was in (macBrowserRefusal): Chrome's own sandbox cannot run
   // inside ModJolt's seatbelt profile, so there the browser runs without it, which is kept for the user's own mods only
-  if (kind === 'seatbelt' && !install) {
+  if (kind === 'seatbelt' && !install && browser) {
     const no = macBrowserRefusal(root, { untrusted });
     const b = no ? null : browserBroker(real(root), browserProfile);
     if (b) { opts.brokerSocket = b.socket; env.push(`CHROME=${writeShim(opts.zone)}`, `MODJOLT_BROWSER_SOCKET=${b.socket}`, `PUPPETEER_EXECUTABLE_PATH=${path.join(opts.zone, 'bin', 'chrome')}`); }
@@ -856,7 +858,7 @@ export function sandboxed(shellCommand, { root, net = false, build = false, inst
   // of its own with Chromium's own sandbox on; where that cannot be, a stand-in that says why (never a browser
   // without its sandbox, never one named by the environment)
   let host = null;
-  if (kind === 'bwrap' && !install) {
+  if (kind === 'bwrap' && !install && browser) {
     const b = net ? { chrome: null, why: 'checks with network access get no browser on Linux (the browser for checks has no network)' } : linuxBrowserStatus();
     if (b.chrome) {
       try { sweepBrokerDirs('/tmp'); } catch { /* nothing to sweep */ }

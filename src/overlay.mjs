@@ -34,7 +34,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { ApexError, git, readJson, run, sha256, writeJson } from './util.mjs';
-import { overlayHome } from './sandbox.mjs';
+import { overlayHome, safeEnv, sandboxed, sandboxKind, zoneDir } from './sandbox.mjs';
 
 const home = () => os.homedir();
 const expand = (p) => (p === '~' ? home() : p.startsWith('~/') ? path.join(home(), p.slice(2)) : p);
@@ -49,13 +49,30 @@ export const overlayOf = (cfg) => cfg.overlay || null;
 export const rootsOf = (ov) => (ov?.roots?.length ? ov.roots : ov?.from ? [{ from: ov.from, to: ov.to, kind: 'dir' }] : []);
 const rootsText = (ov) => rootsOf(ov).map((r) => `${r.from}${r.kind === 'dir' ? '/' : ''}`).join(', ');
 
-/** The installed version: what the recorded command prints (run with the user's rights: it only reads), or the part the recorded pattern picks out of it. */
+/**
+ * The installed version: what the recorded command prints, or the part the recorded pattern picks out of it.
+ * The user's own command runs with their rights (they typed it). One that came with someone else's mod (versionFrom)
+ * never runs through a shell or with the user's rights: it must still be a plain version query (versionQuery), its
+ * program is looked up on PATH outside the home folder (never a program an overlay, a mod or a download put there),
+ * and it runs in the check sandbox (no network, no writes outside an empty folder of its own, the home folder closed),
+ * in that empty folder. Where any of that fails, there is no version, so nothing is written (fails closed).
+ */
 export function installedVersion(ov) {
   if (!ov?.version) return null;
-  // a version command that came with someone else's mod runs in an empty folder: nothing of the copy (or anywhere) is named by it
-  const cwd = ov.versionFrom ? fs.mkdtempSync(path.join(os.tmpdir(), 'modjolt-version-')) : undefined;
   let r;
-  try { r = run('/bin/sh', ['-c', ov.version], { timeout: 30000, cwd }); } finally { if (cwd) fs.rmSync(cwd, { recursive: true, force: true }); }
+  if (ov.versionFrom) {
+    const argv = importedVersionArgv(ov.version);
+    if (!argv || !sandboxKind()) return null;
+    const cwd = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'modjolt-version-')));
+    try {
+      // (its program, wherever it is outside the home folder, readable in the sandbox: as found and as it really is)
+      const sb = sandboxed(argv.map(shq).join(' '), { root: cwd, net: false, browser: false, read: [...new Set([argv[0], fs.realpathSync(argv[0])])] });
+      r = sb ? run(sb[0], sb.slice(1), { timeout: 30000, cwd, env: safeEnv(), input: '' }) : { code: 1, out: '' };
+    } finally {
+      try { fs.rmSync(zoneDir(cwd), { recursive: true, force: true }); } catch { /* none made */ }
+      fs.rmSync(cwd, { recursive: true, force: true });
+    }
+  } else r = run('/bin/sh', ['-c', ov.version], { timeout: 30000 });
   if (r.code !== 0) return null;
   const text = r.out.trim().replace(/\s+\n/g, '\n');
   if (!ov.versionMatch) return text;
@@ -947,14 +964,45 @@ export function checkOverlaySpec(s) {
   return out;
 }
 
-// Someone else's version command runs with the user's rights, outside any sandbox, each time the overlay is
-// installed or its status is read. It is taken over only when it is plainly a version query: a package
-// manager's query of named packages, or one program asked for its version. Anything else is shown, never set.
+// Someone else's version command runs each time the overlay is installed or its status is read. It is taken over
+// only when it is plainly a version query: a package manager's query of named packages, or one program asked for its
+// version. Anything else is shown, never set. Even then it runs as an argument list (no shell), with its program
+// found outside the home folder, in the check sandbox, in an empty folder (installedVersion).
 const VERSION_QUERY = [
   /^(pacman -Q|rpm -q|dpkg-query -W|brew list --versions|apk info -v|xbps-query -p pkgver|flatpak info)( [A-Za-z0-9][\w.+-]*)+$/,
   /^[A-Za-z0-9][\w.+-]* (--version|-V|version)$/,
 ];
-export const versionQuery = (cmd) => typeof cmd === 'string' && VERSION_QUERY.some((re) => re.test(cmd));
+// programs whose "version" (or -V) is not a version query: they run another program or a script named by their
+// argument, fetch a package to run (npx version, uvx version), reach the network or a host, or run as someone else
+const NOT_A_QUERY = new Set(['env', 'sudo', 'doas', 'su', 'pkexec', 'run0', 'xargs', 'nohup', 'nice', 'time', 'timeout', 'exec', 'command', 'builtin', 'eval', 'source', 'watch', 'script', 'setsid', 'stdbuf', 'chroot', 'unshare', 'nsenter', 'flock', 'caffeinate',
+  'sh', 'bash', 'zsh', 'dash', 'ksh', 'mksh', 'csh', 'tcsh', 'fish', 'nu', 'elvish', 'xonsh', 'pwsh', 'busybox', 'toybox',
+  'node', 'nodejs', 'deno', 'bun', 'bunx', 'npx', 'pnpx', 'npm', 'pnpm', 'yarn', 'corepack', 'uv', 'uvx', 'pipx', 'pip', 'pip3', 'poetry', 'pdm', 'hatch', 'conda', 'mamba', 'micromamba',
+  'python', 'python2', 'python3', 'pypy', 'pypy3', 'perl', 'ruby', 'irb', 'php', 'lua', 'luajit', 'tclsh', 'wish', 'Rscript', 'R', 'julia', 'java', 'jshell', 'osascript', 'swift', 'awk', 'gawk', 'mawk', 'nawk', 'sed', 'expect', 'make', 'gmake', 'cmake', 'ninja', 'just', 'task', 'rake',
+  'open', 'xdg-open', 'gio', 'kioclient', 'launchctl', 'systemctl', 'systemd-run', 'flatpak', 'snap', 'docker', 'podman', 'kubectl', 'nix', 'nix-shell', 'nix-env', 'guix',
+  'curl', 'wget', 'aria2c', 'ssh', 'scp', 'sftp', 'rsync', 'nc', 'ncat', 'netcat', 'socat', 'telnet', 'ftp', 'gh', 'screen', 'emacs', 'vim', 'nvim', 'vi', 'code']);
+// (for those, only "<program> --version" is taken over: every one of them prints its version for exactly that)
+export const versionQuery = (cmd) => typeof cmd === 'string' && (VERSION_QUERY[0].test(cmd) || (VERSION_QUERY[1].test(cmd) && (!NOT_A_QUERY.has(cmd.split(' ')[0]) || cmd.endsWith(' --version'))));
+const shq = (s) => `'${String(s).replace(/'/g, "'\\''")}'`;
+/**
+ * The argv an imported version command runs as: its program found on PATH (absolute folders only, never inside the
+ * home folder, never a link that leads there), then its words as they are. null: not a plain version query, or no
+ * such program outside the home folder.
+ */
+export function importedVersionArgv(cmd, PATH = process.env.PATH || '') {
+  if (!versionQuery(cmd)) return null;
+  const [prog, ...rest] = cmd.split(' ');
+  const h = realHome();
+  for (const d of PATH.split(':')) {
+    if (!d || !path.isAbsolute(d)) continue;
+    const f = path.join(d, prog);
+    let real;
+    try { if (!fs.statSync(f).isFile()) continue; fs.accessSync(f, fs.constants.X_OK); real = fs.realpathSync(f); } catch { continue; }
+    if (inside(path.resolve(d), home()) || inside(real, h) || inside(real, home())) continue;
+    // (the name as found, not its real path: programs that act on the name they are started by keep working)
+    return [f, ...rest];
+  }
+  return null;
+}
 
 /** The overlay settings a copy takes over from a mod's (after the person's approval): { ov, notes }. */
 export function overlayFromSpec(spec, baseSha) {

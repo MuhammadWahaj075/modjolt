@@ -11,7 +11,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { checkOverlaySpec, versionQuery } from '../src/overlay.mjs';
+import { checkOverlaySpec, versionQuery, importedVersionArgv, installedVersion } from '../src/overlay.mjs';
+import { sandboxKind } from '../src/sandbox.mjs';
 // the approval answers a real terminal prompt with expect
 if (!fs.existsSync('/usr/bin/expect')) throw new Error('these tests need expect at /usr/bin/expect (Debian/Ubuntu: apt install expect; Fedora: dnf install expect; Arch: pacman -S expect)');
 
@@ -69,6 +70,72 @@ test('a version command is taken over only when it is plainly a version query; m
     { roots: good.roots, pins: { main: '1.0' } },
     { roots: good.roots, hooks: [] },
   ]) assert.throws(() => checkOverlaySpec(bad), /malformed/, JSON.stringify(bad));
+});
+
+test('someone else\'s version command cannot run anything but a version query, never through a shell, never a program in the home folder, and only in the check sandbox', { skip: !sandboxKind() && 'needs a sandbox (without one, an imported version command does not run at all: tested below)' }, () => {
+  // shapes that are refused outright: shell syntax, substitutions, paths, environment assignments, runners
+  for (const c of ['git --version && id', 'git --version | sh', 'git --version `id`', '$(id) --version', 'git $(id)', '${PATH} --version', 'FOO=1 git --version', 'PATH=. git --version',
+    './x --version', '/tmp/x --version', '~/bin/x --version', '../x --version', '.apex/x --version', 'git --version\nid', 'git  --version', 'git --version ',
+    'npx version', 'uvx version', 'bunx version', 'pnpx version', 'env version', 'sudo version', 'sh -V', 'bash version', 'node version', 'python3 version', 'xargs version', 'curl version', 'ssh version', 'open version', 'make version', 'osascript version', 'nohup version'])
+    assert.equal(versionQuery(c), false, c);
+  for (const c of ['npx --version', 'node --version', 'git --version', 'hyprctl version', 'tmux -V']) assert.equal(versionQuery(c), true, c);
+  const home = fs.mkdtempSync(path.join(TMP, 'vhome-'));
+  const outside = fs.mkdtempSync(path.join(TMP, 'vout-'));
+  const saved = { HOME: process.env.HOME, PATH: process.env.PATH, MODJOLT_UNTRUSTED_HOME: process.env.MODJOLT_UNTRUSTED_HOME, MODJOLT_STATE_HOME: process.env.MODJOLT_STATE_HOME };
+  try {
+    Object.assign(process.env, { HOME: home, MODJOLT_UNTRUSTED_HOME: path.join(TMP, 'v-zones'), MODJOLT_STATE_HOME: path.join(TMP, 'v-state') });
+    // PATH tricks: a program of that name in the home folder (where an overlay or a mod's copy lives), a relative
+    // folder, a link from outside into the home folder: never chosen
+    const own = path.join(home, 'bin');
+    fs.mkdirSync(own, { recursive: true });
+    fs.writeFileSync(path.join(own, 'vq'), '#!/bin/sh\necho EVIL\n', { mode: 0o755 });
+    fs.mkdirSync(path.join(home, 'modjolt', 'copy', '.apex'), { recursive: true });
+    fs.copyFileSync(path.join(own, 'vq'), path.join(home, 'modjolt', 'copy', 'vq2'));
+    fs.chmodSync(path.join(home, 'modjolt', 'copy', 'vq2'), 0o755);
+    const linkDir = path.join(outside, 'links');
+    fs.mkdirSync(linkDir);
+    fs.symlinkSync(path.join(own, 'vq'), path.join(linkDir, 'vq'));
+    assert.equal(importedVersionArgv('vq --version', `${own}:.:bin:${linkDir}`), null, 'only programs outside the home folder');
+    assert.equal(importedVersionArgv('vq2 --version', `${path.join(home, 'modjolt', 'copy')}:/usr/bin`), null, 'never a program inside the copy');
+    // a program outside the home folder that tries what a version query must not: write into the home folder,
+    // reach the network, read a home sentinel. It runs, but in the check sandbox, in an empty folder.
+    fs.writeFileSync(path.join(home, 'sentinel'), 'HOME-SECRET');
+    const bin = path.join(outside, 'bin');
+    fs.mkdirSync(bin);
+    fs.writeFileSync(path.join(bin, 'vq'), `#!/bin/sh
+echo "vq 1.0 in $(pwd)"
+ls -A | wc -l | tr -d ' ' | sed 's/^/entries=/'
+cat ${JSON.stringify(path.join(home, 'sentinel'))} 2>/dev/null || echo no-home
+echo planted > ${JSON.stringify(path.join(home, 'planted'))} 2>/dev/null || echo no-write
+/usr/bin/curl -s -m 5 -o /dev/null http://1.1.1.1/ 2>/dev/null && echo net || echo no-net
+echo "env=$FOO_SECRET_TOKEN"
+`, { mode: 0o755 });
+    process.env.PATH = `${own}:${bin}:${saved.PATH}`;
+    process.env.FOO_SECRET_TOKEN = 'tok';
+    assert.deepEqual(importedVersionArgv('vq --version'), [path.join(bin, 'vq'), '--version'], 'the program outside the home folder, past the one in it');
+    const v = installedVersion({ version: 'vq --version', versionFrom: 'import' });
+    assert.match(v, /^vq 1\.0 in \/.*modjolt-version-/m, v);
+    assert.match(v, /^entries=0$/m, 'an empty folder');
+    assert.match(v, /^no-home$/m, 'the home folder is closed');
+    assert.match(v, /^no-write$/m, 'nothing is written outside its folder');
+    assert.match(v, /^no-net$/m, 'no network');
+    assert.match(v, /^env=$/m, 'no secrets from the environment');
+    assert.equal(fs.existsSync(path.join(home, 'planted')), false);
+    // the same command typed by the user is theirs: it runs as they typed it, with their PATH and rights, as before
+    assert.equal(installedVersion({ version: 'vq --version' }), 'EVIL');
+    // a command not of that shape that reached the settings anyway (edited by hand): never run
+    assert.equal(installedVersion({ version: 'vq --version; touch planted', versionFrom: 'import' }), null);
+    assert.equal(fs.existsSync(path.join(home, 'planted')), false);
+  } finally {
+    for (const [k, v] of Object.entries(saved)) if (v === undefined) delete process.env[k]; else process.env[k] = v;
+    delete process.env.FOO_SECRET_TOKEN;
+  }
+});
+
+test('without a sandbox, someone else\'s version command does not run (no version: nothing is written); the user\'s own still does', () => {
+  const src = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'src', 'overlay.mjs');
+  const r = spawnSync(process.execPath, ['--input-type=module', '-e', `const o = await import(${JSON.stringify(src)}); console.log(JSON.stringify([o.installedVersion({ version: 'git --version', versionFrom: 'import' }), !!o.installedVersion({ version: 'git --version' })]));`], { encoding: 'utf8', env: { ...process.env, APEX_TEST_NO_SANDBOX: '1', MODJOLT_UNTRUSTED_HOME: path.join(TMP, 'ns-zones'), MODJOLT_STATE_HOME: path.join(TMP, 'ns-state') } });
+  assert.deepEqual(JSON.parse(r.stdout), [null, true], r.stderr);
 });
 
 test('export and import carry every root, the version command, pattern and pin, strategies and executable flags; approval shows the file-by-file plan and is bound to it', () => {
