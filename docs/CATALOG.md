@@ -1,6 +1,6 @@
 # The ModJolt catalog
 
-31 official mods for 23 open-source apps. Each one answers a real request from that app's community, is verified on the exact app version shown (its check fails on the stock app and passes with the mod), and has a copy-paste install request on its own page.
+32 official mods for 23 open-source apps. Each one answers a real request from that app's community, is verified on the exact app version shown (its check fails on the stock app and passes with the mod), and has a copy-paste install request on its own page.
 
 Official mods are published by ModJolt; they are not made or endorsed by the apps' projects, and verification is not a security review. Community mods live in their authors' own repositories: [browse by topic](https://github.com/search?q=topic%3Amodjolt-mod+is%3Apublic+fork%3Atrue+-user%3Amodjolt&type=repositories).
 
@@ -14,6 +14,15 @@ Official mods are published by ModJolt; they are not made or endorsed by the app
 | [paste-table](https://github.com/modjolt/excalidraw-paste-table) | Paste cells copied from a spreadsheet (Google Sheets, Excel) as a grouped hand-drawn table; chart pasting, text and elements unchanged. | v0.18.1 | no / not yet | [excalidraw#3762](https://github.com/excalidraw/excalidraw/issues/3762), [excalidraw#4847](https://github.com/excalidraw/excalidraw/issues/4847) |
 | [corner-roundness](https://github.com/modjolt/excalidraw-corner-radius) | Small, medium or large corner radius for round rectangles, per rectangle. | v0.18.1 | no / not yet | [excalidraw#3600](https://github.com/excalidraw/excalidraw/issues/3600) |
 
+**Swagger UI** &nbsp;<sub>[swagger-api/swagger-ui](https://github.com/swagger-api/swagger-ui) · 4 mods</sub>
+
+| Mod | What you get | Verified on | macOS / Linux | Requested in |
+|---|---|---|---|---|
+| [oauth-scopes](https://github.com/modjolt/swagger-ui-oauth-scopes) | The OAuth scopes each operation requires, shown next to its padlock in Swagger UI. | v5.36.0 | no / not yet | [swagger-ui#5062](https://github.com/swagger-api/swagger-ui/issues/5062) |
+| [model-links](https://github.com/modjolt/swagger-ui-model-links) | Deep links to schemas in Swagger UI: a URL per schema and a jump icon next to every $ref type. | v5.36.0 | no / not yet | [swagger-ui#1369](https://github.com/swagger-api/swagger-ui/issues/1369) |
+| [example-placeholders](https://github.com/modjolt/swagger-ui-example-placeholders) | Parameter examples show as placeholders in Try it out instead of being sent as values; defaults still fill in. | v5.36.0 | no / known issue | [swagger-ui#5776](https://github.com/swagger-api/swagger-ui/issues/5776) |
+| [lock-icon](https://github.com/modjolt/swagger-ui-lock-icon) | Swagger UI padlocks closed until you authorize, open after, like a real lock. | v5.36.0 | no / not yet | [swagger-ui#4402](https://github.com/swagger-api/swagger-ui/issues/4402) |
+
 **CyberChef** &nbsp;<sub>[gchq/CyberChef](https://github.com/gchq/CyberChef) · 3 mods</sub>
 
 | Mod | What you get | Verified on | macOS / Linux | Requested in |
@@ -21,14 +30,6 @@ Official mods are published by ModJolt; they are not made or endorsed by the app
 | [brotli](https://github.com/modjolt/cyberchef-brotli) | Brotli Compress and Brotli Decompress operations in CyberChef, lazily loaded. | v11.7.0 | no / not yet | [CyberChef#914](https://github.com/gchq/CyberChef/issues/914) |
 | [zstd](https://github.com/modjolt/cyberchef-zstd) | Zstd Compress and Decompress operations in CyberChef, with Detect File Type and Magic support. | v11.7.0 | no / not yet | [CyberChef#1470](https://github.com/gchq/CyberChef/issues/1470) |
 | [svg](https://github.com/modjolt/cyberchef-svg-render) | Render Image shows SVG safely (as an image, no scripts run), with an optional background. | v11.7.0 | no / not yet | [CyberChef#1393](https://github.com/gchq/CyberChef/issues/1393) |
-
-**Swagger UI** &nbsp;<sub>[swagger-api/swagger-ui](https://github.com/swagger-api/swagger-ui) · 3 mods</sub>
-
-| Mod | What you get | Verified on | macOS / Linux | Requested in |
-|---|---|---|---|---|
-| [oauth-scopes](https://github.com/modjolt/swagger-ui-oauth-scopes) | The OAuth scopes each operation requires, shown next to its padlock in Swagger UI. | v5.36.0 | no / not yet | [swagger-ui#5062](https://github.com/swagger-api/swagger-ui/issues/5062) |
-| [model-links](https://github.com/modjolt/swagger-ui-model-links) | Deep links to schemas in Swagger UI: a URL per schema and a jump icon next to every $ref type. | v5.36.0 | no / not yet | [swagger-ui#1369](https://github.com/swagger-api/swagger-ui/issues/1369) |
-| [example-placeholders](https://github.com/modjolt/swagger-ui-example-placeholders) | Parameter examples show as placeholders in Try it out instead of being sent as values; defaults still fill in. | v5.36.0 | no / known issue | [swagger-ui#5776](https://github.com/swagger-api/swagger-ui/issues/5776) |
 
 **ATT&CK Navigator** &nbsp;<sub>[mitre-attack/attack-navigator](https://github.com/mitre-attack/attack-navigator) · 1 mod</sub>
 
