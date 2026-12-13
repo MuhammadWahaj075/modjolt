@@ -18,6 +18,7 @@ import {
   stackCommits, startOp,
 } from './stack.mjs';
 import { linuxBrowserProbe, noSandboxWhy, sandboxKind, sandboxStatus } from './sandbox.mjs';
+import { realBrowser } from './browser.mjs';
 import { searchRepos, searchTrouble } from './find.mjs';
 import { removeProjectAgentFiles, writeProjectAgentFiles } from './agents.mjs';
 
@@ -783,6 +784,13 @@ export async function doctor(a, out) {
       ? `browser for checks: ${browser.chrome}, started by ModJolt in a sandbox of its own; Chromium's own sandbox: active (checked just now: ${browser.renderers} renderer(s) in user, PID and network namespaces of their own, with a seccomp-bpf filter)`
       : `browser for checks: refused (${browser.why}). Checks that start "$CHROME" fail with this reason; ModJolt never starts the browser without its own sandbox.`);
   }
-  out.json = { platform: process.platform, sandbox: kind, reason: s.reason || null, wsl: !!(s.wsl && s.wsl.wsl), ...(browser ? { browser: { ok: !!browser.ok, chrome: browser.chrome || null, reason: browser.ok ? null : browser.why } } : {}) };
+  if (process.platform === 'darwin' && kind) {
+    const chrome = realBrowser();
+    out.lines.push(chrome
+      ? `browser for checks: ${chrome}, started by ModJolt under its sandbox profile with Chrome's own sandbox off (macOS cannot run it inside another sandbox), for your own mods only. Where someone else's code is or was in the project, checks that start "$CHROME" are refused with the reason (see SECURITY.md, Browsers).`
+      : 'browser for checks: none found (Google Chrome or Chromium in /Applications, or CHROME)');
+    browser = { ok: !!chrome, chrome: chrome || null, why: chrome ? null : 'no browser found', untrusted: 'refused' };
+  }
+  out.json = { platform: process.platform, sandbox: kind, reason: s.reason || null, wsl: !!(s.wsl && s.wsl.wsl), ...(browser ? { browser: { ok: !!browser.ok, chrome: browser.chrome || null, reason: browser.ok ? null : browser.why, ...(browser.untrusted ? { untrusted: browser.untrusted } : {}) } } : {}) };
   if (!kind) out.code = 1;
 }

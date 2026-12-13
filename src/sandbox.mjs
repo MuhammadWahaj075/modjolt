@@ -797,16 +797,32 @@ export function unsandboxed(root, shellCommand) {
 }
 
 /** Returns the argv that runs `shellCommand` isolated, or null when no sandbox exists here. */
+/**
+ * macOS: why a check of this project gets no browser, or null. Chrome's own sandbox cannot start inside a seatbelt
+ * profile (the kernel refuses a second sandbox_init with EPERM, even under "(allow default)"), so the browser ModJolt
+ * starts on macOS runs with --no-sandbox under ModJolt's profile, which must keep WindowServer and LaunchServices open
+ * for Chrome to start. Started outside any seatbelt profile instead (Chrome's own sandbox on), the browser process
+ * itself has the user's rights, and the check drives it over the debugging protocol (file:// pages, downloads to any
+ * folder: measured). Neither is a boundary for someone else's code, so a project where someone else's code is or
+ * was (taintedProject, or a step ModJolt marks as such) gets no browser on macOS: it fails closed, with this reason.
+ * MODJOLT_TEST_MAC_BROWSER=refuse forces the refusal (tests).
+ */
+export function macBrowserRefusal(root, { untrusted = false } = {}) {
+  if (!(untrusted || taintedProject(root) || process.env.MODJOLT_TEST_MAC_BROWSER === 'refuse')) return null;
+  return 'no browser for checks on macOS where someone else\'s code is or was in the project: Chrome\'s own sandbox cannot run inside ModJolt\'s sandbox on macOS, and ModJolt does not start a browser for untrusted code without it (see SECURITY.md, Browsers). Your own mods, in a project no one else\'s code ran in, keep the browser; on Linux, browser checks run with Chromium\'s own sandbox';
+}
+
 /** Profile and environment for the browser ModJolt starts for a check of this project (browser.mjs). */
 export function browserProfile(root) {
   const chrome = realBrowser();
-  if (!chrome || sandboxKind() !== 'seatbelt') return null;
+  // (asked again at each launch: a project someone else's code reached since the check started gets no browser)
+  if (!chrome || sandboxKind() !== 'seatbelt' || macBrowserRefusal(root)) return null;
   const opts = { zone: zoneDir(root), browser: chrome };
   return { profile: seatbeltProfile(root, false, opts), tmp: path.join(opts.zone, 'tmp'), env: [`HOME=${path.join(opts.zone, 'home')}`, `TMPDIR=${path.join(opts.zone, 'tmp')}`, 'PATH=/usr/bin:/bin'] };
 }
 
 /** Returns the argv that runs `shellCommand` isolated, or null when no sandbox exists here. */
-export function sandboxed(shellCommand, { root, net = false, build = false, install = false }) {
+export function sandboxed(shellCommand, { root, net = false, build = false, install = false, untrusted = false }) {
   const kind = sandboxKind();
   if (!kind) return null;
   const opts = { build, install, zone: zoneDir(root) };
@@ -827,10 +843,14 @@ export function sandboxed(shellCommand, { root, net = false, build = false, inst
   // (only when the cargo found on PATH is not already the toolchain's own: a distribution's Rust has /usr as its
   // root, and putting /usr/bin first would put its other programs, an older Go say, before the user's own)
   if (rustSysroot() && !cargoIsOwn()) env.push(`PATH=${path.join(rustSysroot(), 'bin')}:${process.env.PATH || '/usr/bin:/bin'}`, 'RUSTUP_AUTO_INSTALL=0');
-  // checks and builds that drive a browser get "$CHROME": a stand-in that asks ModJolt to start the real one
+  // checks and builds that drive a browser get "$CHROME": a stand-in that asks ModJolt to start the real one.
+  // macOS: only for a project no one else's code is or was in (macBrowserRefusal): Chrome's own sandbox cannot run
+  // inside ModJolt's seatbelt profile, so there the browser runs without it, which is kept for the user's own mods only
   if (kind === 'seatbelt' && !install) {
-    const b = browserBroker(real(root), browserProfile);
+    const no = macBrowserRefusal(root, { untrusted });
+    const b = no ? null : browserBroker(real(root), browserProfile);
     if (b) { opts.brokerSocket = b.socket; env.push(`CHROME=${writeShim(opts.zone)}`, `MODJOLT_BROWSER_SOCKET=${b.socket}`, `PUPPETEER_EXECUTABLE_PATH=${path.join(opts.zone, 'bin', 'chrome')}`); }
+    else if (no) env.push(`CHROME=${writeRefusingShim(opts.zone, no)}`, `PUPPETEER_EXECUTABLE_PATH=${path.join(opts.zone, 'bin', 'chrome')}`);
   }
   // Linux: the same stand-in, asking a broker beside the check (bwrap-host.mjs) that starts Chromium in a sandbox
   // of its own with Chromium's own sandbox on; where that cannot be, a stand-in that says why (never a browser
@@ -846,7 +866,7 @@ export function sandboxed(shellCommand, { root, net = false, build = false, inst
       opts.brokerDir = dir;
       opts.sharedNet = true;
       env.push(`CHROME=${writeShim(opts.zone)}`, `MODJOLT_BROWSER_SOCKET=${host.socket}`, `PUPPETEER_EXECUTABLE_PATH=${path.join(opts.zone, 'bin', 'chrome')}`);
-    } else env.push(`CHROME=${writeLinuxShim(opts.zone, b.why)}`, `PUPPETEER_EXECUTABLE_PATH=${path.join(opts.zone, 'bin', 'chrome')}`);
+    } else env.push(`CHROME=${writeRefusingShim(opts.zone, b.why)}`, `PUPPETEER_EXECUTABLE_PATH=${path.join(opts.zone, 'bin', 'chrome')}`);
   }
   shellCommand = limited(shellCommand);
   if (kind === 'seatbelt') return ['/usr/bin/sandbox-exec', '-p', seatbeltProfile(root, net, opts), ...env, '/bin/sh', '-c', shellCommand];
@@ -962,7 +982,7 @@ export function linuxBrowser() {
   return null;
 }
 // "$CHROME" where checks get no browser: it says why, and fails
-function writeLinuxShim(zone, why) {
+export function writeRefusingShim(zone, why) {
   const f = path.join(zone, 'bin', 'chrome');
   fs.mkdirSync(path.dirname(f), { recursive: true });
   fs.writeFileSync(f, `#!/bin/sh\necho ${JSON.stringify(`modjolt: ${why}`).replace(/[`$]/g, '')} >&2\nexit 2\n`, { mode: 0o755 });

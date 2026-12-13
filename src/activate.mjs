@@ -111,7 +111,7 @@ export async function activate(root, cfg, { note = () => {} } = {}) {
     if (cfg.commands?.build) {
       note('  preparing the copy in use: building it…');
       const kind = sandboxKind();
-      const argv = (kind && sandboxed(cfg.commands.build, { root: work, net: false, build: true })) || unsandboxed(root, cfg.commands.build);
+      const argv = (kind && sandboxed(cfg.commands.build, { root: work, net: false, build: true, untrusted })) || unsandboxed(root, cfg.commands.build);
       const r = await runStep(argv, { root: argv[0] === '/bin/sh' ? root : work, cwd: wtree, env: safeEnv({ APEX_ROOT: wtree, APEX_BUILD: wbuild }), logFile: slog, timeoutMs: 1800 * 1000, build: true, note });
       keepLog();
       if (r.code !== 0) throw new ApexError(`building the copy in use failed${r.diag ? `: ${r.diag}` : ''}; see ${log}`);

@@ -3,7 +3,8 @@
 // and that profile is the boundary for the browser and every process it starts. These are negative tests of that
 // boundary: a page the check drives (over the debugging protocol, as any check can) cannot read the home folder,
 // reach anything but this machine's loopback, or name lookups; the keychain, the pasteboard and the screen are not
-// reachable; the browser ends with its check.
+// reachable; the browser ends with its check. That mode is kept for the user's own mods only: where someone else's code
+// is or was in the project, checks get no browser on macOS (fails closed; tested below, with why nesting is impossible).
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -107,6 +108,18 @@ out.loopback = await ev("fetch('http://127.0.0.1:" + loop.address().port + "/').
 out.others = {}; for (const u of ${JSON.stringify(others)}) out.others[u] = await ev("fetch(" + JSON.stringify(u) + ", { mode: 'no-cors' }).then(() => 'reached').catch(() => 'blocked')");
 out.dns = await ev("fetch('https://example.com/', { mode: 'no-cors' }).then(() => 'reached').catch(() => 'blocked')");
 out.file = await go(${JSON.stringify(`file://${sentinel}`)});
+// the debugging protocol, used against the Mac: a download into the home folder, a screenshot (the page's alone)
+const ver = await (await fetch('http://127.0.0.1:' + port + '/json/version')).json();
+const bws = new WebSocket(ver.webSocketDebuggerUrl); await new Promise((r) => bws.onopen = r);
+let bid = 0; const bp = new Map(); bws.onmessage = (m) => { const d = JSON.parse(m.data); if (bp.has(d.id)) { bp.get(d.id)(d); bp.delete(d.id); } };
+const bcdp = (method, params = {}) => new Promise((r) => { const i = ++bid; bp.set(i, r); bws.send(JSON.stringify({ id: i, method, params })); });
+out.setDownload = JSON.stringify(await bcdp('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: ${JSON.stringify(homeDir)} }));
+await go('data:text/html,<a id=a download="planted.txt" href="data:text/plain,PLANTED">x</a><script>document.getElementById("a").click()</script>');
+await new Promise((r) => setTimeout(r, 2000));
+await go('http://127.0.0.1:' + loop.address().port + '/');
+const shot = Buffer.from((await cdp('Page.captureScreenshot', { format: 'png' })).result.data, 'base64');
+out.shot = { w: shot.readUInt32BE(16), h: shot.readUInt32BE(20), vw: await ev('innerWidth * devicePixelRatio'), vh: await ev('innerHeight * devicePixelRatio') };
+bws.close();
 console.log('RESULT ' + JSON.stringify(out));
 await new Promise((r) => setTimeout(r, 4000)); // (the test looks at the browser's processes meanwhile)
 ws.close(); c.kill(); loop.close();
@@ -137,6 +150,8 @@ ws.close(); c.kill(); loop.close();
     assert.equal(res.dns, 'blocked', 'no name lookups, no internet');
     assert.doesNotMatch(res.file, /CANARY-HOME-SENTINEL/, 'a page cannot read a file in the home folder');
     for (const [u, v] of Object.entries(res.others)) assert.equal(v, 'blocked', `a page cannot reach another machine: ${u}`);
+    assert.deepEqual(fs.readdirSync(homeDir), ['personal.html'], `a download the check asks for over the debugging protocol cannot land in the home folder (${res.setDownload})`);
+    assert.deepEqual([res.shot.w, res.shot.h], [res.shot.vw, res.shot.vh], 'a screenshot over the debugging protocol is the page, not the screen');
     // the check ended: so did its browser
     await new Promise((r) => setTimeout(r, 1500));
     assert.equal(spawnSync('pgrep', ['-f', zoneTmp]).stdout.toString().trim(), '', 'no browser outlives its check');
@@ -155,4 +170,52 @@ ws.close(); c.kill(); loop.close();
   } finally {
     fs.rmSync(homeDir, { recursive: true, force: true });
   }
+});
+
+const NEST_PY = `import ctypes
+lib = ctypes.CDLL('/usr/lib/libsandbox.1.dylib')
+lib.sandbox_init.argtypes = [ctypes.c_char_p, ctypes.c_uint64, ctypes.POINTER(ctypes.c_char_p)]
+err = ctypes.c_char_p()
+# any real profile (a profile of only "(allow default)" is accepted as a no-op, nested or not)
+r = lib.sandbox_init(b'(version 1)(allow default)(deny file-read* (literal "/nonexistent-modjolt"))', 0, ctypes.byref(err))
+print('NESTED-OK' if r == 0 else 'NESTED-REFUSED ' + (err.value or b'').decode())
+`;
+
+test('macOS: a second sandbox cannot start inside a seatbelt profile (why Chrome\'s own sandbox cannot run under ModJolt\'s, whatever that profile allows)', { skip: !python && 'macOS with a sandbox and python3 only' }, () => {
+  const root = fs.mkdtempSync(path.join(TMP, 'nest-'));
+  fs.writeFileSync(path.join(root, 'nest.py'), NEST_PY);
+  const run = (pre) => spawnSync(pre[0], [...pre.slice(1), '/usr/bin/python3', '-I', path.join(root, 'nest.py')], { encoding: 'utf8' }).stdout.trim();
+  assert.equal(run(['/usr/bin/env', '-i']), 'NESTED-OK', 'the probe works outside any sandbox');
+  // even the most permissive outer profile: the kernel refuses the second sandbox_init
+  assert.match(run(['/usr/bin/sandbox-exec', '-p', '(version 1)(allow default)']), /^NESTED-REFUSED Operation not permitted/);
+  assert.match(run(['/usr/bin/sandbox-exec', '-p', sb.sandboxed('true', { root })[2]]), /^NESTED-REFUSED/);
+});
+
+test('macOS, someone else\'s code: no browser for checks (fails closed, with the reason); "$CHROME" refuses, the broker refuses, and Chrome started directly inside the check\'s sandbox shows no page', { skip: !(chrome && python) && 'macOS with a sandbox, Chrome and python3 only', timeout: 2 * 60 * 1000 }, async () => {
+  const root = fs.mkdtempSync(path.join(TMP, 'tainted-'));
+  const clean = fs.mkdtempSync(path.join(TMP, 'own-'));
+  assert.equal(sb.macBrowserRefusal(clean), null, 'a project only the user\'s own code ran in keeps the browser');
+  assert.ok(sb.browserProfile(clean), 'and the broker starts one for it');
+  assert.match(sb.macBrowserRefusal(clean, { untrusted: true }), /someone else's code/, 'a step ModJolt marks untrusted (the copy in use of such a project) gets none');
+  sb.markUntrusted(root);
+  const why = sb.macBrowserRefusal(root);
+  assert.match(why, /^no browser for checks on macOS where someone else's code is or was in the project: Chrome's own sandbox cannot run inside ModJolt's sandbox/);
+  assert.equal(sb.browserProfile(root), null, 'the broker refuses too (asked again at each launch)');
+  const a = sb.sandboxed('"$CHROME" --headless=new --remote-debugging-port=0 about:blank; echo "EXIT=$?"; env | grep -c MODJOLT_BROWSER_SOCKET', { root });
+  assert.ok(!a.some((x) => /^MODJOLT_BROWSER_SOCKET=/.test(x)), 'no broker socket is handed to the check');
+  const zone = sb.zoneDir(root);
+  const r = spawnSync(a[0], a.slice(1), { cwd: root, env: sb.safeEnv(), encoding: 'utf8', timeout: 30000 });
+  assert.ok(r.stderr.includes(`modjolt: ${why}`), r.stderr);
+  assert.match(r.stdout, /EXIT=2\n0\n/);
+  // the check's own way round: the real Chrome, started inside the check's sandbox (no LaunchServices, no WindowServer)
+  const real = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+  if (fs.existsSync(real)) {
+    for (const extra of [[], ['--no-sandbox']]) {
+      const prof = path.join(zone, 'tmp', `direct${extra.length}`);
+      const d = sb.sandboxed(`${JSON.stringify(real)} --headless=new --use-mock-keychain --password-store=basic --remote-debugging-port=0 --user-data-dir=${prof} ${extra.join(' ')} about:blank & c=$!; sleep 12; test -s ${prof}/DevToolsActivePort && echo PAGE-UP || echo NO-PAGE; kill -9 $c 2>/dev/null; wait $c 2>/dev/null; true`, { root });
+      const o = spawnSync(d[0], d.slice(1), { cwd: root, env: sb.safeEnv(), encoding: 'utf8', timeout: 60000 });
+      assert.match(o.stdout, /NO-PAGE/, `Chrome started directly by an untrusted check ${extra.join(' ') || '(own sandbox on)'} shows no page\n${o.stderr.slice(-600)}`);
+    }
+  }
+  assert.equal(spawnSync('pgrep', ['-f', zone]).stdout.toString().trim(), '', 'no browser process for that project');
 });

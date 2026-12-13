@@ -10,7 +10,12 @@
 // outside the sandbox (`open`). So code from a mod never gets LaunchServices: the broker lives in the ModJolt
 // process (one socket per project) and starts Chrome under a seatbelt profile with the check's read, write and
 // network limits plus LaunchServices for the browser alone; a watchdog outside it ends Chrome with ModJolt.
-// Chrome's own sandbox cannot run inside a seatbelt profile, so on macOS that profile is the browser's only one.
+// Chrome's own sandbox cannot run inside a seatbelt profile (the kernel refuses a second sandbox_init), so on macOS
+// that profile is the browser's only one, and it must keep WindowServer and LaunchServices open for Chrome to start.
+// That is kept for the user's own mods only: where someone else's code is or was in the project, checks get no
+// browser on macOS (sandbox.mjs, macBrowserRefusal). Chrome outside any seatbelt (its own sandbox on) was measured
+// and rejected: its browser process has the user's rights and a check's debugging protocol reaches it (file:// pages
+// of the home folder, downloads into any folder).
 //
 // Linux: a check may not make user namespaces, and Chromium's own sandbox needs them. So the broker is a small
 // host process (bwrap-host.mjs) that starts the check and, on request, Chromium, each in a bubblewrap sandbox of
