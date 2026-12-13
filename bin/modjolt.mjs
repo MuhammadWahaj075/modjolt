@@ -11,12 +11,13 @@ import { appTest } from '../src/apptest.mjs';
 import { use, refreshUse, upgradeLauncher } from '../src/use.mjs';
 import { find } from '../src/find.mjs';
 import { publish, approvePublish } from '../src/publish.mjs';
+import { vm } from '../src/vm.mjs';
 
 const COMMANDS = {
   get: c.get, init: c.init, new: c.newMod, edit: c.edit, discard: c.discard, check: c.check, save: c.save,
   remove: c.remove, update: c.update, continue: c.cont, abort: c.abort, undo: c.rollback, rollback: c.rollback,
   history: c.history, status: c.status, doctor: c.doctor, show: c.show, config: c.config, install: c.install,
-  export: exportCmd, import: importCmd, approve: (a, out) => (a.publish !== undefined ? approvePublish(a, out) : approve(a, out)), setup, guide, test: appTest, use, find, publish,
+  export: exportCmd, import: importCmd, approve: (a, out) => (a.publish !== undefined ? approvePublish(a, out) : approve(a, out)), setup, guide, test: appTest, use, find, publish, vm,
 };
 
 const HELP = `modjolt — the features you want in open-source apps you use, made with your own AI agent and kept working
@@ -44,6 +45,8 @@ const HELP = `modjolt — the features you want in open-source apps you use, mad
   modjolt find "<words>" [--app o/r]          look for public mods on GitHub (optional; never installs)
   modjolt setup | guide                       teach your agents; print the agent guide
   modjolt doctor                              whether this machine can isolate someone else's mods, and why not
+  modjolt vm setup | status | verify | remove     macOS, opt-in: browser checks of someone else's mods in ModJolt's own
+                                              Linux VM, labelled "VERIFIED (Linux VM on this Mac)" (needs Lima)
   modjolt config | install                    how the app installs / builds / tests / runs
   modjolt config overlay <in copy> <~/path>   mods of this copy are the user's app configuration (a folder or a file)
                                               (with: config version "<cmd>" [--match "<re>"] | --pin; config overlay-file <path> <strategy>)
@@ -85,7 +88,7 @@ if (name === 'undo') args._ = ['1'];
 const fn = COMMANDS[name];
 // One command at a time per project: two at once (agents like to run things in
 // parallel) would overwrite each other's records.
-const READ_ONLY = new Set(['doctor', 'status', 'show', 'history', 'guide', 'setup', 'get', 'find']);
+const READ_ONLY = new Set(['doctor', 'status', 'show', 'history', 'guide', 'setup', 'get', 'find', 'vm']);
 let lockDir = null;
 async function takeLock() {
   const root0 = findRoot();

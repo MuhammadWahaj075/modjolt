@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { ApexError, run } from './util.mjs';
 import { loadCfg, loadMod, requireRoot, saveCfg, treeSha, isDirty } from './project.mjs';
-import { approveStep, isApproved, overlayPlansWaiting } from './checks.mjs';
+import { approveStep, isApproved, modState, overlayPlansWaiting } from './checks.mjs';
 import { activate, activeLine, currentLink, deactivate } from './activate.mjs';
 import { taintedProject } from './sandbox.mjs';
 import { loadOp } from './stack.mjs';
@@ -180,6 +180,13 @@ const firstWord = (cmd) => ((cmd || '').trim().match(/^"([^"]*)"|^'([^']*)'|^(\S
 export async function use(a, out) {
   const root = requireRoot();
   const cfg = loadCfg(root);
+  // said every time: a mod verified in ModJolt's Linux VM was not browser-checked on this Mac
+  if (!a.off) {
+    for (const id of cfg.order || []) {
+      const st = modState(root, loadMod(root, id));
+      if (st.state === 'vm-verified') out.lines.push(`  note: browser checks of "${id}" ran in ModJolt's Linux VM on this Mac (${st.vm.chromium}); the macOS build you run was not browser-checked.`);
+    }
+  }
   // the command is named after the program that is started when that is a built file (a repository called "server" builds "gotify")
   const prog = firstWord(expandVars(cfg.commands?.run || '', root));
   const built = prog.startsWith(path.join(root, '.apex', 'build')) ? path.basename(prog) : null;

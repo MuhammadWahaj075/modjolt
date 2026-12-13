@@ -69,6 +69,8 @@ function stateHome() {
 export const trustHome = () => path.join(stateHome(), 'trust');
 /** Artifacts ModJolt fetched and verified for isolated installs (prefetch.mjs): no isolated step writes here. */
 export const prefetchHome = () => path.join(stateHome(), 'prefetch');
+// verdicts of ModJolt's Linux VM on a Mac (src/vm.mjs), each bound to the hash of exactly what it verified
+export const vmVerdictFile = () => path.join(stateHome(), 'vm-verdicts.json');
 /**
  * Where the copies the user runs are made: outside the project, so nothing in or above the project
  * folder (a node_modules there, say) is found by the app, its install or its build.

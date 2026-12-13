@@ -1,0 +1,41 @@
+# ModJolt's Linux VM for browser checks of someone else's mods on a Mac (src/vm.mjs). Hardened on purpose:
+# no host folder shared, no port forwarded, no SSH agent or X11 forwarding, no display, sound or Rosetta, and a
+# fixed guest user name (Lima otherwise names it after the Mac account). Every run is a throwaway clone of it.
+minimumLimaVersion: 2.0.0
+vmType: vz
+arch: aarch64
+cpus: 4
+memory: 6GiB
+disk: 20GiB
+images:
+- location: https://cloud.debian.org/images/cloud/trixie/20261130-2678/debian-13-genericcloud-arm64-20261130-2678.qcow2
+  arch: aarch64
+  digest: sha512:8254d49dc756d25f7b0f4cf867eeef535882603734e8db258670da42e29cc58dc0c0b72792ae4be26a64aa75d9be80c608cba7e5928822f36394ea2b5ae7a050
+mounts: []
+plain: true
+ssh:
+  loadDotSSHPubKeys: false
+  forwardAgent: false
+  forwardX11: false
+  forwardX11Trusted: false
+portForwards:
+- guestIPMustBeZero: false
+  guestIP: 0.0.0.0
+  guestPortRange: [1, 65535]
+  ignore: true
+- guestIP: 127.0.0.1
+  guestPortRange: [1, 65535]
+  ignore: true
+video:
+  display: none
+audio:
+  device: none
+rosetta:
+  enabled: false
+containerd:
+  system: false
+  user: false
+user:
+  name: modjolt
+  comment: ModJolt VM
+  home: /home/modjolt.guest

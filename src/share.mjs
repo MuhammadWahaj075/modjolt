@@ -14,6 +14,7 @@ import {
   DEPENDENCY_FILE, ID_RE, adir, apexHome, checkId, findRoot, loadCfg, loadMod, modDir, ownContentHash, readIntent, requireRoot, saveCfg, saveMod, unreviewed,
 } from './project.mjs';
 import { approveStep, isApproved, lockedChanges, modState, overlayPlansWaiting, proofOf, unsettledLines } from './checks.mjs';
+import { IMAGE as VM_IMAGE, LABEL as VM_LABEL } from './vm.mjs';
 import { SIMULATION, agentContext, approvalOf, approvedHash, overlayPlanApproved, recordApprovals, recordOverlayPlanApprovals } from './trust.mjs';
 import { loadOp, requireClean, requireNoOp, stackCommits, startOp } from './stack.mjs';
 import { OUTPUT_NAMES, activeHome, noSandboxWhy, sandboxKind } from './sandbox.mjs';
@@ -78,8 +79,10 @@ function exportable(root, cfg, id, { author, title } = {}) {
     guards: mod.checks.filter((c) => proofOf(root, mod, c.name) === 'guard').map((c) => c.name),
     // what the author saw; whoever imports re-runs every check before the mod is used
     evidence: {
-      state: st.state, proven: st.names.proven, guards: st.names.guards,
-      on: { version: cfg.base.ref, commit: baseSha, os: `${process.platform}-${process.arch}`, node: process.versions.node, date: new Date().toISOString().slice(0, 10) },
+      state: st.state, proven: st.state === 'vm-verified' ? st.names.vmProven : st.names.proven, guards: st.state === 'vm-verified' ? st.names.vmGuards : st.names.guards,
+      // verified in ModJolt's Linux VM on a Mac: says so, with the image and browser, never as macOS
+      on: { version: cfg.base.ref, commit: baseSha, os: st.state === 'vm-verified' ? 'linux-arm64 (ModJolt\'s Linux VM on a Mac)' : `${process.platform}-${process.arch}`, node: process.versions.node, date: new Date().toISOString().slice(0, 10),
+        ...(st.state === 'vm-verified' ? { platform: 'linux-vm', image: VM_IMAGE, chromium: st.vm.chromium } : {}) },
       // the app's own tests, when the author ran them (modjolt test) on this version with this mod in place
       ...(cfg.testedResult?.on === `${cfg.base.sha}:${cfg.order.join(',')}` && cfg.order.includes(id) ? { appTests: `run by the author with this mod (\`${BRAND.command} test\`): ${cfg.testedResult.text}` } : {}),
     },
@@ -183,7 +186,7 @@ export function modReadme(meta, intent, { url, review: flags = [], license, imag
   L.push('## Compatibility and verification', '', '| Field | Value |', '|---|---|');
   L.push(`| Upstream source | ${upstream} |`);
   L.push(`| Base / mod version | ${ref}${meta.base?.sha ? ` (\`${meta.base.sha.slice(0, 12)}\`)` : ''} / mod \`${String(meta.hash || '').slice(0, 12)}\` |`);
-  L.push(`| Last tested | ${String(ev.state || 'unknown').toUpperCase()} on ${ev.on?.version || ref} · ${ev.on?.os || '?'} · Node ${ev.on?.node || '?'} · ${ev.on?.date || '?'} |`);
+  L.push(`| Last tested | ${ev.state === 'vm-verified' ? `${VM_LABEL}: browser checks in Debian 13 (${String(ev.on?.chromium || 'Chromium').slice(0, 80)}), not on macOS` : String(ev.state || 'unknown').toUpperCase()} on ${ev.on?.version || ref} · ${ev.on?.os || '?'} · Node ${ev.on?.node || '?'} · ${ev.on?.date || '?'} |`);
   L.push(`| Behavioral checks | ${checks} |`);
   L.push(`| Application regression coverage | ${ev.appTests ? ev.appTests : `not run by the author (your agent can run ${app}'s own tests: \`${BRAND.command} test\`)`} |`);
   const roots = Array.isArray(meta.overlay?.roots) ? meta.overlay.roots : null;
@@ -260,6 +263,7 @@ export async function exportCmd(a, out) {
     if (lockedChanges(root, mod).length) throw new ApexError(`Saved checks of "${m}" were changed and not recorded.`, `modjolt check edit ${m} --reason "<why>"   then: modjolt save ${m}`, 2);
     if (modState(root, mod).state === 'incomplete') out.lines.push(...unsettledLines(m, modState(root, mod)), `  note: whoever imports "${m}" sees it as not verified (author's evidence: INCOMPLETE).`);
     else if (modState(root, mod).state === 'partly') out.lines.push(`  note: the newest change to "${m}" is NOT proven by any check; whoever imports it sees the same mark.`);
+    else if (modState(root, mod).state === 'vm-verified') out.lines.push(`  note: "${m}" is ${VM_LABEL}: its browser checks ran in ModJolt's Linux VM, not on macOS; the export says so.`);
     else if (modState(root, mod).state !== 'verified') out.lines.push(`  note: "${m}" is UNVERIFIED (no check detects it); whoever imports it will see that.`);
   }
   const name = all ? `${appName}-mods` : id;
@@ -611,6 +615,23 @@ function approvalHash(identity, mod) {
   // a config overlay's settings (roots, version command, pattern and pin, every file's strategy and executable flag)
   const overlay = mod.overlay ? [`overlay/1 ${stableJson(mod.overlay)}`] : [];
   return sha256(['approval/1', identity, parents, setup, String(mod.app || ''), ...overlay].join('\n'));
+}
+
+/**
+ * The exact bytes of someone else's mod a person approved, as they arrived (the inbox copy the approval showed),
+ * checked again here: { dir, approval, requires } or { why }. ModJolt's Linux VM on a Mac gets only this (src/vm.mjs).
+ */
+export function approvedCopy(root, id) {
+  const dir = path.join(adir(root), 'inbox', 'pending', id);
+  if (!fs.existsSync(path.join(dir, '.pending.json'))) return { why: 'the copy that was approved is no longer here (import it again)' };
+  const rec = readJson(path.join(dir, '.pending.json'), {});
+  let v;
+  try { v = validate(dir, root); } catch (e) { return { why: e.message }; }
+  const identity = contentHash(dir, v.mod, v.patch);
+  const approval = approvalHash(identity, v.mod);
+  if (identity !== rec.hash || approval !== rec.approval) return { why: 'it changed after it arrived' };
+  if (!approvedHash(approval)) return { why: 'it is not approved' };
+  return { dir, approval, requires: v.mod.requires };
 }
 
 function printReview(out, v, flags, intent, base) {

@@ -13,7 +13,9 @@ import {
 import { useState } from './use.mjs';
 import { taintedProject } from './sandbox.mjs';
 import { removeProjectAgentFiles, writeProjectAgentFiles } from './agents.mjs';
-import { BROWSER_REFUSED_NOTE, browserRefused, checksChanged, describeFailure, describeFailures, failures, modState, proofOf, proveChecks, relock, runChecks, unsettledLines } from './checks.mjs';
+import { BROWSER_REFUSED_NOTE, browserRefused, checksChanged, describeFailure, describeFailures, failures, modState, proofOf, proveChecks, relock, runChecks, stateWord, thirdParty, unsettledLines } from './checks.mjs';
+import { LABEL as VM_LABEL, vmReady, vmVerifyMod } from './vm.mjs';
+import { approvedCopy } from './share.mjs';
 
 /** Mods on the current branch, oldest first: [{id, sha}]. */
 export function stackCommits(root, baseSha, tip = 'HEAD') {
@@ -206,7 +208,16 @@ export async function advanceOp(root, cfg, op, out) {
     }
   }
   const results = await runChecks(root, { ...cfg, order: op.order }, op.order);
-  const bad = failures(results);
+  let bad = failures(results);
+  delete op.vm; delete op.vmSkip;
+  // macOS: when the only failures are browser checks refused for someone else's code, and the user set up ModJolt's
+  // Linux VM, those mods are verified there (src/vm.mjs); the app here stays installed and built natively, as always
+  if (bad.length && browserRefused(bad).length === bad.length && vmReady().ok && await inLinuxVm(root, op, bad, out)) {
+    op.vm = [...new Set(bad.map((b) => b.id))];
+    op.vmSkip = Object.fromEntries(op.vm.map((id) => [id, bad.filter((b) => b.id === id).map((b) => b.name)]));
+    writeJson(opFile(root), op);
+    bad = [];
+  }
   if (bad.length) {
     const ids = [...new Set(bad.map((b) => b.id))];
     op.failing = ids;
@@ -216,7 +227,8 @@ export async function advanceOp(root, cfg, op, out) {
     if (browserRefused(bad).length) {
       out.lines.push(BROWSER_REFUSED_NOTE);
       out.lines.push(`  So the ${op.type} cannot finish on this Mac. modjolt abort returns to the last good state${op.type === 'import' ? ' (the mod is not added)' : ''}.`);
-      out.next = `tell the user these checks cannot run on this Mac (no browser where someone else's code is or was); do not change the code or the checks because of it. To go back: modjolt abort`;
+      if (process.platform === 'darwin' && !vmReady().ok) out.lines.push(`  Or, opt-in: verify them in ModJolt's own Linux VM on this Mac (labelled "${VM_LABEL}", never macOS verification; Lima needed, about 3 GB): modjolt vm setup   then: modjolt continue`);
+      out.next = `tell the user these checks cannot run on this Mac (no browser where someone else's code is or was); do not change the code or the checks because of it. To go back: modjolt abort${process.platform === 'darwin' && !vmReady().ok ? '. If the user wants them verified in ModJolt\'s Linux VM, they run modjolt vm setup themselves, then: modjolt continue' : ''}`;
       out.code = 2;
       return false;
     }
@@ -246,6 +258,33 @@ export async function advanceOp(root, cfg, op, out) {
 
   // 4. finish: the new stack becomes the live one
   await finishOp(root, cfg, op, results, out);
+  return true;
+}
+
+/**
+ * Browser checks macOS refused, verified in ModJolt's Linux VM on this Mac (src/vm.mjs): true when every mod they
+ * belong to is someone else's, approved, alone in this copy, and VERIFIED there for exactly the approved bytes.
+ */
+async function inLinuxVm(root, op, bad, out) {
+  const ids = [...new Set(bad.map((b) => b.id))];
+  const why = (id) => {
+    const m = loadMod(root, id);
+    if (!thirdParty(m)) return 'it is not someone else\'s mod (your own mods keep the browser in a fresh copy: modjolt get)';
+    if (op.order.length !== 1) return 'the VM verifies one mod alone on the app; this copy has other mods too';
+    return null;
+  };
+  for (const id of ids) {
+    const no = why(id);
+    if (no) { out.lines.push(`  ModJolt's Linux VM is not used for "${id}": ${no}.`); return false; }
+    const r = await vmVerifyMod(root, loadMod(root, id), { base: op.base, approvedCopy });
+    const t = r.t ? ` (${Object.entries(r.t).map(([k, v]) => `${k} ${v}s`).join(', ')})` : '';
+    if (!r.verified) {
+      out.lines.push(`  ✗ "${id}" is not verified in ModJolt's Linux VM: ${r.why}${t}`);
+      if (r.report?.note) out.lines.push(...r.report.note.split('\n').slice(-12).map((l) => `      | ${l.slice(0, 200)}`));
+      return false;
+    }
+    out.lines.push(`  ✓ "${id}": ${VM_LABEL} — proven ${r.report.proven.join(', ')}${r.report.guards.length ? `; guards ${r.report.guards.join(', ')}` : ''}; ${r.report.chromium}, its own sandbox on; ${r.checks.filter((c) => c.ok).length} isolation checks passed${t}`);
+  }
   return true;
 }
 
@@ -282,7 +321,8 @@ async function finishOp(root, cfg, op, results, out) {
   cfg.order = op.order;
   cfg.open = null;
   // new or changed checks (an imported mod, a ported check) get their proof now
-  const proofs = await proveAll(root, cfg, op.order);
+  // (browser checks verified in ModJolt's Linux VM are not run again here without the mod: macOS refuses them there too)
+  const proofs = await proveAll(root, cfg, op.order, { skip: op.vmSkip || {} });
   for (const [id, got] of Object.entries(proofs)) {
     if (got.length) out.lines.push(`  proven for "${id}": ${got.join(', ')} (fail without the mod, pass with it)`);
   }
@@ -291,7 +331,8 @@ async function finishOp(root, cfg, op, results, out) {
   for (const id of unsettled) out.lines.push(...unsettledLines(id, modState(root, loadMod(root, id))));
   fs.rmSync(opFile(root), { force: true });
   snapshot(root, cfg, `${op.type}${op.note ? `: ${op.note}` : ''}`);
-  const n = Object.values(results).flat().length;
+  const n = Object.values(results).flat().filter((r) => r.status === 'pass').length;
+  for (const id of op.vm || []) out.lines.push(`  "${id}": ${stateWord(modState(root, loadMod(root, id)))}. Its browser checks (${(op.vmSkip?.[id] || []).join(', ')}) ran in ModJolt's Linux VM on this Mac, not on macOS; the app here was installed and built natively, from your own approved copy.`);
   if (op.prev.base.sha !== op.base.sha) {
     // mods that carried over untouched: upstream may still have changed the code around them
     for (const id of op.order.filter((i) => !(op.repaired || []).includes(i))) {
@@ -301,7 +342,7 @@ async function finishOp(root, cfg, op, results, out) {
       if (changed.length) out.lines.push(`  "${id}" carried over, and upstream also changed ${changed.length} file(s) it touches: ${changed.slice(0, 5).join(', ')} — review: git diff ${op.prev.base.sha.slice(0, 10)} ${op.base.sha.slice(0, 10)} -- ${changed.slice(0, 5).join(' ')}`);
     }
   }
-  out.lines.push(`✓ ${op.type} finished in ${secs(Date.now() - op.t0)}: ${op.order.length} mod(s) in place, ${n} check(s) green.`);
+  out.lines.push(`✓ ${op.type} finished in ${secs(Date.now() - op.t0)}: ${op.order.length} mod(s) in place, ${n} check(s) green${op.vm ? ` here, ${Object.values(op.vmSkip || {}).flat().length} in the Linux VM` : ''}.`);
   { const u = useState(root, loadCfg(root)); if (u?.stale) out.lines.push(`  ! ${u.line}`); }
   if (op.type === 'update' && op.order.length) out.lines.push("  (These are the mods' own checks. The app's own tests are a separate question: modjolt test)");
   out.op = { type: op.type, ms: Date.now() - op.t0, mods: op.order.length, checks: n };
@@ -431,13 +472,13 @@ export function foldInto(root, baseSha, id, { during = null } = {}) {
 }
 
 /** Prove unproven checks of every listed mod, updating mod.json. Returns newly proven names per mod. */
-export async function proveAll(root, cfg, ids) {
+export async function proveAll(root, cfg, ids, { skip = {} } = {}) {
   const summary = {};
   const commits = stackCommits(root, cfg.base.sha);
   for (const id of ids) {
     const mod = loadMod(root, id);
     const at = commits.find((c) => c.id === id);
-    summary[id] = at ? await proveChecks(root, cfg, mod, `${at.sha}^`) : [];
+    summary[id] = at ? await proveChecks(root, cfg, mod, `${at.sha}^`, { skip: skip[id] || [] }) : [];
     relock(root, mod);
     saveMod(root, mod);
   }
