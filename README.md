@@ -9,6 +9,8 @@
 
 <p align="center"><strong>Your AI agent writes the change. ModJolt makes it reusable.</strong></p>
 
+<p align="center"><a href="#create-your-own"><strong>Make it.</strong></a> Create the feature you want.<br><a href="#share-the-feature-not-the-fork"><strong>Share it.</strong></a> Share the feature, not the whole fork.<br><a href="#keep-it"><strong>Keep it.</strong></a> Maintain your mods as the app evolves.</p>
+
 <p align="center">
   <a href="#real-requests-working-solutions"><strong>→ Explore mods</strong></a> <sub>find a finished feature and install it</sub><br>
   <a href="#create-your-own"><strong>→ Create your own</strong></a> <sub>install ModJolt, then describe your feature</sub>
@@ -79,6 +81,21 @@ People asked these apps for these features, often for years. Each mod below adds
 **[See all 15 mods for 10 apps ↓](#the-catalog)**
 <!-- FEATURED_MODS:END -->
 
+<a name="keep-it"></a>
+
+## Your apps evolve. Your mods can evolve with them.
+
+**An upstream update shouldn't mean starting over.**
+
+<p align="center"><img src="docs/brand/landing/keep-it.png" alt="Your app today: version 1 with your mods, pinned and working. 1, a new release upstream: you choose when to move. 2, verify on version 2: each mod's checks run. 3, repair if needed: your agent helps, guided by the checks. Then either verified, version 2 with your mods, or not verified, and your working version 1 stays. Nothing updates in the background. Checks catch what they test; undo restores code, not app data." width="100%"></p>
+
+- **The app ships a new release.** Your customized app doesn't change. It stays on the exact version your mods were verified on, and keeps working.
+- **You choose when to move.** Ask your agent: *"Update my app to the new release and keep my mods."* Nothing updates in the background.
+- **Every mod is checked on the new version.** If a check fails, ModJolt stops and shows what broke, and your agent uses that to help repair the mod. Checks catch the behavior they test, not everything.
+- **Verified, or keep what works.** While the update is checked and repaired, the app you run stays on your last working version. If the update can't be verified, you go back to that version in one step. That restores code, not the app's stored data, so back up first when ModJolt warns that a release changes how data is stored.
+
+<sub>Real example, in the demo below: Excalidraw 0.18.0 → 0.18.1; both grid mods' checks passed again with no repair.</sub>
+
 <a name="ai-made-software-easy-to-change-keeping-those-changes-is-the-hard-part"></a>
 
 ## Why a mod, not just a change
@@ -103,7 +120,7 @@ Now the change has to be understood, kept, combined, tested and handed over. You
 
 A customized copy of an app (a fork) mixes every change you made with everything the app's authors make. A mod keeps **one feature** on its own, so you can carry it to the next release, combine it with other people's mods, and share it as a link pinned to the exact version you checked.
 
-An update can still need repair, and some won't be practical: checks tell your agent *what* broke, and your last working version stays until it is fixed.
+An update can still need repair, and some won't be practical: see [Keep it](#keep-it).
 
 <sub>**Words used here:** *upstream* is the app's own project; a *fork* is a whole copy of the app with your changes mixed in; a *pinned* link points to one exact version, so what you install is what was checked.</sub>
 
