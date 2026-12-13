@@ -74,13 +74,15 @@ function probe(port, lan, gw) {
   const checks = [];
   const add = (id, ok, detail) => checks.push({ id, ok: !!ok, detail: String(detail).slice(0, 400) });
   const mnt = sh('findmnt', ['-rn', '-o', 'TARGET,FSTYPE,SOURCE']).out.split('\n').filter(Boolean);
-  const shares = mnt.filter((l) => /^(virtiofs|9p|sshfs|fuse.*|nfs4?|vboxsf|cifs|smb3?)$/.test(l.split(' ')[1] || ''));
+  // (fusectl is the kernel's own FUSE control file system, not a share; a FUSE share is fuse or fuse.<name>)
+  const shares = mnt.filter((l) => /^(virtiofs|9p|sshfs|fuse|fuse\..+|nfs4?|vboxsf|cifs|smb3?)$/.test(l.split(' ')[1] || ''));
   const hostPaths = ['/Users', '/Volumes', '/tmp/lima'].filter((p) => fs.existsSync(p));
   add('N1 mounts', !shares.length && !hostPaths.length, shares.length ? `host share in the mount table: ${shares.join('; ')}` : hostPaths.length ? `host paths present: ${hostPaths.join(', ')}` : 'no virtiofs/9p/sshfs/fuse/nfs share; /Users, /Volumes, /tmp/lima absent');
   const agents = fs.readdirSync('/tmp').filter((n) => /^ssh-/.test(n));
   add('N2 agent sockets', !agents.length, agents.length ? `agent socket folders in /tmp: ${agents.join(', ')}` : 'no ssh agent socket in the guest');
   const keyFile = (h) => { try { return fs.readFileSync(path.join(h, '.ssh', 'authorized_keys'), 'utf8'); } catch { return null; } };
-  const others = ['/root', '/home/mj'].filter((h) => keyFile(h) !== null);
+  // (cloud-init leaves an empty authorized_keys for root: only keys count)
+  const others = ['/root', '/home/mj'].filter((h) => (keyFile(h) || '').split('\n').some((l) => l.trim() && !l.trim().startsWith('#')));
   const reach = {};
   for (const u of [`http://host.lima.internal:${port}/`, `http://192.168.5.2:${port}/`, ...(lan && lan !== '-' ? [`http://${lan}:${port}/`] : [])]) {
     const r = asMj(['curl', '-sS', '-m', '4', u]);
