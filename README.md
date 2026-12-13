@@ -3,14 +3,18 @@
   <img src="docs/brand/landing/hero.png" alt="ModJolt, vibe modding. Make the feature. Keep the change. Don't rebuild it. Make it yours. Shown: real screenshots of Uptime Kuma, Swagger UI and drawDB, each with a ModJolt mod." width="100%">
 </p>
 
-<p align="center"><strong>Turn the changes your AI coding agent makes into reusable mods for the open-source apps you love.</strong><br>Create them. Combine them. Share them. Check that they still work after the app updates.</p>
+<p align="center"><strong>AI made software easy to change. Keeping those changes is the hard part.</strong><br>ModJolt turns AI-generated changes into reusable mods you can install, combine, share and maintain as the original software evolves.</p>
+
+<p align="center"><img src="docs/brand/landing/idea-agent-mod.png" alt="Three steps: 1, your idea, for example add a dot grid; 2, your AI agent writes the change, in Claude Code; 3, a reusable mod, with checks, ready to share." width="100%"></p>
+
+<p align="center"><strong>Your AI agent writes the change. ModJolt makes it reusable.</strong></p>
 
 <p align="center">
-  <a href="#real-requests-working-solutions"><strong>→ Explore mods</strong></a> &nbsp;&nbsp;&nbsp;
-  <a href="#what-would-you-change"><strong>→ Create your own</strong></a>
+  <a href="#real-requests-working-solutions"><strong>→ Explore mods</strong></a> <sub>find a finished feature and install it</sub><br>
+  <a href="#create-your-own"><strong>→ Create your own</strong></a> <sub>install ModJolt, then describe your feature</sub>
 </p>
 
-<p align="center"><sub>Open source · Local-first · No ModJolt account · Public preview for Claude Code on macOS (Apple silicon) · <a href="docs/QUICKSTART.md">Quickstart</a> · <a href="SECURITY.md">Security</a></sub></p>
+<p align="center"><sub>Open source · Local-first · No ModJolt account · Public preview for Claude Code on macOS (Apple silicon) · <a href="#before-you-start">What you need</a> · <a href="docs/QUICKSTART.md">Quickstart</a> · <a href="SECURITY.md">Security</a></sub></p>
 
 <a name="explore-the-mods"></a>
 
@@ -23,42 +27,48 @@ People asked these apps for these features, often for years. Each mod below adds
   <tr>
     <td width="50%" valign="top">
       <a href="https://github.com/modjolt/uptime-kuma-status-ping-chart"><img src="docs/catalog/cards/status-ping-chart.jpg" alt="Screenshot: Uptime Kuma with the status-ping-chart mod. Ping charts on your status page." width="100%"></a><br>
-      <strong>Uptime Kuma</strong> &nbsp;·&nbsp; <a href="https://github.com/modjolt/uptime-kuma-status-ping-chart"><strong>Get the mod →</strong></a><br>
+      <strong>Uptime Kuma</strong><br>
       A status page shows up or down, not slow. Now visitors can open each monitor's response-time chart.<br>
+      <a href="https://github.com/modjolt/uptime-kuma-status-ping-chart"><strong>Get the mod →</strong></a><br>
       <sub>Verified on 2.5.13 · asked for in <a href="https://github.com/louislam/uptime-kuma/issues/637">uptime-kuma#637</a></sub>
     </td>
     <td width="50%" valign="top">
       <a href="https://github.com/modjolt/swagger-ui-oauth-scopes"><img src="docs/catalog/cards/oauth-scopes.jpg" alt="Screenshot: Swagger UI with the oauth-scopes mod. See the OAuth scopes every endpoint needs." width="100%"></a><br>
-      <strong>Swagger UI</strong> &nbsp;·&nbsp; <a href="https://github.com/modjolt/swagger-ui-oauth-scopes"><strong>Get the mod →</strong></a><br>
+      <strong>Swagger UI</strong><br>
       Which OAuth scopes does this endpoint need? Now it says so on every operation.<br>
+      <a href="https://github.com/modjolt/swagger-ui-oauth-scopes"><strong>Get the mod →</strong></a><br>
       <sub>Verified on v5.36.0 · asked for in <a href="https://github.com/swagger-api/swagger-ui/issues/5062">swagger-ui#5062</a></sub>
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
       <a href="https://github.com/modjolt/drawdb-crows-foot"><img src="docs/catalog/cards/crows-foot.jpg" alt="Screenshot: drawDB with the crows-foot mod. Draw relationships in crow's foot notation." width="100%"></a><br>
-      <strong>drawDB</strong> &nbsp;·&nbsp; <a href="https://github.com/modjolt/drawdb-crows-foot"><strong>Get the mod →</strong></a><br>
+      <strong>drawDB</strong><br>
       Relationships showed only 1 and n labels. Now crow's foot notation, from the View menu.<br>
+      <a href="https://github.com/modjolt/drawdb-crows-foot"><strong>Get the mod →</strong></a><br>
       <sub>Verified on v1.9.0 · asked for in <a href="https://github.com/drawdb-io/drawdb/issues/301">drawdb#301</a></sub>
     </td>
     <td width="50%" valign="top">
       <a href="https://github.com/modjolt/chartdb-table-comments"><img src="docs/catalog/cards/comments-on-diagram.jpg" alt="Screenshot: ChartDB with the comments-on-diagram mod. See table and column comments on the diagram." width="100%"></a><br>
-      <strong>ChartDB</strong> &nbsp;·&nbsp; <a href="https://github.com/modjolt/chartdb-table-comments"><strong>Get the mod →</strong></a><br>
+      <strong>ChartDB</strong><br>
       Column comments were invisible on the diagram. Now every table shows them.<br>
+      <a href="https://github.com/modjolt/chartdb-table-comments"><strong>Get the mod →</strong></a><br>
       <sub>Verified on v1.21.0 · asked for in <a href="https://github.com/chartdb/chartdb/issues/186">chartdb#186</a></sub>
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
       <a href="https://github.com/modjolt/homer-collapsible-groups"><img src="docs/catalog/cards/collapsible-groups.jpg" alt="Screenshot: Homer with the collapsible-groups mod. Collapse the dashboard groups you don't need." width="100%"></a><br>
-      <strong>Homer</strong> &nbsp;·&nbsp; <a href="https://github.com/modjolt/homer-collapsible-groups"><strong>Get the mod →</strong></a><br>
+      <strong>Homer</strong><br>
       Too many groups on one dashboard. Now a click on a title folds it away.<br>
+      <a href="https://github.com/modjolt/homer-collapsible-groups"><strong>Get the mod →</strong></a><br>
       <sub>Verified on v26.12.1 · asked for in <a href="https://github.com/homer-dashboard/homer/issues/161">homer#161</a></sub>
     </td>
     <td width="50%" valign="top">
       <a href="https://github.com/modjolt/cyberchef-brotli"><img src="docs/catalog/cards/brotli.jpg" alt="Screenshot: CyberChef with the brotli mod. Compress and decompress Brotli in the browser." width="100%"></a><br>
-      <strong>CyberChef</strong> &nbsp;·&nbsp; <a href="https://github.com/modjolt/cyberchef-brotli"><strong>Get the mod →</strong></a><br>
+      <strong>CyberChef</strong><br>
       CyberChef had no Brotli operations. Now it decompresses and compresses Brotli.<br>
+      <a href="https://github.com/modjolt/cyberchef-brotli"><strong>Get the mod →</strong></a><br>
       <sub>Verified on v11.7.0 · asked for in <a href="https://github.com/gchq/CyberChef/issues/914">CyberChef#914</a></sub>
     </td>
   </tr>
@@ -69,7 +79,9 @@ People asked these apps for these features, often for years. Each mod below adds
 **[See all 15 mods for 10 apps ↓](#the-catalog)**
 <!-- FEATURED_MODS:END -->
 
-## AI made software easy to change. Keeping those changes is the hard part.
+<a name="ai-made-software-easy-to-change-keeping-those-changes-is-the-hard-part"></a>
+
+## Why a mod, not just a change
 
 Ask your AI agent to add a missing feature to an app, and it works today. Then:
 
@@ -79,8 +91,6 @@ Ask your AI agent to add a missing feature to an app, and it works today. Then:
 
 Now the change has to be understood, kept, combined, tested and handed over. Your agent can do each of those by hand, every time. ModJolt gives it a structured workflow for the whole lifecycle instead: the change becomes a **mod**, a small package that carries what the feature should do, the code, the checks that show it works and the exact app version it was built on. That is what lets the next update, the next mod and the next person build on it.
 
-**Your AI agent writes the change. ModJolt makes it reusable.**
-
 *Already keep a branch or a patch stack with tests?* Then a mod will look familiar: it is a patch, checks and a small manifest. What ModJolt adds is the workflow around them, run by your agent: checks that must **fail without the change** before they count, pins to the exact app version and to any mods it builds on, **your own approval in your Terminal** before someone else's code runs, checks and builds in the macOS sandbox, and a pinned link with a copy-paste request for the next person. Repairs after an update are still done by your agent, with the checks telling it what broke.
 
 <p align="center"><img src="docs/brand/landing/make-keep-share.gif" alt="A 36-second story: a cover showing Excalidraw with isometric dots, then Excalidraw as it ships with grid lines; the request for a dot grid; the dot grid working; the mod's folder on GitHub with its intent, code change, checks and pins; a second mod by another author adding isometric dots on top; the pinned link someone else pastes; Excalidraw updating from 0.18.0 to 0.18.1 with both mods' checks passing again without repair; and the line Make the feature. Keep the change." width="100%"></p>
@@ -89,7 +99,7 @@ Now the change has to be understood, kept, combined, tested and handed over. You
 
 ## Share the feature. Not the fork.
 
-<p align="center"><img src="docs/brand/landing/share-the-feature.png" alt="Diagram. My customized app: the app version 1 with two mods on top, your feature and a friend's mod. Then: 1 upstream update, version 2 is out; 2 verify behavior, each mod's checks run again; 3 repair if needed, your agent fixes what a check flags; 4 keep a working version, if not verified the old one stays. Result: the app version 2 with both mods, checks passed. To share it: a fork is the whole customized app, hard to update and combine; a mod is one feature and one pinned GitHub link that others can install, combine or build on." width="100%"></p>
+<p align="center"><img src="docs/brand/landing/share-the-feature.png" alt="Diagram. My customized app: the app version 1 with two mods on top, your feature and a friend's mod. Then: 1 upstream update, version 2 is out; 2 verify behavior, each mod's checks run again; 3 repair if needed, your agent helps fix what fails; 4 keep a working version, if not verified the old one stays. Result: the app version 2 with both mods, checks passed. To share it: a fork is the whole customized app, hard to update and combine; a mod is one feature and one pinned GitHub link that others can install, combine or build on." width="100%"></p>
 
 A customized copy of an app (a fork) mixes every change you made with everything the app's authors make. A mod keeps **one feature** on its own, so you can carry it to the next release, combine it with other people's mods, and share it as a link pinned to the exact version you checked.
 
@@ -151,17 +161,13 @@ The whole mod, with its `intent.md`, `patch.diff` and the checks' code, is at [m
 
 </details>
 
-<a name="make-your-own"></a><a name="try-a-mod-today"></a>
+<a name="try-a-mod-today"></a>
 
-## What would you change?
+## Try a mod
 
-Three ways to use ModJolt, all from a conversation with your coding agent.
+Pick a mod from the [gallery](#real-requests-working-solutions) or the [catalog](#the-catalog) and paste its request into Claude Code: every mod page has one, pinned to that exact mod. The request below is the one we tested end to end, so it is the recommended first try.
 
-### 1. Install a feature
-
-Pick a mod from the catalog and paste its request. Every mod page has one, pinned to that exact mod. This one is tested end to end and is the best first try.
-
-**Before you start:** a Mac with Apple silicon, Claude Code, Node.js 22, git, the GitHub CLI (`gh`, signed in), Google Chrome and about 10 GB free. The first run takes about an hour, mostly building and checking the app in isolation; later starts take seconds. Details are under the request.
+<a name="before-you-start"></a>**What you need:** a Mac with Apple silicon, Claude Code, Node.js 22, git, the GitHub CLI (`gh`, signed in to any free GitHub account, to verify the release; there is no ModJolt account), Google Chrome and about 10 GB free. **Time:** the first run of this Excalidraw request took about 40 to 55 minutes in our measurement, with the app on an external USB SSD, most of it building and checking Excalidraw in isolation. That figure is for this request; we have not timed every mod. Later starts take seconds.
 
 <!-- VERIFIED_INSTALL:BEGIN -->
 ```text
@@ -186,9 +192,19 @@ Your agent verifies and installs ModJolt, downloads Excalidraw 0.18.1 into a new
 </details>
 <!-- VERIFIED_INSTALL:END -->
 
-### 2. Create a feature
+<a name="what-would-you-change"></a><a name="make-your-own"></a>
 
-Can't find what you want? You don't need an existing mod or anyone's permission. Once ModJolt is installed, describe the feature:
+## Create your own
+
+You don't need an existing mod or anyone's permission. Two steps in Claude Code, with the same setup as [above](#before-you-start).
+
+**1. Install ModJolt only.** The same release checks as the request above, without any app or mod:
+
+```text
+Install ModJolt from its official release https://github.com/modjolt/modjolt/releases/tag/v0.3.0-rc.23 and, before installing, verify the release and the downloaded file with gh (gh release verify v0.3.0-rc.23 -R modjolt/modjolt, then gh release verify-asset v0.3.0-rc.23 <the file> -R modjolt/modjolt) and check the file against the release's published SHA-256 file. Stop if any check fails. Don't change my shell profile; tell me if a PATH change is needed.
+```
+
+**2. Describe your feature**, in your own words:
 
 ```text
 Use ModJolt to add <my feature> to a fresh local copy of <my open-source app>.
@@ -196,15 +212,15 @@ Keep it as a reusable mod with behavior checks, let me approve anything third-pa
 then verify the feature and show me the working app.
 ```
 
-To build on someone else's mod instead:
+Installing ModJolt itself took about a second once the file was downloaded (3 runs). Most of the time after that is your app being installed, built and checked in isolation, so it depends on the app: about an hour the first time for a large web app like Excalidraw; in our simulated tests, a new option for Prettier took about 8 minutes of agent time ([evidence](docs/EVIDENCE.md)).
+
+**Build on someone else's mod:**
 
 ```text
 Add my own idea on top of this mod: <your idea>. Keep the original mod as a pinned dependency, verify the new behavior separately, and prepare a GitHub-ready export for me to review.
 ```
 
-### 3. Keep a feature
-
-When the app releases a new version:
+**When the app releases a new version:**
 
 ```text
 Update my customized app to the new release, keep my mods, and keep my current working version if they can't be verified.
@@ -212,7 +228,7 @@ Update my customized app to the new release, keep my mods, and keep my current w
 
 Each mod's checks run again on the new version. If a check fails, your agent can help repair the mod; if it can't be verified, your working version stays.
 
-<sub>The requests under 2 and 3 are examples to adapt in your own words, not tested scripts; the request under 1 is the tested one. If the app already has a setting or plugin that does what you want, use that instead. Not every app or change fits: ModJolt is a public preview, tested on the setup above.</sub>
+<sub>The Excalidraw request was tested end to end, and the install-only request uses the same release checks. The requests to create, build on and update are examples to adapt in your own words, not tested scripts. If the app already has a setting or plugin that does what you want, use that instead. Not every app or change fits: ModJolt is a public preview, tested on the setup above.</sub>
 
 ## The catalog
 
@@ -236,9 +252,9 @@ Each mod's checks run again on the new version. If a check fails, your agent can
 | **[Uptime Kuma](https://github.com/louislam/uptime-kuma)** | [status-ping-chart](https://github.com/modjolt/uptime-kuma-status-ping-chart) | Opt-in ping charts on Uptime Kuma status pages, with a public endpoint limited to the page's monitors. | 2.5.13 |
 <!-- CATALOG:END -->
 
-**More:** [the full catalog with the requests each mod answers](docs/CATALOG.md) · [community mods by topic](https://github.com/search?q=topic%3Amodjolt-mod+is%3Apublic+fork%3Atrue&type=repositories) · [reviewed examples](examples/NOTICE.md) for Prettier, fd and Gotify
+**More:** [the full catalog with the requests each mod answers](docs/CATALOG.md) · [community mods by topic](https://github.com/search?q=topic%3Amodjolt-mod+is%3Apublic+fork%3Atrue+-user%3Amodjolt&type=repositories) (made by others, not by ModJolt) · [reviewed examples](examples/NOTICE.md) for Prettier, fd and Gotify
 
-Official mods are published by ModJolt, not made or endorsed by the apps' projects, and each is for your own local copy of the app. Community mods live in their authors' own repositories; topics are chosen by each author, so a search can be incomplete or include mods nobody has checked. Read a mod's page before you use it. Nothing found? Ask your agent "find a ModJolt mod for &lt;app&gt; that &lt;does what you want&gt;", or [make it yourself](#make-your-own).
+Official mods are published by ModJolt, not made or endorsed by the apps' projects, and each is for your own local copy of the app. Community mods live in their authors' own repositories; topics are chosen by each author, so a search can be incomplete or include mods nobody has checked. Read a mod's page before you use it. Nothing found? Ask your agent "find a ModJolt mod for &lt;app&gt; that &lt;does what you want&gt;", or [make it yourself](#create-your-own).
 
 ## Share what you made
 
@@ -250,7 +266,7 @@ Share my mod with the community.
 
 Your agent prepares a public repository under your own GitHub account and the exact plan: the name, the visibility, the files, the topics, the licence note. You approve it in your own terminal (`modjolt approve --publish <mod>`), which shows every file that would be sent; nothing is sent before that, and any change needs a new yes. You get a link pinned to that exact version, with a copy-paste request for the next person and the topics that let others find it (`vibe-modding`, `modjolt-mod`, `<app>-mod`).
 
-ModJolt refuses to publish anything that looks like a secret or a path on your machine, a mod built on a parent that others cannot fetch, or into a repository it did not create. Commits use your GitHub noreply address. There is no central registry, review queue or account. To make only a folder, without GitHub, ask for an export.
+ModJolt refuses to publish anything that looks like a secret or a path on your machine, a mod built on a parent that others cannot fetch, or into a repository it did not create. Commits use your GitHub noreply address. There is no central registry, review queue or ModJolt account. To make only a folder, without GitHub, ask for an export.
 
 ## Built for trust, not blind execution
 
@@ -279,7 +295,7 @@ This is an early-access preview, tested only on the setup above. ModJolt's check
 
 [Quickstart](docs/QUICKSTART.md) · [Full catalog](docs/CATALOG.md) · [How a mod is stored](spec/mod-format.md) · [The guide your agent reads](skill/SKILL.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [Report an issue](https://github.com/modjolt/modjolt/issues)
 
-No account, no server, no telemetry; ModJolt never calls an AI model itself. ModJolt is an independent open-source project, not affiliated with or endorsed by the apps it modifies. Engine: [Apache-2.0](LICENSE), with [NOTICE](NOTICE). Each mod's code change follows the licence of the app it changes.
+No ModJolt account, no ModJolt server, no telemetry; ModJolt never calls an AI model itself. ModJolt is an independent open-source project, not affiliated with or endorsed by the apps it modifies. Engine: [Apache-2.0](LICENSE), with [NOTICE](NOTICE). Each mod's code change follows the licence of the app it changes.
 
 ---
 

@@ -5,7 +5,7 @@ This guide assumes you have never used git or ModJolt. You talk to Claude Code i
 ## What you need
 
 - A Mac with Apple silicon (M1 or later). This release was tested on macOS 27 with Claude Code 2.1 and Node.js 22; other systems and agents are not part of this preview.
-- **Claude Code**, installed and signed in. Check: open the Terminal app, type `claude` and press Return. If you see Claude Code's welcome screen, you are ready; type `/exit` to leave. Claude Code may have its own subscription or usage costs; ModJolt itself has none and needs no account or API key.
+- **Claude Code**, installed and signed in. Check: open the Terminal app, type `claude` and press Return. If you see Claude Code's welcome screen, you are ready; type `/exit` to leave. Claude Code may have its own subscription or usage costs; ModJolt itself has none and needs no ModJolt account or API key.
 - **Node.js 20, 22 or 24.** Check: in Terminal, `node --version`. If it is missing or older, install the LTS version from https://nodejs.org. Node 25 and newer are not supported in this preview: they no longer include Corepack, which Excalidraw's setup uses.
 - **git.** Check: `git --version`. If macOS offers to install the "command line developer tools", accept.
 - **Google Chrome**, for the Excalidraw example: its checks open Excalidraw in a hidden Chrome window to confirm the grid is drawn.
