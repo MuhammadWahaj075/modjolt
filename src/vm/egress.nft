@@ -1,0 +1,20 @@
+#!/usr/sbin/nft -f
+# ModJolt VM: what the guest may reach (loaded at boot; checked before every run, which refuses without it).
+# A second layer under ModJolt's Linux sandbox (checks and the browser have no network there at all). Without it,
+# any guest process reaches the Mac's own 127.0.0.1 services through 192.168.5.2 (measured). It falls to guest root.
+# DNS: the guest's resolver is Lima's, at 192.168.5.2:53; the dependency download needs https (443) only.
+flush ruleset
+table inet mjegress {
+  chain out {
+    type filter hook output priority 0; policy drop;
+    oif "lo" accept
+    ct state established,related accept
+    ip daddr 192.168.5.2 udp dport 53 accept
+    ip daddr 192.168.5.2 tcp dport 53 accept
+    ip daddr { 192.168.5.2, 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16, 100.64.0.0/10 } counter drop
+    ip6 daddr { fc00::/7, fe80::/10 } counter drop
+    meta l4proto udp udp dport 67 accept
+    tcp dport 443 accept
+    counter reject
+  }
+}

@@ -14,7 +14,7 @@ In these runs the person's approval of the imported mod was not given (only a pe
 
 | System | Arch | Sandbox | Verified how | Someone else's mods | Browser checks of someone else's mods | Needs real hardware or a user |
 |---|---|---|---|---|---|---|
-| macOS 27 (Apple silicon) | arm64 | `sandbox-exec` | real Mac: test suite, end to end | yes | **refused (fails closed)**; your own mods keep the browser | other Macs and macOS versions; Intel Macs (never run) |
+| macOS 27 (Apple silicon) | arm64 | `sandbox-exec` | real Mac: test suite, end to end | yes | **refused (fails closed)**; your own mods keep the browser. Opt-in: verified in ModJolt's Linux VM on this Mac (below) | other Macs and macOS versions; Intel Macs (never run) |
 | Debian 13 | aarch64 | bubblewrap 0.12.0 | VM: suite, end to end, catalog mods | yes | yes (Chromium's own sandbox on) | a desktop session; real hardware |
 | Fedora 45, SELinux enforcing | aarch64 | bubblewrap 0.13.1 | VM: suite, json-server end to end | yes | yes | a desktop session; real hardware |
 | Ubuntu 26.04 | aarch64 | bubblewrap 0.11.1 (the distribution's `bwrap-userns-restrict` profile) | VM: suite, json-server end to end | yes | only with a non-snap Chromium or Chrome (Ubuntu ships Chromium as a snap: refused) | a desktop session; real hardware; 25.04 and 25.10 never run |
@@ -94,6 +94,16 @@ Known, not specific to an ecosystem: `modjolt test` cannot write `$MODJOLT_BUILD
 ### The browser for checks on macOS
 
 **For your own mods only.** Where someone else's code is or was in the project, checks get no browser on macOS: `$CHROME` refuses with the reason (fails closed; on Linux such checks run with Chromium's own sandbox). Chrome's own sandbox cannot run inside a seatbelt profile (macOS refuses a second `sandbox_init` with `EPERM`, even under a profile that allows everything; tested), and Chrome outside any profile gives the check's debugging protocol a process with the user's rights (measured: a `file://` page of the home folder, a download into any folder). For your own mods, Chrome runs under ModJolt's seatbelt profile with its own sandbox off. Every Chrome process is confined by that profile: reads closed outside the OS, applications, toolchains, the project and its zone; writes only the project and its zone; network only this Mac (loopback and the Mac's own addresses; no other machine, no name lookups, no local sockets); no keychain (`SecurityServer`, `securityd`), pasteboard, Apple events or screen-recording services. It keeps LaunchServices and WindowServer, without which Chrome does not start. Checks, builds, installs and tests have neither (no screen capture). Measured by `test/browser-macos.test.mjs`; details in SECURITY.md (Known limits).
+
+### Browser checks of someone else's mods: ModJolt's Linux VM (opt-in)
+
+On a Mac with Apple silicon, `modjolt vm setup` makes ModJolt's own Linux VM: Lima (`brew install lima` yourself; ModJolt never installs software on your Mac), a pinned Debian 13 arm64 image (a download of about 0.4 GB), Chromium, bubblewrap, Node.js 22 and this ModJolt inside, about 3 GB on disk in `~/.modjolt-vm`, about 3.5 minutes once. It needs Lima 2 or later (`brew install lima`) and at least 10 GB free. It then checks the isolation of a throwaway copy (N1-N10, SECURITY.md). Without it, ModJolt behaves exactly as before: the refusal, plus a hint naming `modjolt vm setup`.
+
+With it, an import whose only failures are browser checks macOS refuses goes on in the VM, after the person's approval on the Mac: a throwaway clone (cloned in about 1 s, started in 6-16 s), its isolation asserted, the exact approved bytes copied in, the mod imported and proven there as on Linux, one report back bound to the hash of what the Mac sent, the clone deleted. The Mac then finishes the import natively (its own install and build, its own checks) and the mod reads **VERIFIED (Linux VM on this Mac)**: verified in a Linux VM on this Mac, never native macOS verification. Each such import takes about 3 minutes more. If the import already stopped: `modjolt vm setup`, then `modjolt continue`. `modjolt vm status` shows the VM, `modjolt vm verify` runs the isolation self-test again, `modjolt vm remove` deletes it (Lima and its image cache stay yours). Not covered yet: mods built on other mods, a copy with other mods, Intel Macs.
+
+### Binaries install scripts would download (prefetch)
+
+Install scripts of someone else's packages run without network. Between the dependency download and those scripts, ModJolt itself fetches the few binaries its reviewed table names: Node.js headers 22.22.1 and 24.24.0 (for `node-gyp` builds) and canvas 3.2.3 prebuilt binaries (macOS and Linux, arm64 and x64). Each must match a sha256 pinned in the table, and the scripts get it read-only. chromedriver's own download is skipped. Any other downloader, version or platform fails closed: the install stops, names the package, and nothing is fetched for it. `modjolt install` lists each artifact and its status. Details: SECURITY.md, "Prefetch".
 
 ## Intel Macs
 

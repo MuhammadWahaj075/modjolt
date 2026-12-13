@@ -11,7 +11,7 @@ import {
 import { useState } from './use.mjs';
 import { configOverlay } from './overlay.mjs';
 import {
-  approveStep, BROWSER_REFUSED_NOTE, browserRefused, checkLeftovers, checksChanged, executionBlocked, describeFailure, describeFailures, failures, isApproved, knownGreen, lockedChanges, modState, relock, rememberPasses, resultsAt, runChecks, unsettledLines,
+  approveStep, BROWSER_REFUSED_NOTE, browserRefused, checkLeftovers, checksChanged, executionBlocked, describeFailure, describeFailures, failures, isApproved, knownGreen, lockedChanges, modState, relock, rememberPasses, resultsAt, runChecks, stateWord, unsettledLines,
 } from './checks.mjs';
 import {
   abortOp, commitMod, continueOp, foldInto, loadOp, proveAll, regenPatch, requireClean, requireNoOp,
@@ -710,11 +710,13 @@ export async function status(a, out) {
     const mod = loadMod(root, id);
     const st = modState(root, mod);
     const green = knownGreen(root, mod);
-    const bits = [(st.state === 'partly' ? 'PARTLY' : st.state.toUpperCase()).padEnd(10), `${st.proven} proven${st.guards ? `, ${st.guards} guard` : ''}`];
+    const bits = [stateWord(st).padEnd(10), `${st.proven} proven${st.guards ? `, ${st.guards} guard` : ''}`];
+    if (st.vm) bits.push(`browser checks (${[...st.names.vmProven, ...st.names.vmGuards].join(', ')}) ran in ModJolt's Linux VM on this Mac (${st.vm.chromium}), not on macOS`);
     if (mod.sameBehaviour?.length) bits.push(`${mod.sameBehaviour.length} change(s) recorded as not altering behaviour`);
     if (st.state === 'partly') bits.push(`its newest change is NOT proven (no check tells it from the mod as it was before): modjolt edit ${id}, add such a check, modjolt save`);
     if (st.state === 'incomplete') bits.push(`NOT VERIFIED: ${st.names.unsettled.join(', ')} neither proven nor a guard (no clear answer without the mod: not run or timed out): modjolt save ${id} on a quieter machine, or raise its time limit`);
-    if (mod.checks.length && green < mod.checks.length && !op) bits.push('not checked on this exact code yet (modjolt check)');
+    // a VM verdict holds only for exactly the code here now (checks.mjs modState): that is checked on this code
+    if (mod.checks.length && green < mod.checks.length && !op && !st.vm) bits.push('not checked on this exact code yet (modjolt check)');
     if (mod.requires.length) bits.push(`on top of ${mod.requires.map((r) => r.id || r).join(', ')}`);
     if (mod.origin) bits.push(isApproved(root, mod) ? (mod.origin.firstParty ? 'shipped with the tool' : (approvalOf(mod.origin.approval || mod.origin.hash)?.by === 'simulated' ? 'imported, approved in a SIMULATION (not by you)' : 'imported, approved by you')) : `imported; its checks run isolated. To run it as your app, approve it in your own terminal: ${approveStep(root, id)}`);
     if (lockedChanges(root, mod).length) bits.push(`saved checks were changed: modjolt check edit ${id} --reason "<why>", then modjolt save ${id}`);
@@ -750,7 +752,8 @@ export async function show(a, out) {
   const root = requireRoot();
   const id = checkId(a._[0]);
   const mod = loadMod(root, id);
-  out.lines.push(`${id}: ${modState(root, mod).state}`, ...unsettledLines(id, modState(root, mod)));
+  const st = modState(root, mod);
+  out.lines.push(`${id}: ${st.state === 'vm-verified' ? `${stateWord(st)} (browser checks ran in Debian in ModJolt's VM, ${st.vm.chromium}; not on macOS)` : st.state}`, ...unsettledLines(id, st));
   out.lines.push(...readIntent(root, id).split('\n').map((l) => `  ${l}`));
   for (const c of mod.checks) out.lines.push(`  check ${c.name}: ${c.run}`);
   out.lines.push(`  files: ${(mod.files || []).join(', ')}`);
@@ -786,8 +789,10 @@ export async function install(a, out) {
     return;
   }
   const r = await installIfChanged(root, cfg, '', { force: true });
-  out.lines.push(`✓ dependencies installed (${secs(r.ms)})${r.steps?.length ? ', isolated in two steps:' : ''}`);
+  out.lines.push(`✓ dependencies installed (${secs(r.ms)})${r.steps?.length ? `, isolated in ${r.steps.length === 3 ? 'three' : 'two'} steps:` : ''}`);
   for (const st of r.steps || []) out.lines.push(`    ${st.label}: ${secs(st.ms)}`);
+  // what ModJolt fetched for install scripts (prefetch.mjs): name, version, hash source, verified or refused
+  for (const l of r.prefetched || []) out.lines.push(`    prefetched ${l.name} ${l.version}${l.for ? ` (for ${l.for.join(', ')})` : ''}: ${l.status}; hash source: ${l.source}`);
   if (r.restored?.length) out.lines.push(`  the install rewrote ${r.restored.join(', ')}; put back as the app ships it, so it does not end up inside a mod.`);
   out.next = loadOp(root) ? 'modjolt continue' : cfg.order.length ? 'modjolt check' : 'for each change the user wants: modjolt new <mod-name> "<what they asked for>"';
 }

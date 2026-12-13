@@ -12,6 +12,7 @@ import { buildOutputsFor, markUntrusted, noSandboxWhy, safeEnv, sandboxed, sandb
 import { blockedAdvice, blockedWrites, leftoversBefore, retryWatcher } from './blocked.mjs';
 import { approvedHash, overlayPlanApproved } from './trust.mjs';
 import { planSpec } from './overlay.mjs';
+import { LABEL as VM_LABEL, vmVerdictFor } from './vm.mjs';
 
 const DEFAULT_TIMEOUT_S = 600;
 /** How long a build or check may go without progress (no output, almost no processor time) before it is stopped. */
@@ -254,6 +255,9 @@ export async function runChecks(root, cfg, ids, { only = null, useCache = true, 
           res.status = 'fail';
           res.reason = `the check changed the app's own files (${changed.slice(0, 5).join(', ')}${changed.length > 5 ? ', …' : ''}); a check must write only to $TMPDIR. Undo those changes (git status shows them) before going on`;
         }
+        // macOS: no browser where someone else's code is or was (macBrowserRefusal): the check did not run, so it
+        // is no answer about the code (never a proof, never remembered as a failure)
+        if (res.status === 'fail' && browserRefused([res]).length) { res.status = 'notrun'; res.reason = 'no browser for checks on this Mac'; }
         if (key && !isDirty(root)) {
           if (res.status === 'pass') cache[key] = { at: Date.now(), ms: r.ms };
           // a clear failure on a known code state is remembered too: it is what proves a mod later
@@ -386,9 +390,9 @@ export function describeFailure(f) {
  * were. A check that fails there is "proven"; one that passes both ways is a
  * guard. Needs a clean tree. Returns the names newly proven.
  */
-export async function proveChecks(root, cfg, mod, parentSha) {
+export async function proveChecks(root, cfg, mod, parentSha, { skip = [] } = {}) {
   const now = lockState(root, mod);
-  const need = mod.checks.filter((c) => !proofOf(root, mod, c.name, now)).map((c) => c.name);
+  const need = mod.checks.filter((c) => !proofOf(root, mod, c.name, now) && !skip.includes(c.name)).map((c) => c.name);
   if (!need.length) return [];
   if (isDirty(root)) throw new ApexError('internal: proof needs a clean tree');
   // What is already known about exactly the code without the mod is used as it
@@ -462,16 +466,28 @@ export function modState(root, mod, lastResults) {
   if (state === 'verified' && mod.ext) state = 'partly';
   // a declared check that is neither proven nor a guard gave no clear answer without the mod (it did not
   // run, its build failed, or it ran out of time): what it guards is unknown, so the mod is not verified (E56)
-  const unsettled = mod.checks.filter((c, i) => !kinds[i]).map((c) => c.name);
+  let unsettled = mod.checks.filter((c, i) => !kinds[i]).map((c) => c.name);
   if (unsettled.length) state = 'incomplete';
-  if (lastResults?.some((r) => r.status === 'fail' || r.status === 'timeout')) state = 'broken';
   const names = {
     proven: mod.checks.filter((c, i) => kinds[i] === 'proven').map((c) => c.name),
     guards: mod.checks.filter((c, i) => kinds[i] === 'guard').map((c) => c.name),
     unsettled,
   };
-  return { state, proven, guards, total: mod.checks.length, names };
+  // someone else's mod whose browser checks macOS refuses, verified in ModJolt's Linux VM on this Mac for exactly
+  // what is here now (src/vm.mjs): its own state, never VERIFIED alone. Proofs made on the Mac stay the Mac's.
+  let vm = null;
+  if ((state === 'incomplete' || state === 'unverified') && (vm = vmVerdictFor(root, mod)) && unsettled.every((n) => vm.proven.includes(n) || vm.guards.includes(n))) {
+    state = 'vm-verified';
+    names.vmProven = vm.proven;
+    names.vmGuards = vm.guards;
+    unsettled = names.unsettled = [];
+  } else vm = null;
+  if (lastResults?.some((r) => r.status === 'fail' || r.status === 'timeout')) state = 'broken';
+  return { state, proven: proven + (vm ? vm.proven.filter((n) => !names.proven.includes(n)).length : 0), guards: guards + (vm ? vm.guards.filter((n) => !names.guards.includes(n)).length : 0), total: mod.checks.length, names, ...(vm ? { vm: { chromium: vm.chromium, at: vm.at } } : {}) };
 }
+
+/** A state as it is shown: the VM's is never VERIFIED alone. */
+export const stateWord = (st) => (st.state === 'vm-verified' ? VM_LABEL : st.state === 'partly' ? 'PARTLY' : st.state.toUpperCase());
 
 /** What to tell about checks that are neither proven nor a guard: named, with what to do. Empty when there are none. */
 export function unsettledLines(id, st) {

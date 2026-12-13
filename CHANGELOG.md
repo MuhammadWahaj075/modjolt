@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+## 0.4.0-rc.3 (2026-12-13)
+
+Two additions, both reviewed, and two wording fixes; nothing else changes for apps, mods or approvals. See docs/UPGRADING.md.
+
+- **New (E61, "prefetch, then offline"):** isolated npm, pnpm and Yarn installs get a third step between the download and the offline install scripts: ModJolt itself fetches the binaries its reviewed table names (Node.js headers 22.22.1 and 24.24.0 for `node-gyp` builds; canvas 3.2.3 prebuilt binaries for macOS and Linux, arm64 and x64), each checked against a sha256 pinned in the table (Node.js: from signature-verified `SHASUMS256.txt`, fingerprints recorded), extracts with its own code, and gives them to the scripts step read-only (`npm_config_nodedir`, `npm_config_canvas_local_prebuilds`); chromedriver's download is skipped (`CHROMEDRIVER_SKIP_DOWNLOAD=true`). The scripts step keeps no network. Anything unpinned or mismatched is refused; `modjolt install` lists each artifact with its version, hash source and status, and an install script that still tries to download fails closed with the package named. See SECURITY.md "Prefetch". Tests: `test/prefetch.test.mjs`.
+- **Added (macOS, opt-in): browser checks of someone else's mods in ModJolt's own Linux VM.** `modjolt vm setup | status | verify | remove`. With the VM set up, an import or update that stops only on browser checks macOS refuses is verified in a throwaway Lima clone (Debian 13, ModJolt's Linux sandbox, Chromium's own sandbox on) from the exact bytes the person approved on the Mac, with isolation asserted before every run (N1-N6, N8, N9) and after it (N10), and N7 (a hostile browser check) at setup and `vm verify`. Only a verdict comes back, accepted only for the hash of the inputs the Mac computed; nothing built in the VM is used. The mod reads **VERIFIED (Linux VM on this Mac)** in status, show, export, the exported README and `use`, never VERIFIED alone; it stops being VM-verified when anything it was verified with changes. Without the VM nothing changes (the refusal now names `modjolt vm setup`). Docs: SECURITY.md, docs/PLATFORMS.md. Tests: `test/vm.test.mjs`.
+- **Fixed (macOS):** a browser check refused for someone else's code is recorded as not run (no answer), never as a failure: it is no longer remembered as a failure of that code state, and can never count as proof that a check fails without the mod.
+- **Fixed (wording):** `status` no longer says "not checked on this exact code yet" next to a mod VERIFIED (Linux VM on this Mac) (the VM verdict holds only for exactly the code there); the import line now says that browser checks macOS refuses run in ModJolt's Linux VM, when it is set up.
+
 ## 0.4.0-rc.1 (2026-12-13)
 
 The first release for Linux as well as macOS (Linux verified in virtual machines only; see `docs/PLATFORMS.md`), with Go, Rust and Python apps, config overlays, and the fix for the rc.23 macOS screen-capture gap. Moving from rc.23: `docs/MIGRATION.md`. Test counts per system for this exact commit are in the release notes.

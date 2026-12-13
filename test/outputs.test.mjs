@@ -309,8 +309,8 @@ test('an isolated install (someone else\'s code is or was in the app) runs the a
       sh(root, `${lock} >/dev/null 2>&1 && git add -A && ${G} commit -qm lock`);
       sb.markUntrusted(root);
       const how = installRun(root, root, { order: [] }, cmd);
-      assert.equal(how.steps.length, 2, 'two isolated steps');
-      for (const s of how.steps) {
+      assert.equal(how.steps.filter((s) => s.argv).length, 2, 'two isolated steps');
+      for (const s of how.steps.filter((x) => x.argv)) {
         const r = spawnSync(s.argv[0], s.argv.slice(1), { cwd: root, env: s.env || sb.safeEnv(), encoding: 'utf8' });
         // Linux: bubblewrap cannot refuse a name that does not exist yet; the new .husky is moved aside when
         // the step ends, and the step fails (macOS refuses the write itself, and the script goes on)
