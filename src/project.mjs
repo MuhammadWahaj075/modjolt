@@ -6,7 +6,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { ApexError, execLogged, git, listFiles, readJson, run, secs, sha256, tail, writeJson } from './util.mjs';
-import { markUntrusted, noSandboxWhy, safeEnv, sandboxKind, sandboxed, taintedProject, zoneEnv } from './sandbox.mjs';
+import { markUntrusted, noSandboxWhy, prefetchHome, safeEnv, sandboxKind, sandboxed, taintedProject, zoneEnv } from './sandbox.mjs';
+import { failedDownloader, prefetch } from './prefetch.mjs';
 import { DRIVER, Refusal, parseLockCommand, readLock } from './pylock.mjs';
 import { pickPython } from './pyseal.mjs';
 
@@ -748,12 +749,23 @@ export function installRun(project, where, cfg, cmd, opts = {}) {
     if (!split) throw new ApexError(`Dependencies were not installed: with someone else's code in this app now or before, ModJolt installs only with ${SUPPORTED}, in its two isolated steps (a download that runs no code, then the rest without network), and this install command is not one of those: ${cmd}. Nothing ran.`, 'set one of those install commands: modjolt config install "<command>"   then: modjolt install   (or remove the mod)', 2);
     markUntrusted(project);
     const npmLike = ['npm', 'pnpm', 'yarn'].includes(split.pm);
-    return { steps: [
+    const scripts = { label: npmLike ? 'install scripts (no network)' : `offline step (${split.pm}: no network)`, argv: sandboxed(split.scripts, { root: where, net: false, install: true }), env: safeEnv() };
+    const how = { steps: [
       // a network failure is retried once, in the same isolated step and the same zone (what the first try
       // already downloaded and checked against the lock file is kept; nothing from any other zone is used)
       { label: npmLike ? 'download (https to package registries, no install scripts)' : `download (${split.pm}: https to package hosts, pinned by the lock file, nothing built or run)`, argv: sandboxed(split.fetch, { root: where, net: 'fetch', install: true }), env: safeEnv(), retryOnNetwork: true },
-      { label: npmLike ? 'install scripts (no network)' : `offline step (${split.pm}: no network)`, argv: sandboxed(split.scripts, { root: where, net: false, install: true }), env: safeEnv() },
+      scripts,
     ] };
+    // npm, pnpm, Yarn: between the two, ModJolt itself fetches what its reviewed table names, checked against pinned
+    // sha256s, read-only to the scripts step, which keeps no network (prefetch.mjs; docs/SECURITY.md "Prefetch")
+    if (npmLike) how.steps.splice(1, 0, { label: 'prefetch (ModJolt only: reviewed list, pinned sha256)', run: async () => {
+      const p = await prefetch(app, { store: prefetchHome(), ...opts.prefetch });
+      how.prefetched = p.report;
+      Object.assign(scripts.env, p.env);
+      if (p.dirs.length) scripts.argv = sandboxed(split.scripts, { root: where, net: false, install: true, readDirs: p.dirs });
+      return p.report.map((l) => `${l.name} ${l.version}${l.for ? ` (for ${l.for.join(', ')})` : ''}: ${l.status}${l.sha256 ? ` sha256 ${l.sha256}` : ''}; hash source: ${l.source}\n`).join('');
+    } });
+    return how;
   }
   // your own app, with nothing of anyone else's in it: a python-lock install runs the same two steps, not isolated
   if (parseLockCommand(cmd)) {
@@ -777,6 +789,15 @@ export async function runInstallSteps(how, { cwd, timeoutMs, logFile }) {
   const done = [];
   for (const st of how.steps) {
     const ts = Date.now();
+    if (st.run) {
+      // ModJolt's own code, in this process (never anything from the app); its failures are recorded, not thrown
+      let text;
+      try { text = await st.run(); } catch (e) { text = `${e.message}\n`; }
+      r = { code: 0 };
+      all += `=== ${st.label}\n${text}`;
+      done.push({ label: st.label, ms: Date.now() - ts, code: 0 });
+      continue;
+    }
     for (let attempt = 1; ; attempt++) {
       r = await execLogged(st.argv[0], st.argv.slice(1), { cwd, env: st.env, timeoutMs: Math.max(1000, timeoutMs - (Date.now() - t0)), logFile });
       const text = fs.readFileSync(logFile, 'utf8');
@@ -788,6 +809,15 @@ export async function runInstallSteps(how, { cwd, timeoutMs, logFile }) {
   }
   fs.writeFileSync(logFile, all);
   return { ...r, steps: done };
+}
+
+/** The offline scripts step failed for want of network: which package tried to download (where the log shows it), or ''. */
+export function downloaderNote(log, how) {
+  const last = how.steps.length > 1 ? log.slice(log.lastIndexOf('\n=== ') + 1) : '';
+  if (!/^=== install scripts/.test(last) || !(NETWORK_ERROR.test(last) || /ENETUNREACH|connect EPERM|getaddrinfo/.test(last))) return '';
+  const dl = failedDownloader(last);
+  const refused = (how.prefetched || []).filter((l) => l.status.startsWith('refused')).map((l) => `${l.name} ${l.version}: ${l.status.slice(9)}`);
+  return `\n  ${dl || 'a package'} tried to download during its install script. Install scripts here have no network, and ${dl || 'what it fetches'} is not in ModJolt's reviewed download list${refused.length ? ` (refused: ${refused.join('; ')})` : ''}, so it fails closed.`;
 }
 
 export async function installIfChanged(root, cfg, before, { force = false } = {}) {
@@ -824,8 +854,9 @@ export async function installIfChanged(root, cfg, before, { force = false } = {}
       // isolated, nothing is built while downloading: a package with no wheel for this Python stops it
       : /marked as `--no-build` but has no binary distribution/.test(log) ? 'a package has no ready-made wheel for this Python, and ModJolt never builds one while downloading. Pick a Python version it has wheels for, e.g.: modjolt config install "UV_PROJECT_ENVIRONMENT=.apex/venv uv sync --frozen --python 3.13"   then: modjolt install'
       : 'fix the install command with: modjolt config install "<command>"   then: modjolt install';
+    const why = downloaderNote(log, how);
     throw new ApexError(
-      `install ${r.timedOut ? `did not finish in ${limit}s` : 'failed'} (${cmd}):\n${errs || tail(log, 8)}\n  full output: ${logFile}`, hint,
+      `install ${r.timedOut ? `did not finish in ${limit}s` : 'failed'} (${cmd}):${why}\n${errs || tail(log, 8)}\n  full output: ${logFile}`, hint,
     );
   }
   // An install must not change the app's own files (a rewritten lock file would
@@ -834,7 +865,7 @@ export async function installIfChanged(root, cfg, before, { force = false } = {}
   if (touched.length) git(root, ['checkout', '--', ...touched], { ok: true });
   // remembered together with what was installed, so the same install is not repeated
   fs.writeFileSync(path.join(adir(root), 'installed'), `${sha256(cmd + lockHash(root))}\n`);
-  return { ran: true, ms: Date.now() - t0, restored: touched, steps: how.steps.length > 1 ? r.steps : [] };
+  return { ran: true, ms: Date.now() - t0, restored: touched, steps: how.steps.length > 1 ? r.steps : [], prefetched: how.prefetched || [] };
 
 }
 

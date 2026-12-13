@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **New (E61, "prefetch, then offline"):** isolated npm, pnpm and Yarn installs get a third step between the download and the offline install scripts: ModJolt itself fetches the binaries its reviewed table names (Node.js headers 22.22.1 and 24.24.0 for `node-gyp` builds; canvas 3.2.3 prebuilt binaries for macOS and Linux, arm64 and x64), each checked against a sha256 pinned in the table (Node.js: from signature-verified `SHASUMS256.txt`, fingerprints recorded), extracts with its own code, and gives them to the scripts step read-only (`npm_config_nodedir`, `npm_config_canvas_local_prebuilds`); chromedriver's download is skipped (`CHROMEDRIVER_SKIP_DOWNLOAD=true`). The scripts step keeps no network. Anything unpinned or mismatched is refused; `modjolt install` lists each artifact with its version, hash source and status, and an install script that still tries to download fails closed with the package named. See SECURITY.md "Prefetch". Tests: `test/prefetch.test.mjs`.
+
 ## 0.4.0-rc.1 (2026-12-13)
 
 The first release for Linux as well as macOS (Linux verified in virtual machines only; see `docs/PLATFORMS.md`), with Go, Rust and Python apps, config overlays, and the fix for the rc.23 macOS screen-capture gap. Moving from rc.23: `docs/MIGRATION.md`. Test counts per system for this exact commit are in the release notes.
