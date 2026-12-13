@@ -14,7 +14,7 @@ import {
   DEPENDENCY_FILE, ID_RE, adir, apexHome, checkId, findRoot, loadCfg, loadMod, modDir, ownContentHash, readIntent, requireRoot, saveCfg, saveMod, unreviewed,
 } from './project.mjs';
 import { approveStep, isApproved, lockedChanges, modState, overlayPlansWaiting, proofOf, unsettledLines } from './checks.mjs';
-import { IMAGE as VM_IMAGE, LABEL as VM_LABEL } from './vm.mjs';
+import { IMAGE as VM_IMAGE, LABEL as VM_LABEL, vmReady } from './vm.mjs';
 import { SIMULATION, agentContext, approvalOf, approvedHash, overlayPlanApproved, recordApprovals, recordOverlayPlanApprovals } from './trust.mjs';
 import { loadOp, requireClean, requireNoOp, stackCommits, startOp } from './stack.mjs';
 import { OUTPUT_NAMES, activeHome, noSandboxWhy, sandboxKind } from './sandbox.mjs';
@@ -923,7 +923,7 @@ export async function importCmd(a, out) {
     }
     const ids = staged.map((s) => s.v.mod.id);
     const added = ids.filter((i) => !replacing.has(i));
-    out.lines.push(`${replacing.size ? `replacing ${[...replacing].join(', ')}${added.length ? ' and ' : ''}` : ''}${added.length ? `adding ${added.join(', ')}` : ''} — checks run isolated (${sandboxKind() || 'no sandbox: only your own and first-party mods'}: no network, no access to your secrets)…`);
+    out.lines.push(`${replacing.size ? `replacing ${[...replacing].join(', ')}${added.length ? ' and ' : ''}` : ''}${added.length ? `adding ${added.join(', ')}` : ''} — checks run isolated (${sandboxKind() || 'no sandbox: only your own and first-party mods'}: no network, no access to your secrets)${process.platform === 'darwin' && vmReady().ok ? "; browser checks macOS refuses run in ModJolt's Linux VM on this Mac instead" : ''}…`);
     await startOp(root, cfg, { type: 'import', note: ids.join(', '), base: cfg.base, order: [...cfg.order, ...added] }, out);
     if (out.code && theirBuild && loadOp(root)) {
       // the likeliest cause, with the exact way out: a build command runs isolated like the checks themselves

@@ -191,6 +191,7 @@ test('macOS, someone else\'s browser-check mod: without the VM, exactly the refu
   const st = p.run(['status']);
   assert.match(st.out, /pagecheck\s+VERIFIED \(Linux VM on this Mac\) · 1 proven · browser checks \(page\) ran in ModJolt's Linux VM/);
   assert.doesNotMatch(st.out, /pagecheck\s+VERIFIED\s+·/, 'never VERIFIED alone');
+  assert.doesNotMatch(st.out, /not checked on this exact code yet/, 'a VM verdict holds for exactly this code');
   const js = JSON.parse(p.run(['status', '--json']).out);
   assert.equal(js.mods[0].state, 'vm-verified');
   assert.match(p.run(['show', 'pagecheck']).out, /^pagecheck: VERIFIED \(Linux VM on this Mac\) \(browser checks ran in Debian/m);

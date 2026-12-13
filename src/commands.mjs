@@ -715,7 +715,8 @@ export async function status(a, out) {
     if (mod.sameBehaviour?.length) bits.push(`${mod.sameBehaviour.length} change(s) recorded as not altering behaviour`);
     if (st.state === 'partly') bits.push(`its newest change is NOT proven (no check tells it from the mod as it was before): modjolt edit ${id}, add such a check, modjolt save`);
     if (st.state === 'incomplete') bits.push(`NOT VERIFIED: ${st.names.unsettled.join(', ')} neither proven nor a guard (no clear answer without the mod: not run or timed out): modjolt save ${id} on a quieter machine, or raise its time limit`);
-    if (mod.checks.length && green < mod.checks.length && !op) bits.push('not checked on this exact code yet (modjolt check)');
+    // a VM verdict holds only for exactly the code here now (checks.mjs modState): that is checked on this code
+    if (mod.checks.length && green < mod.checks.length && !op && !st.vm) bits.push('not checked on this exact code yet (modjolt check)');
     if (mod.requires.length) bits.push(`on top of ${mod.requires.map((r) => r.id || r).join(', ')}`);
     if (mod.origin) bits.push(isApproved(root, mod) ? (mod.origin.firstParty ? 'shipped with the tool' : (approvalOf(mod.origin.approval || mod.origin.hash)?.by === 'simulated' ? 'imported, approved in a SIMULATION (not by you)' : 'imported, approved by you')) : `imported; its checks run isolated. To run it as your app, approve it in your own terminal: ${approveStep(root, id)}`);
     if (lockedChanges(root, mod).length) bits.push(`saved checks were changed: modjolt check edit ${id} --reason "<why>", then modjolt save ${id}`);

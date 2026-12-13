@@ -16,6 +16,13 @@ The previous version stays in `~/.local/share/modjolt/<previous>`. Your apps, mo
 
 After an upgrade, the remembered results of every check are forgotten, because they are tied to the tool's version. The next `modjolt check` or `modjolt save` runs them again. That is slower once, and it is deliberate.
 
+## From 0.4.0-rc.2 to 0.4.0-rc.3
+
+Nothing to migrate: apps, mods, approvals and exports are unchanged, and nothing new runs unless you ask for it. Two additions:
+
+- **macOS, opt-in:** browser checks of someone else's mods can be verified in ModJolt's own Linux VM. Install Lima yourself (`brew install lima`), then `modjolt vm setup` once (about 0.4 GB, about 3.5 minutes). An import that stopped on refused browser checks can then go on: `modjolt continue`. Such mods read **VERIFIED (Linux VM on this Mac)**, never VERIFIED on macOS. `modjolt vm remove` deletes the VM. Without it, nothing changes. See [PLATFORMS.md](PLATFORMS.md).
+- **Prefetch:** isolated installs now get the few binaries ModJolt's reviewed table names (Node.js headers, canvas prebuilt binaries), checked against pinned hashes; install scripts still run without network, and any other download fails closed with the package named. An app whose install failed on such a download in rc.2 may now install: `modjolt install`.
+
 ## From 0.4.0-rc.1 to 0.4.0-rc.2
 
 One fix, nothing else: a check that did not complete on the app without the mod is no longer dropped in silence. Such a mod now shows **INCOMPLETE**, not VERIFIED. After upgrading, run `modjolt status` in each app folder; for any mod shown INCOMPLETE, run `modjolt save <mod>` on a quieter machine. Details and what to do if it times out again: [MODJOLT-2026-002](advisories/MODJOLT-2026-002.md).
