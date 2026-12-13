@@ -1417,7 +1417,9 @@ test('activation download: a network failure is retried once in the same isolate
   fs.mkdirSync(path.join(p.root, '.apex', 'mods', 'theirs'), { recursive: true });
   fs.writeFileSync(path.join(p.root, '.apex', 'mods', 'theirs', 'mod.json'), JSON.stringify({ id: 'theirs', origin: { source: 'https://github.com/x/y', hash: 'h' }, files: [] }));
   const how = installRun(p.root, p.root, { order: ['theirs'], commands: {} }, 'yarn install --frozen-lockfile');
-  const [dl, sc] = how.steps;
+  // (between them, ModJolt's own prefetch step, in-process: no argv, nothing of the app runs; test/prefetch.test.mjs)
+  assert.deepEqual(how.steps.map((s) => !!s.run), [false, true, false]);
+  const [dl, sc] = how.steps.filter((s) => s.argv);
   assert.equal(dl.retryOnNetwork, true);
   assert.ok(!sc.retryOnNetwork);
   if (process.platform === 'darwin') {

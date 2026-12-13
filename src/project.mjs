@@ -814,7 +814,8 @@ export async function runInstallSteps(how, { cwd, timeoutMs, logFile }) {
 /** The offline scripts step failed for want of network: which package tried to download (where the log shows it), or ''. */
 export function downloaderNote(log, how) {
   const last = how.steps.length > 1 ? log.slice(log.lastIndexOf('\n=== ') + 1) : '';
-  if (!/^=== install scripts/.test(last) || !(NETWORK_ERROR.test(last) || /ENETUNREACH|connect EPERM|getaddrinfo/.test(last))) return '';
+  // (error codes as Node prints them, in capitals: a stack trace's "eNotFound" is not one)
+  if (!/^=== install scripts/.test(last) || !/\b(EAI_AGAIN|ENOTFOUND|ECONNREFUSED|ECONNRESET|ETIMEDOUT|ENETUNREACH)\b|getaddrinfo|connect EPERM/.test(last)) return '';
   const dl = failedDownloader(last);
   const refused = (how.prefetched || []).filter((l) => l.status.startsWith('refused')).map((l) => `${l.name} ${l.version}: ${l.status.slice(9)}`);
   return `\n  ${dl || 'a package'} tried to download during its install script. Install scripts here have no network, and ${dl || 'what it fetches'} is not in ModJolt's reviewed download list${refused.length ? ` (refused: ${refused.join('; ')})` : ''}, so it fails closed.`;

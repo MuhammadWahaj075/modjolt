@@ -256,6 +256,9 @@ assert.equal(r.code, 0, fs.readFileSync(log, 'utf8'));
   how2.steps.shift();
   const r2 = await project.runInstallSteps(how2, { cwd: root, timeoutMs: 300000, logFile: log });
   assert.notEqual(r2.code, 0, 'fails closed');
+  // a build that fails for another reason is not blamed on the network (node-gyp 8 on Python 3.12+, Linux rc.3 lab)
+  const other = '=== install scripts (no network)\nnpm error path /a/node_modules/cpu-features\nnpm error     at eNotFound (x.js:1)\nnpm error ModuleNotFoundError: No module named \'distutils\'\n';
+  assert.equal(project.downloaderNote(other, how2), '');
   assert.match(project.downloaderNote(fs.readFileSync(log, 'utf8'), how2), /grabber tried to download during its install script\. Install scripts here have no network, and grabber is not in ModJolt's reviewed download list/);
 });
 
