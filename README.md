@@ -48,11 +48,11 @@ People asked these apps for these features, often for years. Each mod below adds
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <a href="https://github.com/modjolt/drawdb-crows-foot"><img src="docs/catalog/cards/crows-foot.jpg" alt="Screenshot: drawDB with the crows-foot mod. Draw relationships in crow's foot notation." width="100%"></a><br>
-      <strong>drawDB</strong><br>
-      Relationships showed only 1 and n labels. Now crow's foot notation, from the View menu.<br>
-      <a href="https://github.com/modjolt/drawdb-crows-foot"><strong>Get the mod →</strong></a><br>
-      <sub>Verified on v1.9.0 · asked for in <a href="https://github.com/drawdb-io/drawdb/issues/301">drawdb#301</a></sub>
+      <a href="https://github.com/modjolt/cyberchef-zstd"><img src="docs/catalog/cards/zstd.jpg" alt="Screenshot: CyberChef with the zstd mod. Open .zst files right in CyberChef." width="100%"></a><br>
+      <strong>CyberChef</strong><br>
+      Zstandard is everywhere, but CyberChef couldn't read it. Now Zstd Decompress and Compress sit in the Compression category.<br>
+      <a href="https://github.com/modjolt/cyberchef-zstd"><strong>Get the mod →</strong></a><br>
+      <sub>Verified on v11.7.0 · asked for in <a href="https://github.com/gchq/CyberChef/issues/1470">CyberChef#1470</a></sub>
     </td>
     <td width="50%" valign="top">
       <a href="https://github.com/modjolt/json-server-delay"><img src="docs/catalog/cards/delay.jpg" alt="Screenshot: json-server with the delay mod. Test your front end against a slow API." width="100%"></a><br>
@@ -64,25 +64,25 @@ People asked these apps for these features, often for years. Each mod below adds
   </tr>
   <tr>
     <td width="50%" valign="top">
+      <a href="https://github.com/modjolt/drawdb-crows-foot"><img src="docs/catalog/cards/crows-foot.jpg" alt="Screenshot: drawDB with the crows-foot mod. Draw relationships in crow's foot notation." width="100%"></a><br>
+      <strong>drawDB</strong><br>
+      Relationships showed only 1 and n labels. Now crow's foot notation, from the View menu.<br>
+      <a href="https://github.com/modjolt/drawdb-crows-foot"><strong>Get the mod →</strong></a><br>
+      <sub>Verified on v1.9.0 · asked for in <a href="https://github.com/drawdb-io/drawdb/issues/301">drawdb#301</a></sub>
+    </td>
+    <td width="50%" valign="top">
       <a href="https://github.com/modjolt/homer-collapsible-groups"><img src="docs/catalog/cards/collapsible-groups.jpg" alt="Screenshot: Homer with the collapsible-groups mod. Collapse the dashboard groups you don't need." width="100%"></a><br>
       <strong>Homer</strong><br>
       Too many groups on one dashboard. Now a click on a title folds it away.<br>
       <a href="https://github.com/modjolt/homer-collapsible-groups"><strong>Get the mod →</strong></a><br>
       <sub>Verified on v26.12.1 · asked for in <a href="https://github.com/homer-dashboard/homer/issues/161">homer#161</a></sub>
     </td>
-    <td width="50%" valign="top">
-      <a href="https://github.com/modjolt/cyberchef-brotli"><img src="docs/catalog/cards/brotli.jpg" alt="Screenshot: CyberChef with the brotli mod. Compress and decompress Brotli in the browser." width="100%"></a><br>
-      <strong>CyberChef</strong><br>
-      CyberChef had no Brotli operations. Now it decompresses and compresses Brotli.<br>
-      <a href="https://github.com/modjolt/cyberchef-brotli"><strong>Get the mod →</strong></a><br>
-      <sub>Verified on v11.7.0 · asked for in <a href="https://github.com/gchq/CyberChef/issues/914">CyberChef#914</a></sub>
-    </td>
   </tr>
 </table>
 
 *Real screenshots of each mod running in its app, taken during the mod's verification run.*
 
-**[See all 16 mods for 11 apps ↓](#the-catalog)**
+**[See all 17 mods for 11 apps ↓](#the-catalog)**
 <!-- FEATURED_MODS:END -->
 
 <a name="keep-it"></a>
@@ -261,10 +261,11 @@ Each mod's checks run again on the new version. If a check fails, your agent can
 |  | [arrowhead-size](https://github.com/modjolt/excalidraw-arrowhead-size) | Small / Medium / Large arrowheads per arrow, from the properties panel; Medium is stock; saved in the drawing. | v0.18.1 |
 |  | [paste-table](https://github.com/modjolt/excalidraw-paste-table) | Paste cells copied from a spreadsheet (Google Sheets, Excel) as a grouped hand-drawn table; chart pasting, text and elements unchanged. | v0.18.1 |
 |  | [corner-roundness](https://github.com/modjolt/excalidraw-corner-radius) | Small, medium or large corner radius for round rectangles, per rectangle. | v0.18.1 |
+| **[CyberChef](https://github.com/gchq/CyberChef)** | [brotli](https://github.com/modjolt/cyberchef-brotli) | Brotli Compress and Brotli Decompress operations in CyberChef, lazily loaded. | v11.7.0 |
+|  | [zstd](https://github.com/modjolt/cyberchef-zstd) | Zstd Compress and Decompress operations in CyberChef, with Detect File Type and Magic support. | v11.7.0 |
 | **[Swagger UI](https://github.com/swagger-api/swagger-ui)** | [oauth-scopes](https://github.com/modjolt/swagger-ui-oauth-scopes) | The OAuth scopes each operation requires, shown next to its padlock in Swagger UI. | v5.36.0 |
 |  | [model-links](https://github.com/modjolt/swagger-ui-model-links) | Deep links to schemas in Swagger UI: a URL per schema and a jump icon next to every $ref type. | v5.36.0 |
 | **[ChartDB](https://github.com/chartdb/chartdb)** | [comments-on-diagram](https://github.com/modjolt/chartdb-table-comments) | Table and column comments written on the ChartDB diagram (and in image exports). | v1.21.0 |
-| **[CyberChef](https://github.com/gchq/CyberChef)** | [brotli](https://github.com/modjolt/cyberchef-brotli) | Brotli Compress and Brotli Decompress operations in CyberChef, lazily loaded. | v11.7.0 |
 | **[drawDB](https://github.com/drawdb-io/drawdb)** | [crows-foot](https://github.com/modjolt/drawdb-crows-foot) | Crow's foot notation for relationships in drawDB (View > Crow's foot notation). | v1.9.0 |
 | **[Flame](https://github.com/pawelmalak/flame)** | [simple-icons](https://github.com/modjolt/flame-simple-icons) | Brand icons from Simple Icons (si:github) for Flame apps and bookmarks, drawn like its Material Design icons. | v2.4.0 |
 | **[Homer](https://github.com/homer-dashboard/homer)** | [collapsible-groups](https://github.com/modjolt/homer-collapsible-groups) | Collapsible service groups in the Homer dashboard, remembered per group; collapsed: true in config. | v26.12.1 |
