@@ -82,7 +82,7 @@ People asked these apps for these features, often for years. Each mod below adds
 
 *Real screenshots of each mod running in its app, taken during the mod's verification run.*
 
-**[See all 26 mods for 18 apps ↓](#the-catalog)**
+**[See all 30 mods for 22 apps ↓](#the-catalog)**
 <!-- FEATURED_MODS:END -->
 
 <a name="keep-it"></a>
@@ -271,7 +271,9 @@ Each mod's checks run again on the new version. If a check fails, your agent can
 |  | [example-placeholders](https://github.com/modjolt/swagger-ui-example-placeholders) | Parameter examples show as placeholders in Try it out instead of being sent as values; defaults still fill in. | v5.36.0 |
 | **[ATT&CK Navigator](https://github.com/mitre-attack/attack-navigator)** | [start-view](https://github.com/modjolt/attack-navigator-start-view) | Choose ATT&CK Navigator's matrix layout from the link or config.json, and its starting theme from config.json. | v5.3.2 |
 | **[ChartDB](https://github.com/chartdb/chartdb)** | [comments-on-diagram](https://github.com/modjolt/chartdb-table-comments) | Table and column comments written on the ChartDB diagram (and in image exports). | v1.21.0 |
+| **[commitizen](https://github.com/commitizen/cz-cli)** | [hook-first](https://github.com/modjolt/cz-cli-hook-first) | Run the git pre-commit hook before the commitizen prompt, so a failing hook doesn't discard your message. | v6.1.0 |
 | **[cryptii](https://github.com/cryptii/cryptii)** | [base58](https://github.com/modjolt/cryptii-base58) | Base58 and Base58Check encoding in cryptii, with Bitcoin, Flickr, Ripple or custom alphabets. | v4.0.11 |
+| **[Docusaurus](https://github.com/facebook/docusaurus)** | [code-wrap-default](https://github.com/modjolt/docusaurus-code-wrap-default) | A site-wide option to wrap Docusaurus code blocks by default, keeping the per-block toggle. | v3.10.2 |
 | **[drawDB](https://github.com/drawdb-io/drawdb)** | [crows-foot](https://github.com/modjolt/drawdb-crows-foot) | Crow's foot notation for relationships in drawDB (View > Crow's foot notation). | v1.9.0 |
 | **[Flame](https://github.com/pawelmalak/flame)** | [simple-icons](https://github.com/modjolt/flame-simple-icons) | Brand icons from Simple Icons (si:github) for Flame apps and bookmarks, drawn like its Material Design icons. | v2.4.0 |
 | **[GraphQL Voyager](https://github.com/APIs-guru/graphql-voyager)** | [export-image](https://github.com/modjolt/graphql-voyager-export-image) | Export GraphQL Voyager's schema graph as a self-contained SVG or a PNG at 1x/2x/4x. | v2.1.0 |
@@ -279,7 +281,9 @@ Each mod's checks run again on the new version. If a check fails, your agent can
 | **[Homer](https://github.com/homer-dashboard/homer)** | [collapsible-groups](https://github.com/modjolt/homer-collapsible-groups) | Collapsible service groups in the Homer dashboard, remembered per group; collapsed: true in config. | v26.12.1 |
 | **[IT Tools](https://github.com/CorentinTh/it-tools)** | [uuid-v6-v7](https://github.com/modjolt/it-tools-uuid-v6-v7) | UUID v6 and v7 (RFC 9562) in the IT Tools UUID generator, in creation order. | v2024.10.22-7ca5933 |
 | **[json-server](https://github.com/typicode/json-server)** | [delay](https://github.com/modjolt/json-server-delay) | A `--delay` option (in milliseconds) for json-server v1, removed upstream, to test front ends against a slow API. | v1.0.0-beta.15 |
+| **[Mermaid](https://github.com/mermaid-js/mermaid)** | [er-not-null](https://github.com/modjolt/mermaid-er-not-null) | An NN (NOT NULL) attribute key in Mermaid erDiagram, alongside PK, FK and UK. | mermaid@12.4.1 |
 | **[Netron](https://github.com/lutzroeder/netron)** | [tensor-heatmap](https://github.com/modjolt/netron-tensor-heatmap) | See a weight tensor as a colour heatmap under its values in Netron's sidebar. | v9.4.0 |
+| **[npm-check-updates](https://github.com/raineorshine/npm-check-updates)** | [changelog-links](https://github.com/modjolt/npm-check-updates-changelog-links) | Changelog or release-notes links for each package npm-check-updates wants to upgrade. | v23.1.1 |
 | **[reveal.js](https://github.com/hakimel/reveal.js)** | [default-background](https://github.com/modjolt/revealjs-default-background) | One default background on .slides for every slide in reveal.js; a slide's own background still wins. | 6.0.2 |
 | **[SVGOMG](https://github.com/jakearchibald/svgomg)** | [remove-data-attrs](https://github.com/modjolt/svgomg-remove-data-attrs) | A Remove data-* attributes switch in SVGOMG, off by default, for the data-name clutter Illustrator and Figma write. | main@f925656 |
 | **[TensorFlow Playground](https://github.com/tensorflow/playground)** | [custom-data](https://github.com/modjolt/playground-custom-data) | Load your own CSV or JSON points into TensorFlow Playground and train on them. | 02469bd |

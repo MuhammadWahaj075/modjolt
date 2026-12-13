@@ -1,6 +1,6 @@
 # The ModJolt catalog
 
-26 official mods for 18 open-source apps. Each one answers a real request from that app's community, is verified on the exact app version shown (its check fails on the stock app and passes with the mod), and has a copy-paste install request on its own page.
+30 official mods for 22 open-source apps. Each one answers a real request from that app's community, is verified on the exact app version shown (its check fails on the stock app and passes with the mod), and has a copy-paste install request on its own page.
 
 Official mods are published by ModJolt; they are not made or endorsed by the apps' projects, and verification is not a security review. Community mods live in their authors' own repositories: [browse by topic](https://github.com/search?q=topic%3Amodjolt-mod+is%3Apublic+fork%3Atrue+-user%3Amodjolt&type=repositories).
 
@@ -42,11 +42,23 @@ Official mods are published by ModJolt; they are not made or endorsed by the app
 |---|---|---|---|
 | [comments-on-diagram](https://github.com/modjolt/chartdb-table-comments) | Table and column comments written on the ChartDB diagram (and in image exports). | v1.21.0 | [chartdb#186](https://github.com/chartdb/chartdb/issues/186) |
 
+**commitizen** &nbsp;<sub>[commitizen/cz-cli](https://github.com/commitizen/cz-cli) · 1 mod</sub>
+
+| Mod | What you get | Verified on | Requested in |
+|---|---|---|---|
+| [hook-first](https://github.com/modjolt/cz-cli-hook-first) | Run the git pre-commit hook before the commitizen prompt, so a failing hook doesn't discard your message. | v6.1.0 | [cz-cli#604](https://github.com/commitizen/cz-cli/issues/604) |
+
 **cryptii** &nbsp;<sub>[cryptii/cryptii](https://github.com/cryptii/cryptii) · 1 mod</sub>
 
 | Mod | What you get | Verified on | Requested in |
 |---|---|---|---|
 | [base58](https://github.com/modjolt/cryptii-base58) | Base58 and Base58Check encoding in cryptii, with Bitcoin, Flickr, Ripple or custom alphabets. | v4.0.11 | [cryptii#96](https://github.com/cryptii/cryptii/issues/96) |
+
+**Docusaurus** &nbsp;<sub>[facebook/docusaurus](https://github.com/facebook/docusaurus) · 1 mod</sub>
+
+| Mod | What you get | Verified on | Requested in |
+|---|---|---|---|
+| [code-wrap-default](https://github.com/modjolt/docusaurus-code-wrap-default) | A site-wide option to wrap Docusaurus code blocks by default, keeping the per-block toggle. | v3.10.2 | [docusaurus#7875](https://github.com/facebook/docusaurus/issues/7875) |
 
 **drawDB** &nbsp;<sub>[drawdb-io/drawdb](https://github.com/drawdb-io/drawdb) · 1 mod</sub>
 
@@ -90,11 +102,23 @@ Official mods are published by ModJolt; they are not made or endorsed by the app
 |---|---|---|---|
 | [delay](https://github.com/modjolt/json-server-delay) | A `--delay` option (in milliseconds) for json-server v1, removed upstream, to test front ends against a slow API. | v1.0.0-beta.15 | [json-server#1545](https://github.com/typicode/json-server/issues/1545), [json-server#1534](https://github.com/typicode/json-server/issues/1534) |
 
+**Mermaid** &nbsp;<sub>[mermaid-js/mermaid](https://github.com/mermaid-js/mermaid) · 1 mod</sub>
+
+| Mod | What you get | Verified on | Requested in |
+|---|---|---|---|
+| [er-not-null](https://github.com/modjolt/mermaid-er-not-null) | An NN (NOT NULL) attribute key in Mermaid erDiagram, alongside PK, FK and UK. | mermaid@12.4.1 | [mermaid#4429](https://github.com/mermaid-js/mermaid/issues/4429) |
+
 **Netron** &nbsp;<sub>[lutzroeder/netron](https://github.com/lutzroeder/netron) · 1 mod</sub>
 
 | Mod | What you get | Verified on | Requested in |
 |---|---|---|---|
 | [tensor-heatmap](https://github.com/modjolt/netron-tensor-heatmap) | See a weight tensor as a colour heatmap under its values in Netron's sidebar. | v9.4.0 | [netron#65](https://github.com/lutzroeder/netron/issues/65) |
+
+**npm-check-updates** &nbsp;<sub>[raineorshine/npm-check-updates](https://github.com/raineorshine/npm-check-updates) · 1 mod</sub>
+
+| Mod | What you get | Verified on | Requested in |
+|---|---|---|---|
+| [changelog-links](https://github.com/modjolt/npm-check-updates-changelog-links) | Changelog or release-notes links for each package npm-check-updates wants to upgrade. | v23.1.1 | [npm-check-updates#570](https://github.com/raineorshine/npm-check-updates/issues/570) |
 
 **reveal.js** &nbsp;<sub>[hakimel/reveal.js](https://github.com/hakimel/reveal.js) · 1 mod</sub>
 
