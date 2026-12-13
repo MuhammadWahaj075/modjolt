@@ -312,12 +312,15 @@ test('an isolated install (someone else\'s code is or was in the app) runs the a
       assert.equal(how.steps.length, 2, 'two isolated steps');
       for (const s of how.steps) {
         const r = spawnSync(s.argv[0], s.argv.slice(1), { cwd: root, env: s.env || sb.safeEnv(), encoding: 'utf8' });
-        assert.equal(r.status, 0, `${s.label}: ${r.stdout}${r.stderr}`);
+        // Linux: bubblewrap cannot refuse a name that does not exist yet; the new .husky is moved aside when
+        // the step ends, and the step fails (macOS refuses the write itself, and the script goes on)
+        if (process.platform === 'linux' && r.status !== 0) assert.match(r.stdout + r.stderr, /moved aside as \*\.modjolt-blocked-\*:\s+\.husky/, `${s.label}: ${r.stdout}${r.stderr}`);
+        else assert.equal(r.status, 0, `${s.label}: ${r.stdout}${r.stderr}`);
         if (/download/.test(s.label)) assert.ok(!fs.existsSync(path.join(root, 'ran.txt')), `${pm}: the download step runs no script`);
       }
       const got = fs.readFileSync(path.join(root, 'ran.txt'), 'utf8').trim().split('\n');
       for (const n of expect) assert.ok(got.includes(n), `${pm}: the app's own ${n} script ran (inside the sandbox): ${got}`);
-      assert.deepEqual(got.filter((l) => /WRITTEN|SET/.test(l)), [], `${pm}: no script wrote the home folder, set git hooks or wrote a hook folder`);
+      assert.deepEqual(got.filter((l) => /home-WRITTEN|hooks-SET/.test(l) || (process.platform !== 'linux' && /WRITTEN/.test(l))), [], `${pm}: no script wrote the home folder, set git hooks or (macOS) wrote a hook folder`);
       assert.equal(spawnSync('git', ['config', '--get', 'core.hooksPath'], { cwd: root }).status, 1, `${pm}: core.hooksPath not set`);
       assert.ok(!fs.existsSync(path.join(root, '.husky', 'pre-commit')), `${pm}: no hook file`);
       ran++;
