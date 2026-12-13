@@ -22,7 +22,9 @@ The rest of this page is the detail.
 
 ## Supported versions
 
-Only the latest release gets security fixes. Upgrade by running the newer release's `install.sh`; the previous version stays installed until the next upgrade, so you can go back. This is an early-access preview, tested with Claude Code on macOS (Apple silicon) and, in virtual machines only, on Linux (see docs/PLATFORMS.md).
+Only the latest release gets security fixes. Upgrade by running the newer release's `install.sh`; the previous version stays on disk until the next upgrade, but do not go back to a version with a published advisory.
+
+**Advisories:** [MODJOLT-2026-001](docs/advisories/MODJOLT-2026-001.md) (macOS, 0.3.0-rc.23 and earlier: isolated steps could capture the screen when the host app holds Screen Recording permission; fixed in 0.4.0-rc.1). This is an early-access preview, tested with Claude Code on macOS (Apple silicon) and, in virtual machines only, on Linux (see docs/PLATFORMS.md).
 
 ## What the tool protects, and what it does not
 

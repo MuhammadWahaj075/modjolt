@@ -1,6 +1,8 @@
 # Moving from 0.3.0-rc.23 to 0.4.0-rc.1
 
-0.4.0-rc.1 is the first release for Linux as well as macOS, and it closes the rc.23 macOS screen-capture gap. Install it as any upgrade (see [UPGRADING.md](UPGRADING.md)): your apps, mods, exports and approvals stay where they are, and the previous version stays installed for rollback.
+0.4.0-rc.1 is a **cross-platform pre-release**: the first release for Linux as well as macOS, and it closes the rc.23 macOS screen-capture gap ([security advisory](advisories/MODJOLT-2026-001.md)). Install it as any upgrade (see [UPGRADING.md](UPGRADING.md)): your apps, mods, exports and approvals stay where they are.
+
+**It is not a fully compatible replacement for rc.23 on macOS.** On a Mac, someone else's mods whose checks drive a browser (most web-app mods in the catalog) cannot be verified in this release; see below. Their verified environment is Linux. Each catalog entry lists where it installs and verifies.
 
 ## What you may notice
 
@@ -53,6 +55,6 @@ See the install section of the [README](../README.md#before-you-start) and [PLAT
 - WSL2 and Windows are not supported.
 - Run `modjolt doctor` after installing: it says whether this machine can isolate someone else's mods, and why not.
 
-## Going back to rc.23
+## Going back to rc.23 is not recommended
 
-`ln -sfn ~/.local/share/modjolt/0.3.0-rc.23 ~/.local/share/modjolt/current` (see UPGRADING.md). rc.23 reads the same projects. It predates the `overlay` settings in `mod.json` and ignores them, so do not use it for config-overlay mods exported by 0.4.0-rc.1. Going back reopens the macOS screen-capture gap in the rc.23 security notice. Do not go back to run someone else's browser-check mods on macOS.
+rc.23 has the macOS screen-capture gap described in the [security advisory](advisories/MODJOLT-2026-001.md). Do not go back to it to run someone else's browser-check mods on macOS; verify those on Linux, or wait for a release that restores them securely. rc.23 also predates the `overlay` settings in `mod.json` and ignores them. If an upgrade itself fails, UPGRADING.md describes how ModJolt's program folder is laid out; keep using 0.4.0-rc.1 once it installs.
