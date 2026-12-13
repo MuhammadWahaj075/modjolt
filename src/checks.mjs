@@ -355,6 +355,14 @@ export const failures = (results) =>
   Object.entries(results).flatMap(([id, list]) => list.filter((r) => r.status !== 'pass').map((r) => ({ id, ...r })));
 
 // several checks stopped by one and the same build failure are one message, not one per check
+// macOS: checks that drive a browser get none where someone else's code is or was in the project (sandbox.mjs
+// macBrowserRefusal). Such a failure says nothing about the code: it is told apart, so no one is sent to "fix" it.
+const MAC_BROWSER_REFUSED = "no browser for checks on macOS where someone else's code is or was in the project";
+export function browserRefused(list) {
+  return list.filter((f) => { try { return !!f.log && fs.readFileSync(f.log, 'utf8').includes(MAC_BROWSER_REFUSED); } catch { return false; } });
+}
+export const BROWSER_REFUSED_NOTE = "  ! These checks need a browser, and on macOS ModJolt starts none where someone else's code is or was in this project (Chrome's own sandbox cannot run inside ModJolt's; see SECURITY.md, Browsers). They cannot pass on this Mac, and nothing in the code or the checks is wrong because of it. They run on Linux; on this Mac, the user's own mods keep the browser in a fresh copy (modjolt get).";
+
 export function describeFailures(list) {
   const isBuild = (f) => String(f.reason || '').startsWith('the build failed');
   const build = list.filter(isBuild);

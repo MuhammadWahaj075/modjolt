@@ -13,7 +13,7 @@ import {
 import { useState } from './use.mjs';
 import { taintedProject } from './sandbox.mjs';
 import { removeProjectAgentFiles, writeProjectAgentFiles } from './agents.mjs';
-import { checksChanged, describeFailure, describeFailures, failures, proofOf, proveChecks, relock, runChecks } from './checks.mjs';
+import { BROWSER_REFUSED_NOTE, browserRefused, checksChanged, describeFailure, describeFailures, failures, proofOf, proveChecks, relock, runChecks } from './checks.mjs';
 
 /** Mods on the current branch, oldest first: [{id, sha}]. */
 export function stackCommits(root, baseSha, tip = 'HEAD') {
@@ -213,6 +213,13 @@ export async function advanceOp(root, cfg, op, out) {
     writeJson(opFile(root), op);
     out.lines.push(`✗ ${bad.length} check(s) fail after the ${op.type}:`);
     out.lines.push(...describeFailures(bad));
+    if (browserRefused(bad).length) {
+      out.lines.push(BROWSER_REFUSED_NOTE);
+      out.lines.push(`  So the ${op.type} cannot finish on this Mac. modjolt abort returns to the last good state${op.type === 'import' ? ' (the mod is not added)' : ''}.`);
+      out.next = `tell the user these checks cannot run on this Mac (no browser where someone else's code is or was); do not change the code or the checks because of it. To go back: modjolt abort`;
+      out.code = 2;
+      return false;
+    }
     const broken = await brokenWithoutMods(root, cfg, op, bad);
     if (broken.length) {
       out.lines.push(`✗ ${broken.length} of these are guard checks that also fail on the untouched ${op.base.ref}, with no mod in place:`);

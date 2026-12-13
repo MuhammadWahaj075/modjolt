@@ -562,6 +562,28 @@ test('modjolt test: when no test could start (a browser launch refused, as with 
   assert.match(ok(p.run('test')).out, /pass with your mods/);
 });
 
+test('macOS: when browser checks are refused (someone else\'s code is or was in the project), check and save say so and send no one to fix the code', { skip: process.platform !== 'darwin' }, () => {
+  const p = project('mac-nobrowser');
+  ok(p.run('new', 'pagecheck', 'the page shows a greeting'));
+  ok(p.run('check', 'add', 'page', '"$CHROME" --headless=new about:blank'));
+  const was = process.env.MODJOLT_TEST_MAC_BROWSER;
+  process.env.MODJOLT_TEST_MAC_BROWSER = 'refuse';
+  try {
+    const c = p.run('check', 'pagecheck');
+    assert.equal(c.code, 2, c.out);
+    assert.match(c.out, /cannot pass on this Mac/);
+    assert.doesNotMatch(c.out, /fail as expected/);
+    assert.doesNotMatch(c.out.split('NEXT:').pop(), /fix the code/);
+    fs.writeFileSync(path.join(p.root, 'greet'), fs.readFileSync(path.join(p.root, 'greet'), 'utf8') + '# changed\n');
+    const s = p.run('save');
+    assert.equal(s.code, 2, s.out);
+    assert.match(s.out, /cannot pass on this Mac/);
+    assert.doesNotMatch(s.out.split('NEXT:').pop(), /fix the code/);
+  } finally {
+    if (was === undefined) delete process.env.MODJOLT_TEST_MAC_BROWSER; else process.env.MODJOLT_TEST_MAC_BROWSER = was;
+  }
+});
+
 test('a run command may name the copy as $MODJOLT_ROOT, as {copy} (the way an export writes it), or, as recorded before the rename, $APEX_ROOT', () => {
   for (const [v, run] of [['MODJOLT_ROOT', 'sh "$MODJOLT_ROOT/greet"'], ['APEX_ROOT', 'sh "$APEX_ROOT/greet"'], ['copy', 'sh "{copy}/greet"']]) {
     const p = project(`vars-${v}`);

@@ -11,7 +11,7 @@ import {
 import { useState } from './use.mjs';
 import { configOverlay } from './overlay.mjs';
 import {
-  approveStep, checkLeftovers, checksChanged, executionBlocked, describeFailure, describeFailures, failures, isApproved, knownGreen, lockedChanges, modState, relock, rememberPasses, resultsAt, runChecks,
+  approveStep, BROWSER_REFUSED_NOTE, browserRefused, checkLeftovers, checksChanged, executionBlocked, describeFailure, describeFailures, failures, isApproved, knownGreen, lockedChanges, modState, relock, rememberPasses, resultsAt, runChecks,
 } from './checks.mjs';
 import {
   abortOp, commitMod, continueOp, foldInto, loadOp, proveAll, regenPatch, requireClean, requireNoOp,
@@ -299,6 +299,12 @@ export async function check(a, out) {
   const total = Object.values(results).flat().length;
   // a build that failed, or a check stopped without an answer, says nothing about the behaviour: never "as expected"
   const noAnswer = bad.filter((b) => b.build || b.status === 'timeout' || b.status === 'notrun');
+  if (browserRefused(bad).length) {
+    out.lines.push(...describeFailures(bad), BROWSER_REFUSED_NOTE);
+    out.code = 2;
+    out.next = 'tell the user these checks cannot run on this Mac in this project (no browser where someone else\'s code is or was); do not change the code or the checks because of it';
+    return;
+  }
   const before = cfg.open && !cfg.order.includes(cfg.open) && !isDirty(root) && bad.length > 0 && !noAnswer.length && bad.every((b) => b.id === cfg.open);
   if (before) {
     // a new mod, no code yet: failing behaviour checks are exactly what should happen
@@ -454,6 +460,12 @@ export async function save(a, out) {
     out.lines.push(own.length ? `✗ "${id}" is not working yet:` : `✗ "${id}" works, but it breaks another mod:`);
     out.lines.push(...describeFailures(bad));
     out.code = 1;
+    if (browserRefused(bad).length) {
+      out.lines.push(BROWSER_REFUSED_NOTE);
+      out.code = 2;
+      out.next = 'tell the user this mod cannot be verified on this Mac in this project (no browser where someone else\'s code is or was); do not change the code or the checks because of it';
+      return;
+    }
     out.next = own.length ? (existing ? 'fix the code (not the saved checks), then: modjolt save' : 'fix the code, or the check if it is the check that is wrong (allowed until the mod is saved), then: modjolt save') : 'change the code so both mods work, then: modjolt save';
     return;
   }
