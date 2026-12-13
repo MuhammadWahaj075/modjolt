@@ -5,13 +5,15 @@
 
 <h3 align="center">Imagine the world of game modding, but for the open-source apps you use every day. Powered by AI.</h3>
 
+<p align="center"><strong>The software you use every day no longer has to stop at the features its developers chose to build.</strong></p>
+
 <p align="center">Add the features you've always wanted. Install mods made by others. Combine them to make an app uniquely yours.<br>And when the original software evolves, ModJolt helps you keep those customizations working.</p>
 
 <p align="center"><img src="docs/brand/landing/make-it.png" alt="Make it yours: create the features you want in software you already love. Make it shareable: install, combine, remix and share reusable features. Make it last: verify your mods and maintain them as the app evolves." width="720"></p>
 
 <p align="center"><strong>Your AI agent writes the change. ModJolt makes it reusable.</strong></p>
 
-<p align="center">Your coding agent can already change an app. ModJolt turns that change into a <strong>mod</strong> that carries what it's for, the code, behavior checks, the exact app version and any mods it builds on, so people can install it, combine it, share it, verify it and keep it. <strong>Share the feature. Not the fork.</strong></p>
+<p align="center">Your coding agent can already change an app. ModJolt turns that change into a <strong>mod</strong>, like a mod for a game: one feature that others can install, stack with other mods, remix and share. Inside it travel what it's for, the code, behavior checks and the exact app version, so it can be verified and kept working. <strong>Share the feature. Not the fork.</strong></p>
 
 <p align="center">
   <a href="#real-requests-working-solutions"><strong>→ Explore mods</strong></a> <sub>find a finished feature and install it</sub><br>
