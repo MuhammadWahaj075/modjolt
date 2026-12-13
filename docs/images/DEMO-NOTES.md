@@ -1,10 +1,10 @@
 # How the demos were made
 
-## The homepage story (`docs/brand/landing/make-keep-share.gif`, 34 seconds)
+## The homepage story (`docs/brand/landing/make-keep-share.gif`, about 36 seconds)
 
 A slideshow assembled from real material, made by `positioning.py`:
 
-- **Scenes 1, 3 and 5:** screenshots of Excalidraw v0.18.1 (commit `a2ec2889`) from the dot-grid (`fe5864c`) and isometric-grid (`1c8e343`) mods' verification runs, cropped. The cube is a test drawing.
+- **Cover and scenes 1, 3 and 5:** screenshots of Excalidraw v0.18.1 (commit `a2ec2889`) from the dot-grid (`fe5864c`) and isometric-grid (`1c8e343`) mods' verification runs, cropped. The cube is a test drawing.
 - **Scene 2:** the request as recorded in the dot-grid mod's `intent.md` (Excalidraw issue #6773), set as text. It is not a recording of a chat.
 - **Scene 4:** the mod's live GitHub page, pinned to commit `1c8e343`, cropped to its file list.
 - **Scene 6:** the pinned link and an excerpt of the copy-paste request on the mod's page.

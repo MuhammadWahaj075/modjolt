@@ -16,7 +16,7 @@
 
 ## Real requests. Working solutions.
 
-People asked these apps for these features, often for years. Each mod below adds one to **your own local copy** of the app, and each picture is a real screenshot from the mod's verification run.
+People asked these apps for these features, often for years. Each mod below adds one to **your own local copy** of the app, and each picture is a real screenshot from the mod's verification run. These are official mods, built by the ModJolt project; community mods are [listed separately](#the-catalog).
 
 <!-- FEATURED_MODS:BEGIN -->
 <table>
@@ -81,9 +81,11 @@ Now the change has to be understood, kept, combined, tested and handed over. You
 
 **Your AI agent writes the change. ModJolt makes it reusable.**
 
-<p align="center"><img src="docs/brand/landing/make-keep-share.gif" alt="A 34-second story in eight scenes: Excalidraw as it ships with grid lines; the request for a dot grid; the dot grid working; the mod's folder on GitHub with its intent, code change, checks and pins; a second mod by another author adding isometric dots on top; the pinned link someone else pastes; Excalidraw updating from 0.18.0 to 0.18.1 with both mods' checks passing again without repair; and the line Make the feature. Keep the change." width="100%"></p>
+*Already keep a branch or a patch stack with tests?* Then a mod will look familiar: it is a patch, checks and a small manifest. What ModJolt adds is the workflow around them, run by your agent: checks that must **fail without the change** before they count, pins to the exact app version and to any mods it builds on, **your own approval in your Terminal** before someone else's code runs, checks and builds in the macOS sandbox, and a pinned link with a copy-paste request for the next person. Repairs after an update are still done by your agent, with the checks telling it what broke.
 
-<p align="center"><sub>Real screenshots and checks from the mods' verification runs, assembled into a slideshow. The update in scene 7 happened on 2026-12-11 with ModJolt rc.19. The two mod authors are simulated personas; approvals happen in your own Terminal and are not shown. <a href="docs/images/DEMO-NOTES.md">How the demo was made</a>.</sub></p>
+<p align="center"><img src="docs/brand/landing/make-keep-share.gif" alt="A 36-second story: a cover showing Excalidraw with isometric dots, then Excalidraw as it ships with grid lines; the request for a dot grid; the dot grid working; the mod's folder on GitHub with its intent, code change, checks and pins; a second mod by another author adding isometric dots on top; the pinned link someone else pastes; Excalidraw updating from 0.18.0 to 0.18.1 with both mods' checks passing again without repair; and the line Make the feature. Keep the change." width="100%"></p>
+
+<p align="center"><sub>Real screenshots and checks from the mods' verification runs, assembled into a slideshow. The update in scene 7 happened on 2026-12-11 with ModJolt rc.19; it was a patch release, and bigger updates are more likely to need repair. The two mod authors are simulated personas; approvals happen in your own Terminal and are not shown. <a href="docs/images/DEMO-NOTES.md">How the demo was made</a>.</sub></p>
 
 ## Share the feature. Not the fork.
 
@@ -93,11 +95,61 @@ A customized copy of an app (a fork) mixes every change you made with everything
 
 An update can still need repair, and some won't be practical: checks tell your agent *what* broke, and your last working version stays until it is fixed.
 
+<sub>**Words used here:** *upstream* is the app's own project; a *fork* is a whole copy of the app with your changes mixed in; a *pinned* link points to one exact version, so what you install is what was checked.</sub>
+
 ## What's in a mod
 
 <p align="center"><img src="docs/brand/landing/a-mod-is.png" alt="A mod equals: what it should do (intent.md, for example: crow's foot notation as a View menu setting, off by default), plus the code change (patch.diff, the edit to the app's source on its own), plus checks (checks folder: drive the real app, fail without the mod and pass with it), plus what it was built on (mod.json: drawDB v1.9.0, the exact commit and any mods it builds on)." width="100%"></p>
 
 This gives your agent more than a diff: a reusable customization that knows what it is for, what it is compatible with and how to tell that it still works. A change counts as working only when its check **fails without it and passes with it**. Checks cover the behavior they test; they are not a security audit and not a promise that every future update will work. ([How a mod is stored](spec/mod-format.md).)
+
+<details>
+<summary><strong>See the real thing: the crow's foot mod's <code>mod.json</code> (excerpt)</strong></summary>
+
+```json
+{
+  "id": "crows-foot",
+  "app": "drawdb-io/drawdb",
+  "base": {
+    "ref": "v1.9.0",
+    "sha": "a249c7fb730c2de9b5c2ce6e863f2ea7344ac372"
+  },
+  "requires": [],
+  "checks": [
+    {
+      "name": "crows-foot-drawn",
+      "run": "node \"$MODJOLT_CHECKS/crowsfoot.mjs\" shown"
+    },
+    {
+      "name": "default-unchanged",
+      "run": "node \"$MODJOLT_CHECKS/crowsfoot.mjs\" unchanged"
+    }
+  ],
+  "guards": [
+    "default-unchanged"
+  ],
+  "evidence": {
+    "state": "verified",
+    "proven": [
+      "crows-foot-drawn"
+    ],
+    "guards": [
+      "default-unchanged"
+    ],
+    "on": {
+      "version": "v1.9.0",
+      "commit": "a249c7fb730c2de9b5c2ce6e863f2ea7344ac372",
+      "os": "darwin-arm64",
+      "node": "22.22.1",
+      "date": "2026-12-12"
+    }
+  }
+}
+```
+
+The whole mod, with its `intent.md`, `patch.diff` and the checks' code, is at [modjolt/drawdb-crows-foot](https://github.com/modjolt/drawdb-crows-foot/tree/main/crows-foot).
+
+</details>
 
 <a name="make-your-own"></a><a name="try-a-mod-today"></a>
 
@@ -232,4 +284,3 @@ No account, no server, no telemetry; ModJolt never calls an AI model itself. Mod
 ---
 
 <p align="center">Vibe coding lets you build software. <strong>Vibe modding lets you make existing software your own.</strong></p>
-<p align="center"><strong>Make the feature. Keep the change.</strong></p>
