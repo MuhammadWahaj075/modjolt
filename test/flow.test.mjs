@@ -10,6 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { activeHome } from '../src/sandbox.mjs';
+import { NO_SANDBOX } from './sandbox-gate.mjs';
 // the approval tests answer a real terminal prompt with expect; without it ~19 tests fail with unrelated errors (NaN, ENOENT)
 if (!fs.existsSync('/usr/bin/expect')) throw new Error('these tests need expect at /usr/bin/expect (Debian/Ubuntu: apt install expect; Fedora: dnf install expect; Arch: pacman -S expect)');
 
@@ -226,7 +227,7 @@ test('update: a mod that applies cleanly but no longer works is caught by its ch
   assert.match(ok(p.run('continue')).out, /update finished/);
 });
 
-test('share: export a mod built on another; import pulls the base first; pack rebuilds a whole set-up', () => {
+test('share: export a mod built on another; import pulls the base first; pack rebuilds a whole set-up', { skip: NO_SANDBOX }, () => {
   const a = project('author');
   addShout(a);
   ok(a.run('new', 'whisper', 'A --whisper flag.', '--on', 'shout'));
@@ -262,7 +263,7 @@ test('share: export a mod built on another; import pulls the base first; pack re
   assert.match(ok(c.run('status')).out, /shout\s+VERIFIED[\s\S]*whisper\s+VERIFIED/);
 });
 
-test('untrusted imports: sensitive mods wait for the user; an agent cannot approve; bad mods are refused', () => {
+test('untrusted imports: sensitive mods wait for the user; an agent cannot approve; bad mods are refused', { skip: NO_SANDBOX }, () => {
   const p = project('trust');
   const mk = (id, patch, checks = []) => {
     const d = path.join(TMP, 'in', id);
@@ -298,7 +299,7 @@ test('untrusted imports: sensitive mods wait for the user; an agent cannot appro
   assert.doesNotMatch(ok(p.run('status')).out, /ci|net|exec|esc|link/);
 });
 
-test('sandbox: an imported mod\'s check cannot reach the network, the home folder or ModJolt\'s records', { skip: process.platform !== 'darwin' && process.platform !== 'linux' }, () => {
+test('sandbox: an imported mod\'s check cannot reach the network, the home folder or ModJolt\'s records', { skip: NO_SANDBOX || (process.platform !== 'darwin' && process.platform !== 'linux')}, () => {
   const p = project('sandbox');
   const d = path.join(TMP, 'in', 'probe');
   fs.mkdirSync(path.join(d, 'checks'), { recursive: true });
@@ -593,7 +594,7 @@ test('build output never enters a mod: an export with files under target/ (or a 
   assert.match(imp.out, /build output/);
 });
 
-test('import: someone else\'s build command is shown in the approval as the one this copy will build with, and set with it; an approval that did not show it leaves it shown only', () => {
+test('import: someone else\'s build command is shown in the approval as the one this copy will build with, and set with it; an approval that did not show it leaves it shown only', { skip: NO_SANDBOX }, () => {
   const a = project('build-author');
   const cmd = 'mkdir -p "$MODJOLT_BUILD" && cp greet lib "$MODJOLT_BUILD/"';
   ok(a.run('config', 'build', cmd));

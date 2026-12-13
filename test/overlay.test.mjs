@@ -11,6 +11,7 @@ import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { NO_SANDBOX } from './sandbox-gate.mjs';
 
 const BIN = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'bin', 'modjolt.mjs');
 const TMP = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'mj-overlay-'));
@@ -41,7 +42,7 @@ before(() => {
   fs.writeFileSync(VERSION, 'dots 1.0-1\n');
 });
 
-test('a config overlay: pinned, verified, installed into the user folder, undone exactly, recovered after a failure', () => {
+test('a config overlay: pinned, verified, installed into the user folder, undone exactly, recovered after a failure', { skip: NO_SANDBOX }, () => {
   ok(mj(['get', UP, '--ref', 'v1.0']));
   assert.match(mj(['use', '--overlay']).out, /not a config overlay/);
   assert.match(mj(['config', 'overlay', 'config', '/etc']).out, /inside the home folder/);
@@ -101,7 +102,7 @@ test('a config overlay: pinned, verified, installed into the user folder, undone
   assert.equal(fs.existsSync(EXTRA), false);
 });
 
-test('a config overlay installs only the user-config template, and its checks never run unisolated', () => {
+test('a config overlay installs only the user-config template, and its checks never run unisolated', { skip: NO_SANDBOX }, () => {
   // a mod that also changes the app's own files is never written into the user folder
   ok(mj(['new', 'tool', 'The dots command says hi.']));
   fs.writeFileSync(path.join(ROOT, '.apex/mods/tool/checks/hi.sh'), 'grep -q hi bin/dots\n');

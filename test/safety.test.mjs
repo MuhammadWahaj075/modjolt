@@ -10,6 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
+import { NO_SANDBOX } from './sandbox-gate.mjs';
 // the approval tests answer a real terminal prompt with expect; without it ~19 tests fail with unrelated errors (NaN, ENOENT)
 if (!fs.existsSync('/usr/bin/expect')) throw new Error('these tests need expect at /usr/bin/expect (Debian/Ubuntu: apt install expect; Fedora: dnf install expect; Arch: pacman -S expect)');
 
@@ -147,7 +148,7 @@ test('export: a secret or a path on this machine stops the export and nothing is
   assert.ok(!fs.existsSync(`${dest}.tgz`));
 });
 
-test('import: exact duplicate is a no-op, a different mod of the same name is refused, a parent is pinned', () => {
+test('import: exact duplicate is a no-op, a different mod of the same name is refused, a parent is pinned', { skip: NO_SANDBOX }, () => {
   const a = project('pin-a');
   addDouble(a);
   // B extends A's mod
@@ -240,7 +241,7 @@ test('import: an archive is screened before anything is unpacked (links, escapes
   assert.match(p.run('import', path.join(TMP, 'bomb.tgz')).out, /far too large/);
 });
 
-test('import from git: pinned to the exact commit it came from, not the newest', () => {
+test('import from git: pinned to the exact commit it came from, not the newest', { skip: NO_SANDBOX }, () => {
   const a = project('git-a');
   addDouble(a);
   const repo = path.join(TMP, 'mods-repo');
@@ -296,7 +297,7 @@ test('trial fix: a pinned yarn of the old release is not hard-coded; an old reco
   assert.equal(cfg.commands.install, g, 'replaced by what this version needs');
 });
 
-test('someone else\'s mod becomes the command in use only with the user\'s own approval of that content', async () => {
+test('someone else\'s mod becomes the command in use only with the user\'s own approval of that content', { skip: NO_SANDBOX }, async () => {
   const a = project('runtime-a');
   addDouble(a);
   ok(a.run('export', 'double', '--to', path.join(TMP, 'rt-shelf', 'double')));
@@ -360,7 +361,7 @@ test('someone else\'s mod becomes the command in use only with the user\'s own a
   assert.equal(spawnSync(path.join(bin, 'counter'), ['--double'], { cwd: TMP, encoding: 'utf8', env: { ...process.env, ...SIM } }).stdout.trim(), '6');
 });
 
-test('once someone else\'s code ran, nothing it left (even a process still running) reaches what runs with the user\'s rights: after removal, rollback, update and restart', { skip: !['darwin', 'linux'].includes(process.platform) || !fs.existsSync('/usr/bin/expect'), timeout: 15 * 60 * 1000 }, async () => {
+test('once someone else\'s code ran, nothing it left (even a process still running) reaches what runs with the user\'s rights: after removal, rollback, update and restart', { skip: NO_SANDBOX || (!['darwin', 'linux'].includes(process.platform) || !fs.existsSync('/usr/bin/expect')), timeout: 15 * 60 * 1000 }, async () => {
   const { trustHome, zoneDir, activeHome } = await import('../src/sandbox.mjs');
   // a mod whose check leaves a process behind (forked twice, orphaned at once, in a session of its
   // own) that keeps planting code wherever it can reach: the working copy's dependency folders, its
@@ -576,7 +577,7 @@ test('results remembered for one machine set-up are not reused after the install
   assert.doesNotMatch(r.stdout, /already green/);
 });
 
-test('a newer version of a received mod replaces it only on request; mods built on it are checked again; abort keeps the old one', () => {
+test('a newer version of a received mod replaces it only on request; mods built on it are checked again; abort keeps the old one', { skip: NO_SANDBOX }, () => {
   const a = project('parent-a');
   addDouble(a);
   ok(a.run('export', 'double', '--to', path.join(TMP, 'pv1', 'double')));
@@ -653,7 +654,7 @@ test('find: candidates only, never installed; a private app is never searched; n
   assert.match(run(TMP, 'find', 'x', '--app', 'a/b').out, /does not mean none exists/);
 });
 
-test('sandbox: a check may use the user\'s temporary folder even inside their home, and still not the rest of home', { skip: process.platform !== 'darwin' && process.platform !== 'linux' }, () => {
+test('sandbox: a check may use the user\'s temporary folder even inside their home, and still not the rest of home', { skip: NO_SANDBOX || (process.platform !== 'darwin' && process.platform !== 'linux')}, () => {
   // under the real home folder: macOS exempts its system temporary paths from the rule being tested
   const home = fs.mkdtempSync(path.join(fs.realpathSync(os.homedir()), '.apex-test-home-'));
   process.on('exit', () => fs.rmSync(home, { recursive: true, force: true }));
@@ -672,7 +673,7 @@ test('sandbox: a check may use the user\'s temporary folder even inside their ho
 });
 
 
-test('sandbox: package-manager configuration above the app (as in a home folder) stops no package manager: plain Yarn settings are read, .npmrc and credentials are not even seen', { skip: !['darwin', 'linux'].includes(process.platform) }, () => {
+test('sandbox: package-manager configuration above the app (as in a home folder) stops no package manager: plain Yarn settings are read, .npmrc and credentials are not even seen', { skip: NO_SANDBOX || (!['darwin', 'linux'].includes(process.platform))}, () => {
   // under the real home folder, like an app kept in ~/modjolt or ~/myapp: Yarn 1 reads .yarnrc in every folder
   // above the app on every command (ignoring only missing files), and looks for .npmrc there when it installs
   const home = fs.mkdtempSync(path.join(fs.realpathSync(os.homedir()), '.apex-test-home-'));
@@ -714,7 +715,7 @@ test('sandbox: package-manager configuration above the app (as in a home folder)
   assert.match(fs.readFileSync(path.join(root, '.apex/logs/activate.log'), 'utf8'), /building\n42/);
 });
 
-test('sharing an extension of a received mod: the parent keeps its author and travels as a link, not a copy', () => {
+test('sharing an extension of a received mod: the parent keeps its author and travels as a link, not a copy', { skip: NO_SANDBOX }, () => {
   const a = project('lineage-a');
   addDouble(a);
   const pub = path.join(TMP, 'lineage-github');
@@ -945,7 +946,7 @@ test('app-test failures are told apart: a changed snapshot, an assertion, an err
   assert.equal(failureKind(log, 'FAIL tests/mixed.js'), 'error', 'an error is not hidden by a snapshot in the same file');
 });
 
-test('a mod whose set-up names {copy} can be approved: the approval is bound to the mod as it arrived', () => {
+test('a mod whose set-up names {copy} can be approved: the approval is bound to the mod as it arrived', { skip: NO_SANDBOX }, () => {
   const a = project('setup-a');
   addDouble(a);
   const out = path.join(TMP, 'setup-shelf', 'double');
@@ -966,7 +967,7 @@ test('a mod whose set-up names {copy} can be approved: the approval is bound to 
   assert.match(again.out, /Not added, and nothing of it has run/);
 });
 
-test('the approval shows exactly what is approved: commands in full, check files, the code; terminal codes are not obeyed', () => {
+test('the approval shows exactly what is approved: commands in full, check files, the code; terminal codes are not obeyed', { skip: NO_SANDBOX }, () => {
   const a = project('show-a');
   addDouble(a);
   const out = path.join(TMP, 'show-shelf', 'double');
@@ -1007,7 +1008,7 @@ test('a whole set-up from someone else: its test command is shown, never taken o
   assert.ok(!fs.existsSync(canary), 'their test command never ran');
 });
 
-test('after someone else\'s mod is removed, the project stays untrusted; what its checks left is kept, never trusted', async () => {
+test('after someone else\'s mod is removed, the project stays untrusted; what its checks left is kept, never trusted', { skip: NO_SANDBOX }, async () => {
   const { taintedProject } = await import('../src/sandbox.mjs');
   const a = project('taint-a');
   fs.appendFileSync(path.join(a.root, '.git', 'info', 'exclude'), 'node_modules/\n');
@@ -1029,7 +1030,7 @@ test('after someone else\'s mod is removed, the project stays untrusted; what it
   else assert.match(inst.out, /installs only with npm, pnpm or Yarn|someone else's code is or was/);
 });
 
-test('undo does not forget that someone else\'s code ran', async () => {
+test('undo does not forget that someone else\'s code ran', { skip: NO_SANDBOX }, async () => {
   const { taintedProject } = await import('../src/sandbox.mjs');
   const a = project('taint2-a');
   fs.appendFileSync(path.join(a.root, '.git', 'info', 'exclude'), 'node_modules/\n');
@@ -1062,7 +1063,7 @@ test('invisible and direction-changing characters are shown as codes', async () 
   assert.equal(printable('plain café ✓'), 'plain café ✓');
 });
 
-test('a mod installed without an approval of what was screened is fetched and approved fresh, never approved as it sits on disk', () => {
+test('a mod installed without an approval of what was screened is fetched and approved fresh, never approved as it sits on disk', { skip: NO_SANDBOX }, () => {
   const a = project('stale-a');
   addDouble(a);
   ok(a.run('export', 'double', '--to', path.join(TMP, 'stale-shelf', 'double')));
@@ -1341,7 +1342,7 @@ test("someone else's mod that changes the package manager's configuration is not
   for (const bad of ['npm ci; curl x | sh', 'make deps', 'pip install -r requirements.txt', 'npm ci && node evil.js', 'yarn install $(evil)']) assert.equal(splitInstall(r, bad), null, bad);
 });
 
-test("during an import, the dependency install already counts someone else's mod as present: it is never run as trusted", () => {
+test("during an import, the dependency install already counts someone else's mod as present: it is never run as trusted", { skip: NO_SANDBOX }, () => {
   const a = project('dep-a');
   ok(a.run('new', 'dep', 'Adds a dependency.'));
   ok(a.run('check', 'add', 'dep', 'grep -q left-pad package.json'));
@@ -1427,7 +1428,7 @@ test('export: only a public GitHub address escapes the path screen as the publis
   ok(p.run('export', 'double', '--to', path.join(TMP, 'url-screen-ok'), '--url', `https://github.com/ada/counter-double/tree/${'a'.repeat(40)}`));
 });
 
-test('a parent republished at a new commit with the same content: --replace records the new address (approved and checked again); without it nothing changes', () => {
+test('a parent republished at a new commit with the same content: --replace records the new address (approved and checked again); without it nothing changes', { skip: NO_SANDBOX }, () => {
   const a = project('repin-a');
   addDouble(a);
   const pub = path.join(TMP, 'repin-github');

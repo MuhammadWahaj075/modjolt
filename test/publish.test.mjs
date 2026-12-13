@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { NO_SANDBOX } from './sandbox-gate.mjs';
 // the approval tests answer a real terminal prompt with expect; without it ~19 tests fail with unrelated errors (NaN, ENOENT)
 if (!fs.existsSync('/usr/bin/expect')) throw new Error('these tests need expect at /usr/bin/expect (Debian/Ubuntu: apt install expect; Fedora: dnf install expect; Arch: pacman -S expect)');
 
@@ -210,7 +211,7 @@ test('publish: plan, the user\'s yes, a pinned link; an interrupted push continu
   fs.writeFileSync(path.join(TMP, 'alice-link'), link);
 });
 
-test('recipient: discovers it, installs the exact pinned mod, approves, verifies, runs it, extends it and publishes the extension; a private parent stops a public extension', () => {
+test('recipient: discovers it, installs the exact pinned mod, approves, verifies, runs it, extends it and publishes the extension; a private parent stops a public extension', { skip: NO_SANDBOX }, () => {
   const link = fs.readFileSync(path.join(TMP, 'alice-link'), 'utf8');
   // search: what GitHub would answer once it has indexed the repository, plus misleading results
   const res = path.join(TMP, 'search.json');

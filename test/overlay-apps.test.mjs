@@ -12,6 +12,7 @@ import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { NO_SANDBOX } from './sandbox-gate.mjs';
 
 const BIN = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'bin', 'modjolt.mjs');
 const TMP = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'mj-overlay-apps-'));
@@ -64,7 +65,7 @@ before(() => {
   fs.writeFileSync(VERSION, 'tools 1.0-1\nbuilt on a Tuesday\n');
 });
 
-test('one copy, five roots: include (git, tmux), key merge (TOML, JSON); the user\'s edits kept through update and undo', () => {
+test('one copy, five roots: include (git, tmux), key merge (TOML, JSON); the user\'s edits kept through update and undo', { skip: NO_SANDBOX }, () => {
   app('tools');
   // roots: folders and single files, existing or not yet; never outside the home folder
   no(mj('tools', ['config', 'overlay', 'git', '/etc']), /inside the home folder/);
@@ -157,7 +158,7 @@ test('one copy, five roots: include (git, tmux), key merge (TOML, JSON); the use
   assert.equal(read('.config/app/settings.json'), '{\n  "theme": "light",\n  "font": {\n    "size": 12\n  }\n}\n');
 });
 
-test('recovery: a process killed part way through an install, and through an undo, leaves every file as it was', () => {
+test('recovery: a process killed part way through an install, and through an undo, leaves every file as it was', { skip: NO_SANDBOX }, () => {
   const start = snapshot(TARGETS);
   // killed after three of six files: the next command puts every file back, and the folders it made are gone
   const k = mj('tools', ['use', '--overlay'], { MODJOLT_TEST_OVERLAY_FAIL: '3:kill' });
@@ -184,7 +185,7 @@ test('recovery: a process killed part way through an install, and through an und
   assert.deepEqual(snapshot(TARGETS), start);
 });
 
-test('two overlays never change the same file; the order of included files is fixed', () => {
+test('two overlays never change the same file; the order of included files is fixed', { skip: NO_SANDBOX }, () => {
   ok(mj('tools', ['use', '--overlay']));
   app('tools2');
   ok(mj('tools2', ['config', 'overlay', 'tmux.conf', '~/.tmux.conf']));
@@ -205,7 +206,7 @@ test('two overlays never change the same file; the order of included files is fi
   assert.equal(read('.tmux.conf'), 'set -g prefix C-a\nbind r source-file ~/.tmux.conf\nset -g history-limit 5000\n');
 });
 
-test('safety: links out of a root, links and special files as targets, the user\'s own file, credentials, login files, executables, root', () => {
+test('safety: links out of a root, links and special files as targets, the user\'s own file, credentials, login files, executables, root', { skip: NO_SANDBOX }, () => {
   app('risky');
   ok(mj('risky', ['config', 'overlay', 'cfg', '~/.config/risky']));
   ok(mj('risky', ['config', 'version', 'echo risky 2']));
@@ -272,7 +273,7 @@ test('safety: links out of a root, links and special files as targets, the user\
   assert.equal(fs.existsSync(H('.ssh')), false);
 });
 
-test('lines: the mod\'s lines in the user\'s own file; undo by three-way merge keeps the user\'s edits, refuses where they overlap', () => {
+test('lines: the mod\'s lines in the user\'s own file; undo by three-way merge keeps the user\'s edits, refuses where they overlap', { skip: NO_SANDBOX }, () => {
   const up = path.join(TMP, 'upstream', 'dots');
   fs.mkdirSync(path.join(up, 'config'), { recursive: true });
   const T = Array.from({ length: 12 }, (_, i) => `k${i} = ${i}`).join('\n') + '\n';
@@ -296,7 +297,7 @@ test('lines: the mod\'s lines in the user\'s own file; undo by three-way merge k
   assert.equal(read('.config/dots/app.conf'), T.replace('k0 = 0', 'k0 = 0 # mine').replace('k2 = 2', 'k2 = 22'));
 });
 
-test('version: refused when the installed version does not match the pin or the pattern; status warns', () => {
+test('version: refused when the installed version does not match the pin or the pattern; status warns', { skip: NO_SANDBOX }, () => {
   fs.writeFileSync(VERSION, 'tools 1.1-1\n');
   no(mj('tools', ['use', '--overlay']), /not the one this copy was verified on; nothing was written[\s\S]*installed:\s+1\.1-1[\s\S]*this copy:\s+1\.0-1/);
   fs.writeFileSync(VERSION, 'something else\n');

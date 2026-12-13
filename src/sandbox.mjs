@@ -139,6 +139,12 @@ let status = null;
 export function sandboxKind() {
   if (probed !== undefined) return probed;
   if (process.env.APEX_TEST_NO_SANDBOX === '1') { status = { kind: null, reason: 'switched off for this test run' }; return (probed = null); }
+  // (tests: what Ubuntu 23.10 and later refuse by default, as the Linux probe words it, on any machine)
+  if (process.env.APEX_TEST_NO_SANDBOX === 'apparmor') {
+    const sysctl = { 'kernel.apparmor_restrict_unprivileged_userns': '1' };
+    status = { kind: null, sysctl, bwrap: { path: '/usr/bin/bwrap', setuid: false, version: '0.9.0' }, reason: bwrapFailureReason({ bwrap: { path: '/usr/bin/bwrap', setuid: false }, sysctl, stderr: 'bwrap: setting up uid map: Permission denied' }) };
+    return (probed = null);
+  }
   if (process.platform === 'darwin') {
     const ok = run('/usr/bin/sandbox-exec', ['-p', '(version 1)(allow default)', '/usr/bin/true']).code === 0;
     probed = ok ? 'seatbelt' : null;

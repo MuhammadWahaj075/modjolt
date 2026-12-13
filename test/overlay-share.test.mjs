@@ -13,6 +13,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkOverlaySpec, versionQuery, importedVersionArgv, installedVersion } from '../src/overlay.mjs';
 import { sandboxKind } from '../src/sandbox.mjs';
+import { NO_SANDBOX } from './sandbox-gate.mjs';
 // the approval answers a real terminal prompt with expect
 if (!fs.existsSync('/usr/bin/expect')) throw new Error('these tests need expect at /usr/bin/expect (Debian/Ubuntu: apt install expect; Fedora: dnf install expect; Arch: pacman -S expect)');
 
@@ -138,7 +139,7 @@ test('without a sandbox, someone else\'s version command does not run (no versio
   assert.deepEqual(JSON.parse(r.stdout), [null, true], r.stderr);
 });
 
-test('export and import carry every root, the version command, pattern and pin, strategies and executable flags; approval shows the file-by-file plan and is bound to it', () => {
+test('export and import carry every root, the version command, pattern and pin, strategies and executable flags; approval shows the file-by-file plan and is bound to it', { skip: NO_SANDBOX }, () => {
   upstream();
   // ---- the author: three roots (a folder with an include, a single file appended to, an autostart folder), a version with a pattern, pinned
   const A = who('author');
@@ -242,7 +243,7 @@ test('export and import carry every root, the version command, pattern and pin, 
   no(B.mj('tools', ['use', '--overlay'], { MODJOLT_OPERATOR_SIMULATION: '' }), /approve/);
 });
 
-test('an overlay mod changed after it arrived is not approved; overlay settings that are not well-formed refuse the import', () => {
+test('an overlay mod changed after it arrived is not approved; overlay settings that are not well-formed refuse the import', { skip: NO_SANDBOX }, () => {
   const C = who('third');
   ok(C.mj(null, ['get', UP, '--ref', 'v1.0']));
   const EXP = path.join(TMP, 'export', 'prefs');
