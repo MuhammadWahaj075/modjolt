@@ -416,7 +416,9 @@ export async function proveChecks(root, cfg, mod, parentSha) {
   for (const r of results[mod.id]) {
     const c = mod.checks.find((x) => x.name === r.name);
     // only a clear answer counts: a check that did not run, or ran out of time
-    // without the mod, proves nothing about the mod
+    // without the mod, proves nothing about the mod. It is left with no role, which
+    // modState reports as 'incomplete' (never verified), naming it (E56); the next
+    // proof run tries it again.
     if (r.status === 'notrun' || r.status === 'timeout' || r.build) continue;
     const kind = r.status === 'pass' ? 'guard' : 'proven';
     mod.proven[r.name] = { kind, def: defHash(c), files: now.files };
@@ -425,7 +427,7 @@ export async function proveChecks(root, cfg, mod, parentSha) {
   return proven;
 }
 
-/** verified | unverified | broken | unchecked — computed, never stored. */
+/** verified | partly | incomplete | unverified | broken — computed, never stored. */
 // Run the named checks on an earlier state of the app (for an extended mod: the
 // mod as it was before the newest change). Results already known are reused.
 export async function resultsAt(root, cfg, mod, sha, names) {
@@ -458,12 +460,27 @@ export function modState(root, mod, lastResults) {
   let state = proven ? 'verified' : 'unverified';
   // the mod was extended and no check tells the old version from the new one
   if (state === 'verified' && mod.ext) state = 'partly';
+  // a declared check that is neither proven nor a guard gave no clear answer without the mod (it did not
+  // run, its build failed, or it ran out of time): what it guards is unknown, so the mod is not verified (E56)
+  const unsettled = mod.checks.filter((c, i) => !kinds[i]).map((c) => c.name);
+  if (unsettled.length) state = 'incomplete';
   if (lastResults?.some((r) => r.status === 'fail' || r.status === 'timeout')) state = 'broken';
   const names = {
     proven: mod.checks.filter((c, i) => kinds[i] === 'proven').map((c) => c.name),
     guards: mod.checks.filter((c, i) => kinds[i] === 'guard').map((c) => c.name),
+    unsettled,
   };
   return { state, proven, guards, total: mod.checks.length, names };
+}
+
+/** What to tell about checks that are neither proven nor a guard: named, with what to do. Empty when there are none. */
+export function unsettledLines(id, st) {
+  const u = st.names.unsettled;
+  if (!u.length) return [];
+  return [
+    `  ! "${id}": NOT VERIFIED — ${u.length === 1 ? 'check' : 'checks'} ${u.join(', ')} gave no clear answer on the app without the mod (${u.length === 1 ? 'it' : 'they'} did not run, the build failed, or ran out of time), so ${u.length === 1 ? 'it is' : 'they are'} neither proven nor a guard.`,
+    `    Run modjolt save ${id} again when the machine is quieter (it proves only what is missing), or raise the check's time limit ("timeout" in seconds in .apex/mods/${id}/mod.json, then modjolt check edit ${id} --reason "<why>", then modjolt save ${id}). Do not tell the user it is verified until then.`,
+  ];
 }
 
 export const tmpDir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'modjolt-'));

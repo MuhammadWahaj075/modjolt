@@ -11,7 +11,7 @@ import {
 import { useState } from './use.mjs';
 import { configOverlay } from './overlay.mjs';
 import {
-  approveStep, BROWSER_REFUSED_NOTE, browserRefused, checkLeftovers, checksChanged, executionBlocked, describeFailure, describeFailures, failures, isApproved, knownGreen, lockedChanges, modState, relock, rememberPasses, resultsAt, runChecks,
+  approveStep, BROWSER_REFUSED_NOTE, browserRefused, checkLeftovers, checksChanged, executionBlocked, describeFailure, describeFailures, failures, isApproved, knownGreen, lockedChanges, modState, relock, rememberPasses, resultsAt, runChecks, unsettledLines,
 } from './checks.mjs';
 import {
   abortOp, commitMod, continueOp, foldInto, loadOp, proveAll, regenPatch, requireClean, requireNoOp,
@@ -332,6 +332,12 @@ export async function check(a, out) {
   out.lines.push(`${bad.length ? '✗' : '✓'} ${total - bad.length} green, ${bad.length} not, in ${secs(Date.now() - t0)}`);
   if (!bad.length) out.next = op ? 'modjolt continue' : cfg.open ? 'modjolt save' : null;
   else if (op) out.next = 'fix the mod\'s code; or, if the app changed how a check must reach it, port the check and record it (modjolt check edit <mod> --reason "<why>"); then: modjolt continue';
+  // green now, but a saved check with no proof or guard role says nothing yet about what the mod changes (E56)
+  for (const id of op ? [] : ids.filter((i) => cfg.order.includes(i) && i !== cfg.open)) {
+    const lines = unsettledLines(id, modState(root, loadMod(root, id)));
+    out.lines.push(...lines);
+    if (lines.length && !bad.length) out.next = `modjolt save ${id}   (proves only what is missing)`;
+  }
 }
 
 // the line that best says why: the first that looks like an error, else the last line with words in it
@@ -522,7 +528,12 @@ export async function save(a, out) {
   const st = modState(root, mod);
   const others = order.length - 1;
   const ms = Date.now() - t0;
-  if (st.state === 'partly') {
+  if (st.state === 'incomplete') {
+    // a check whose run without the mod was not run or timed out is never dropped in silence (E56)
+    out.lines.push(`⚠ ${id}: saved, but NOT VERIFIED — ${st.names.unsettled.length} of its ${st.total} check(s) gave no clear answer without the mod${st.proven ? ` (${st.proven} proven: ${st.names.proven.join(', ')}` + (st.guards ? `; guards: ${st.names.guards.join(', ')}` : '') + ')' : ''}. (${secs(ms)})`);
+    out.lines.push(...unsettledLines(id, st));
+    out.next = `modjolt save ${id}   (again, on a quieter machine; or raise the time limit of ${st.names.unsettled.join(', ')} first). Do not tell the user it is verified until it says VERIFIED.`;
+  } else if (st.state === 'partly') {
     out.lines.push(`⚠ ${id}: saved. What it did before is still verified (${st.proven} check(s) fail without the mod and pass with it), but the NEW change is NOT PROVEN. (${secs(ms)})`);
     out.lines.push(!ext?.fresh.length
       ? '  No check was added for the new behaviour, so nothing tells the mod as it was before from the mod as it is now.'
@@ -556,7 +567,7 @@ export async function save(a, out) {
   if (!cfg.overlay) out.lines.push(cfg.commands.run ? `  the user's copy starts with (as recorded; ModJolt does not try it): ${cfg.commands.run}` : `  the user's copy is in ${root}. Work out how they start it, record it (modjolt config run "<command>") and tell them.`);
   out.op = { type: 'save', id, state: st.state, proven: st.proven, guards: st.guards, ms };
   const inUse = useState(root, cfg);
-  out.lines.push(inUse ? `  ${inUse.line}` : '  This is verified in the copy above; the app the user runs day to day is not changed until that copy is put in use: modjolt use');
+  out.lines.push(inUse ? `  ${inUse.line}` : `  This is ${st.state === 'verified' ? 'verified' : 'saved'} in the copy above; the app the user runs day to day is not changed until that copy is put in use: modjolt use`);
   if (!out.next) out.next = inUse && !inUse.stale ? 'tell the user it is done and verified, and how to run it; they can ask for the next change' : (cfg.overlay ? 'modjolt use --overlay --preview   (every file and line it would change in the user\'s own configuration; show it and ask them first), then modjolt use --overlay, then tell the user it is done and verified' : 'modjolt use   (make this copy the app the user really runs), then tell the user it is done and verified');
 }
 
@@ -702,6 +713,7 @@ export async function status(a, out) {
     const bits = [(st.state === 'partly' ? 'PARTLY' : st.state.toUpperCase()).padEnd(10), `${st.proven} proven${st.guards ? `, ${st.guards} guard` : ''}`];
     if (mod.sameBehaviour?.length) bits.push(`${mod.sameBehaviour.length} change(s) recorded as not altering behaviour`);
     if (st.state === 'partly') bits.push(`its newest change is NOT proven (no check tells it from the mod as it was before): modjolt edit ${id}, add such a check, modjolt save`);
+    if (st.state === 'incomplete') bits.push(`NOT VERIFIED: ${st.names.unsettled.join(', ')} neither proven nor a guard (no clear answer without the mod: not run or timed out): modjolt save ${id} on a quieter machine, or raise its time limit`);
     if (mod.checks.length && green < mod.checks.length && !op) bits.push('not checked on this exact code yet (modjolt check)');
     if (mod.requires.length) bits.push(`on top of ${mod.requires.map((r) => r.id || r).join(', ')}`);
     if (mod.origin) bits.push(isApproved(root, mod) ? (mod.origin.firstParty ? 'shipped with the tool' : (approvalOf(mod.origin.approval || mod.origin.hash)?.by === 'simulated' ? 'imported, approved in a SIMULATION (not by you)' : 'imported, approved by you')) : `imported; its checks run isolated. To run it as your app, approve it in your own terminal: ${approveStep(root, id)}`);
@@ -738,7 +750,7 @@ export async function show(a, out) {
   const root = requireRoot();
   const id = checkId(a._[0]);
   const mod = loadMod(root, id);
-  out.lines.push(`${id}: ${modState(root, mod).state}`);
+  out.lines.push(`${id}: ${modState(root, mod).state}`, ...unsettledLines(id, modState(root, mod)));
   out.lines.push(...readIntent(root, id).split('\n').map((l) => `  ${l}`));
   for (const c of mod.checks) out.lines.push(`  check ${c.name}: ${c.run}`);
   out.lines.push(`  files: ${(mod.files || []).join(', ')}`);

@@ -104,6 +104,67 @@ test('a mod whose checks do not detect it is saved as UNVERIFIED, never as verif
   assert.match(ok(p.run('status')).out, /note\s+UNVERIFIED/);
 });
 
+// E56: under heavy load a check's run WITHOUT the mod timed out; save dropped it in silence and said VERIFIED.
+// A short time limit stands in for the load: without the mod the check sleeps past it, with the mod it is quick.
+const SHOUT_CODE = '#!/bin/sh\n. ./lib\nif [ "$1" = "--shout" ]; then shift; upper "hello ${1:-world}"; exit; fi\nname=${1:-world}\necho "hello $name"\n';
+const SLOW_WITHOUT_MOD = 'grep -q -- --shout greet || sleep 8;';
+
+test('a guard whose run without the mod times out is not dropped: save says NOT VERIFIED and names it; a higher time limit then proves it (E56)', () => {
+  const p = project('guard-timeout');
+  ok(p.run('new', 'shout', 'A --shout flag prints the greeting in capitals.'));
+  ok(p.run('check', 'add', 'shout', 'test "$(sh greet --shout bob)" = "HELLO BOB"'));
+  ok(p.run('check', 'add', 'stock-unchanged', `${SLOW_WITHOUT_MOD} test "$(sh greet bob)" = "hello bob"`, '--timeout', '3'));
+  fs.writeFileSync(path.join(p.root, 'greet'), SHOUT_CODE);
+  let r = ok(p.run('save'));
+  assert.doesNotMatch(r.out, /: VERIFIED —/, r.out);
+  assert.match(r.out, /shout: saved, but NOT VERIFIED — 1 of its 2 check\(s\) gave no clear answer without the mod \(1 proven: shout\)/);
+  assert.match(r.out, /check stock-unchanged gave no clear answer on the app without the mod/);
+  assert.match(r.out, /machine is quieter.*time limit/);
+  assert.doesNotMatch(r.out, /This is verified/);
+  const mod = JSON.parse(fs.readFileSync(path.join(p.root, '.apex/mods/shout/mod.json'), 'utf8'));
+  assert.equal(mod.proven['stock-unchanged'], undefined, 'no role was recorded for it');
+  // every place that sums up the proof says the same
+  assert.match(ok(p.run('status')).out, /shout\s+INCOMPLETE.*NOT VERIFIED: stock-unchanged neither proven nor a guard/);
+  assert.match(ok(p.run('check')).out, /NOT VERIFIED — check stock-unchanged/);
+  assert.match(ok(p.run('show', 'shout')).out, /shout: incomplete\n.*stock-unchanged/);
+  assert.match(ok(p.run('export', 'shout')).out, /NOT VERIFIED — check stock-unchanged[\s\S]*author's evidence: INCOMPLETE/);
+  // the remedy it names works: raise the time limit on the record, save again
+  mod.checks.find((c) => c.name === 'stock-unchanged').timeout = 60;
+  fs.writeFileSync(path.join(p.root, '.apex/mods/shout/mod.json'), JSON.stringify(mod, null, 2));
+  ok(p.run('check', 'edit', 'shout', '--reason', 'the machine was loaded; a longer time limit'));
+  r = ok(p.run('save', 'shout'));
+  assert.match(r.out, /shout: VERIFIED — 1 check\(s\) fail without it and pass with it, 1 guard/, r.out);
+  assert.match(r.out, /guards: stock-unchanged/);
+  assert.match(ok(p.run('status')).out, /shout\s+VERIFIED/);
+});
+
+test('a proof whose run without the mod times out is not dropped either: not VERIFIED, not "detects nothing", the check named (E56)', () => {
+  const p = project('proof-timeout');
+  ok(p.run('new', 'shout', 'A --shout flag prints the greeting in capitals.'));
+  ok(p.run('check', 'add', 'shout', `${SLOW_WITHOUT_MOD} test "$(sh greet --shout bob)" = "HELLO BOB"`, '--timeout', '3'));
+  fs.writeFileSync(path.join(p.root, 'greet'), SHOUT_CODE);
+  const r = ok(p.run('save'));
+  assert.doesNotMatch(r.out, /: VERIFIED —|UNVERIFIED/, r.out);
+  assert.match(r.out, /shout: saved, but NOT VERIFIED — 1 of its 1 check\(s\) gave no clear answer without the mod\./);
+  assert.match(r.out, /check shout gave no clear answer/);
+  assert.match(ok(p.run('status')).out, /shout\s+INCOMPLETE · 0 proven · NOT VERIFIED: shout neither proven nor a guard/);
+  // asked again on a quieter machine (here: the same one), it is still not taken for proof: it still times out
+  assert.match(ok(p.run('save', 'shout')).out, /NOT VERIFIED — check shout/);
+});
+
+test('checks that did not run without the mod (its build fails there) are not dropped: not VERIFIED, both named (E56)', () => {
+  const p = project('proof-notrun');
+  ok(p.run('new', 'shout', 'A --shout flag prints the greeting in capitals.'));
+  ok(p.run('config', 'build', 'grep -q -- --shout greet'));
+  ok(p.run('check', 'add', 'shout', 'test "$(sh greet --shout bob)" = "HELLO BOB"'));
+  ok(p.run('check', 'add', 'plain', 'test "$(sh greet bob)" = "hello bob"'));
+  fs.writeFileSync(path.join(p.root, 'greet'), SHOUT_CODE);
+  const r = ok(p.run('save'));
+  assert.doesNotMatch(r.out, /: VERIFIED —|UNVERIFIED/, r.out);
+  assert.match(r.out, /NOT VERIFIED — checks shout, plain gave no clear answer/);
+  assert.match(ok(p.run('status')).out, /shout\s+INCOMPLETE/);
+});
+
 test('save refuses while a check fails; nothing is recorded', () => {
   const p = project('redsave');
   ok(p.run('new', 'broken', 'Greets in French.'));

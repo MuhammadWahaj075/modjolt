@@ -13,7 +13,7 @@ import { ApexError, git, listFiles, printable, readJson, run, sha256, writeJson 
 import {
   DEPENDENCY_FILE, ID_RE, adir, apexHome, checkId, findRoot, loadCfg, loadMod, modDir, ownContentHash, readIntent, requireRoot, saveCfg, saveMod, unreviewed,
 } from './project.mjs';
-import { approveStep, isApproved, lockedChanges, modState, overlayPlansWaiting, proofOf } from './checks.mjs';
+import { approveStep, isApproved, lockedChanges, modState, overlayPlansWaiting, proofOf, unsettledLines } from './checks.mjs';
 import { SIMULATION, agentContext, approvalOf, approvedHash, overlayPlanApproved, recordApprovals, recordOverlayPlanApprovals } from './trust.mjs';
 import { loadOp, requireClean, requireNoOp, stackCommits, startOp } from './stack.mjs';
 import { OUTPUT_NAMES, activeHome, noSandboxWhy, sandboxKind } from './sandbox.mjs';
@@ -258,7 +258,8 @@ export async function exportCmd(a, out) {
   for (const m of all ? cfg.order : [id]) {
     const mod = loadMod(root, m);
     if (lockedChanges(root, mod).length) throw new ApexError(`Saved checks of "${m}" were changed and not recorded.`, `modjolt check edit ${m} --reason "<why>"   then: modjolt save ${m}`, 2);
-    if (modState(root, mod).state === 'partly') out.lines.push(`  note: the newest change to "${m}" is NOT proven by any check; whoever imports it sees the same mark.`);
+    if (modState(root, mod).state === 'incomplete') out.lines.push(...unsettledLines(m, modState(root, mod)), `  note: whoever imports "${m}" sees it as not verified (author's evidence: INCOMPLETE).`);
+    else if (modState(root, mod).state === 'partly') out.lines.push(`  note: the newest change to "${m}" is NOT proven by any check; whoever imports it sees the same mark.`);
     else if (modState(root, mod).state !== 'verified') out.lines.push(`  note: "${m}" is UNVERIFIED (no check detects it); whoever imports it will see that.`);
   }
   const name = all ? `${appName}-mods` : id;
