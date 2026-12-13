@@ -77,8 +77,17 @@ test('macOS profiles, Mach services: no keychain (securityd), pasteboard, Apple 
   assert.equal(b['com.apple.windowserver.active'], 'reachable');
 });
 
-test('macOS, the browser for checks: Chrome\'s own sandbox is off (it cannot start inside the profile) and every Chrome process runs under ModJolt\'s; a page cannot read a home sentinel, reach another machine or look up a name; loopback works; the browser ends with its check', { skip: !(chrome && python) && 'macOS with a sandbox, Chrome and python3 only', timeout: 5 * 60 * 1000 }, async () => {
+// Google Chrome crash reports of this account (ReportCrash writes them a moment after a crash). The suite starts the
+// real browser once (below, through the broker, as for the user's own mods); a crash there must fail the test, and
+// is remembered for this session so that the same launch is not repeated into more crashes.
+const REPORTS = path.join(os.userInfo().homedir, 'Library', 'Logs', 'DiagnosticReports');
+const chromeReports = () => { try { return new Set(fs.readdirSync(REPORTS).filter((f) => /^(Google Chrome|Chromium)( Helper[^-]*)?-.*\.ips$/.test(f))); } catch { return new Set(); } };
+const CRASHED = path.join(fs.realpathSync(os.tmpdir()), 'modjolt-test-chrome-crashed');
+const crashedBefore = fs.existsSync(CRASHED) && `Chrome crashed in an earlier run of this test in this session (${fs.readFileSync(CRASHED, 'utf8').trim()}); not started again until that is looked at (remove ${CRASHED})`;
+
+test('macOS, the browser for checks: Chrome\'s own sandbox is off (it cannot start inside the profile) and every Chrome process runs under ModJolt\'s; a page cannot read a home sentinel, reach another machine or look up a name; loopback works; the browser ends with its check', { skip: (!(chrome && python) && 'macOS with a sandbox, Chrome and python3 only') || crashedBefore, timeout: 5 * 60 * 1000 }, async () => {
   const root = fs.mkdtempSync(path.join(TMP, 'page-'));
+  const reportsBefore = chromeReports();
   fs.writeFileSync(path.join(root, 'sbcheck.py'), SANDBOX_CHECK_PY);
   // a personal file: in the home folder, outside every folder the profile opens
   const homeDir = fs.mkdtempSync(path.join(os.homedir(), '.modjolt-browser-canary-'));
@@ -167,6 +176,11 @@ ws.close(); c.kill(); loop.close();
     let gone = false;
     for (let i = 0; i < 40 && !gone; i++) { await new Promise((r) => setTimeout(r, 250)); gone = spawnSync('pgrep', ['-f', `user-data-dir=${killedDir}`]).stdout.toString().trim() === ''; }
     assert.ok(gone, 'the browser is gone within 10 s of its check being killed');
+    // no crash of any Chrome process meanwhile (a browser that aborts at startup still "fails closed", but crashes)
+    await new Promise((r) => setTimeout(r, 3000));
+    const crashed = [...chromeReports()].filter((f) => !reportsBefore.has(f));
+    if (crashed.length) fs.writeFileSync(CRASHED, `${new Date().toISOString()} ${crashed.join(', ')}\n`);
+    assert.deepEqual(crashed, [], `Chrome crashed while this test ran: ${crashed.join(', ')} in ${REPORTS}`);
   } finally {
     fs.rmSync(homeDir, { recursive: true, force: true });
   }
@@ -191,7 +205,7 @@ test('macOS: a second sandbox cannot start inside a seatbelt profile (why Chrome
   assert.match(run(['/usr/bin/sandbox-exec', '-p', sb.sandboxed('true', { root })[2]]), /^NESTED-REFUSED/);
 });
 
-test('macOS, someone else\'s code: no browser for checks (fails closed, with the reason); "$CHROME" refuses, the broker refuses, and Chrome started directly inside the check\'s sandbox shows no page', { skip: !(chrome && python) && 'macOS with a sandbox, Chrome and python3 only', timeout: 2 * 60 * 1000 }, async () => {
+test('macOS, someone else\'s code: no browser for checks (fails closed, with the reason); "$CHROME" refuses, the broker refuses, and the check has neither WindowServer nor LaunchServices, without which Chrome cannot start', { skip: !(chrome && python) && 'macOS with a sandbox, Chrome and python3 only', timeout: 2 * 60 * 1000 }, async () => {
   const root = fs.mkdtempSync(path.join(TMP, 'tainted-'));
   const clean = fs.mkdtempSync(path.join(TMP, 'own-'));
   assert.equal(sb.macBrowserRefusal(clean), null, 'a project only the user\'s own code ran in keeps the browser');
@@ -207,15 +221,12 @@ test('macOS, someone else\'s code: no browser for checks (fails closed, with the
   const r = spawnSync(a[0], a.slice(1), { cwd: root, env: sb.safeEnv(), encoding: 'utf8', timeout: 30000 });
   assert.ok(r.stderr.includes(`modjolt: ${why}`), r.stderr);
   assert.match(r.stdout, /EXIT=2\n0\n/);
-  // the check's own way round: the real Chrome, started inside the check's sandbox (no LaunchServices, no WindowServer)
-  const real = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-  if (fs.existsSync(real)) {
-    for (const extra of [[], ['--no-sandbox']]) {
-      const prof = path.join(zone, 'tmp', `direct${extra.length}`);
-      const d = sb.sandboxed(`${JSON.stringify(real)} --headless=new --use-mock-keychain --password-store=basic --remote-debugging-port=0 --user-data-dir=${prof} ${extra.join(' ')} about:blank & c=$!; sleep 12; test -s ${prof}/DevToolsActivePort && echo PAGE-UP || echo NO-PAGE; kill -9 $c 2>/dev/null; wait $c 2>/dev/null; true`, { root });
-      const o = spawnSync(d[0], d.slice(1), { cwd: root, env: sb.safeEnv(), encoding: 'utf8', timeout: 60000 });
-      assert.match(o.stdout, /NO-PAGE/, `Chrome started directly by an untrusted check ${extra.join(' ') || '(own sandbox on)'} shows no page\n${o.stderr.slice(-600)}`);
-    }
-  }
+  // the check's own way round, the real Chrome started inside the check's sandbox, is not launched here: without
+  // WindowServer and LaunchServices Chrome aborts at startup (SIGABRT in TransformProcessType, a crash report each
+  // time; seen 2026-12-13). That those two are refused to the check is what stops it, asserted without a crash:
+  fs.writeFileSync(path.join(root, 'mach.py'), MACH_PY);
+  const m = sb.sandboxed(`/usr/bin/python3 -I mach.py com.apple.windowserver.active com.apple.coreservices.launchservicesd com.apple.system.notification_center`, { root });
+  const looked = JSON.parse(spawnSync(m[0], m.slice(1), { cwd: root, env: sb.safeEnv(), encoding: 'utf8' }).stdout);
+  assert.deepEqual(looked, { 'com.apple.windowserver.active': 'denied', 'com.apple.coreservices.launchservicesd': 'denied', 'com.apple.system.notification_center': 'reachable' });
   assert.equal(spawnSync('pgrep', ['-f', zone]).stdout.toString().trim(), '', 'no browser process for that project');
 });

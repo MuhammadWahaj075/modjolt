@@ -68,7 +68,8 @@ console.log(JSON.stringify(out));
   assert.equal(o.tainted.message, `Not run: someone else's code ran in this project, so its steps run only isolated, and this machine has no sandbox to isolate them${why}.`);
   assert.equal(o.overlay.message, `Not run: the checks of a config overlay run only isolated (they load configuration your own session runs, and must not see your real files or session), and this machine has no sandbox${why}.`);
   assert.equal(o.version, null, 'an imported version command does not run: no version, nothing written');
-  if (o.browser) assert.equal(o.browser.why, `no sandbox on this machine${why}`);
+  // (no browser at all is said first: Ubuntu 24.04 installs Chromium only as a snap, which is never used)
+  if (o.browser) { assert.equal(o.browser.chrome, null); assert.ok([`no sandbox on this machine${why}`, 'no browser is available to isolated checks on this Linux machine (install chromium from your distribution, not as a snap)'].includes(o.browser.why), o.browser.why); }
 });
 
 test('no sandbox: after someone else\'s code ran in a project, the CLI refuses to check it, with the reason and exit code 2, and nothing runs', () => {
