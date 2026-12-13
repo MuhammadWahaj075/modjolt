@@ -4,7 +4,7 @@
 
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -560,6 +560,36 @@ test('modjolt test: when no test could start (a browser launch refused, as with 
   // a suite where tests did run still compares as before
   ok(p.run('config', 'test', 'echo "  ✓  1 [chromium] › tests/a.spec.ts:3:1 › opens the chat"; echo "  1 passed"'));
   assert.match(ok(p.run('test')).out, /pass with your mods/);
+});
+
+test('modjolt test killed while the copy is at the untouched version: the next command puts it back, and stock results are never reported as the mods\' (E52)', { timeout: 120000 }, async () => {
+  const p = project('apptest-killed');
+  addShout(p);
+  const live = () => spawnSync('git', ['symbolic-ref', '-q', '--short', 'HEAD'], { cwd: p.root, encoding: 'utf8' }).stdout.trim();
+  // a suite that says which version it sees, and takes long enough to be stopped on the untouched one
+  ok(p.run('config', 'test', 'if grep -q shout greet; then echo "  ✓ with shout"; else echo "  ✓ stock"; sleep 15; fi; echo "  1 passed"'));
+  const child = spawn('node', [BIN, 'test', '--fresh'], { cwd: p.root, env: { ...process.env, ...SIM, APEX_HOME: p.home }, stdio: 'ignore' });
+  const t0 = Date.now();
+  while (!fs.existsSync(path.join(p.root, '.apex', 'away')) && Date.now() - t0 < 60000) await new Promise((r) => setTimeout(r, 100));
+  await new Promise((r) => setTimeout(r, 500));
+  child.kill('SIGTERM');
+  await new Promise((r) => child.on('exit', r));
+  assert.equal(live(), '', 'the killed command left the copy detached (the state this guards against)');
+  // status says so before anything else
+  const st = p.run('status');
+  assert.match(st.out, /this copy is not where your mods are/);
+  // the next command that changes the project puts it back, and says so; the suite then runs with the mods
+  const r = ok(p.run('test'));
+  assert.match(r.out, /an interrupted modjolt command had left this copy at \w+; it is back on apex\/live/);
+  assert.equal(live(), 'apex/live');
+  assert.ok(fs.readFileSync(path.join(p.root, 'greet'), 'utf8').includes('shout'), 'the mods are in the copy again');
+  assert.doesNotMatch(p.run('status').out, /not where your mods are/);
+  // a copy moved off the live branch by hand (no marker): modjolt test refuses rather than report it as the mods'
+  sh(p.root, 'git checkout -q --detach HEAD~1');
+  const refused = p.run('test');
+  assert.equal(refused.code, 2, refused.out);
+  assert.match(refused.out, /not where your mods are \(it is detached at/);
+  sh(p.root, 'git checkout -q apex/live');
 });
 
 test('macOS: when browser checks are refused (someone else\'s code is or was in the project), check and save say so and send no one to fix the code', { skip: process.platform !== 'darwin' }, () => {

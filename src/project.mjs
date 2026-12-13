@@ -844,7 +844,9 @@ export async function installIfChanged(root, cfg, before, { force = false } = {}
 export const awayFile = (root) => path.join(adir(root), 'away');
 export async function atState(root, sha, fn) {
   const back = git(root, ['symbolic-ref', '-q', '--short', 'HEAD'], { ok: true }).out.trim() || git(root, ['rev-parse', 'HEAD']).out.trim();
-  fs.writeFileSync(awayFile(root), `${process.pid}\n`);
+  // the marker names where to come back to: a command killed here (modjolt test stopped mid-run) leaves the
+  // copy at the other state, and the next command puts it back (recoverAway) before anything reads it
+  fs.writeFileSync(awayFile(root), `${process.pid}\n${back}\n`);
   git(root, ['checkout', '-q', '--detach', sha]);
   try {
     return await fn();
@@ -854,4 +856,30 @@ export async function atState(root, sha, fn) {
     git(root, ['checkout', '-q', back]);
     fs.rmSync(awayFile(root), { force: true });
   }
+}
+
+/** A command killed inside atState left the copy at another state (detached at the release, say).
+ *  Put it back where that command came from, or report that the command is still running.
+ *  Returns null (nothing to do), { busy: pid } or { restored: ref, from: sha }. */
+export function recoverAway(root) {
+  const f = awayFile(root);
+  if (!fs.existsSync(f)) return null;
+  const [pidText, backText] = fs.readFileSync(f, 'utf8').split('\n');
+  const pid = Number(pidText);
+  if (pid && pid !== process.pid) { try { process.kill(pid, 0); return { busy: pid }; } catch { /* gone: left behind */ } }
+  const from = git(root, ['rev-parse', '--short', 'HEAD'], { ok: true }).out.trim();
+  // (a marker of an earlier version names no ref: the live branch is where every command runs)
+  const back = (backText || '').trim() || LIVE;
+  git(root, ['reset', '-q', '--hard', 'HEAD']);
+  git(root, ['clean', '-fdq']);
+  git(root, ['checkout', '-q', back]);
+  fs.rmSync(f, { force: true });
+  return { restored: back, from };
+}
+
+/** The copy is where ModJolt's records say: on the live branch (or a stopped operation holds it). */
+export function offLive(root) {
+  if (fs.existsSync(awayFile(root))) return 'a modjolt command has it at another state';
+  const on = git(root, ['symbolic-ref', '-q', '--short', 'HEAD'], { ok: true }).out.trim();
+  return on === LIVE ? null : `it is ${on ? `on the branch ${on}` : `detached at ${git(root, ['rev-parse', '--short', 'HEAD'], { ok: true }).out.trim()}`}, not on ${LIVE}`;
 }

@@ -6,7 +6,7 @@ import path from 'node:path';
 import { ApexError, git, listFiles, readJson, run, secs, sha256, writeJson } from './util.mjs';
 import {
   LIVE, adir, apexHome, checkId, guessCommands, headSha, installIfChanged, installedNow, isDirty, loadCfg, loadMod,
-  lockHash, modDir, readIntent, requireRoot, saveCfg, saveMod, snapshot, tookFromWorkingCopy,
+  lockHash, modDir, offLive, readIntent, requireRoot, saveCfg, saveMod, snapshot, tookFromWorkingCopy,
 } from './project.mjs';
 import { useState } from './use.mjs';
 import { configOverlay } from './overlay.mjs';
@@ -682,6 +682,12 @@ export async function status(a, out) {
   const cfg = loadCfg(root);
   const op = loadOp(root);
   out.lines.push(`${cfg.app}  ·  version ${cfg.base.ref}  ·  ${root}`);
+  // what follows describes the live branch; a copy left elsewhere (an interrupted modjolt test) is said first
+  const off = !op && offLive(root);
+  if (off) {
+    out.lines.push(`  ! this copy is not where your mods are: ${off}. Results of the app or its tests here are not your mods'.`);
+    out.next = `run any modjolt command that changes the project (it puts back a copy an interrupted command left elsewhere), or: git checkout ${LIVE}`;
+  }
   if (a.remote) {
     git(root, ['fetch', '-q', '--tags', cfg.upstream.remote], { ok: true });
     const latest = latestRelease(root, cfg.upstream.remote);
@@ -725,7 +731,7 @@ export async function status(a, out) {
     out.next = 'modjolt continue   (after fixing; each changed file goes to the mod that owns it)   or   modjolt abort';
   }
   if (!sandboxKind()) out.lines.push(`  note: no sandbox on this machine${noSandboxWhy()}; someone else's mods are refused here (modjolt doctor)`);
-  out.json = { app: cfg.app, base: cfg.base, mods: json, open: cfg.open, op: op ? { type: op.type, phase: op.phase } : null };
+  out.json = { app: cfg.app, base: cfg.base, mods: json, open: cfg.open, op: op ? { type: op.type, phase: op.phase } : null, offLive: off || null };
 }
 
 export async function show(a, out) {

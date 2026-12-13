@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { ApexError, execLogged, git, readJson, secs, tail, writeJson } from './util.mjs';
-import { adir, atState, hasThirdParty, loadCfg, requireRoot, saveCfg, snapshot, treeSha } from './project.mjs';
+import { adir, atState, hasThirdParty, loadCfg, LIVE, offLive, requireRoot, saveCfg, snapshot, treeSha } from './project.mjs';
 import { requireClean, requireNoOp } from './stack.mjs';
 import { markUntrusted, safeEnv, sandboxed, unsandboxed } from './sandbox.mjs';
 import { executionBlocked } from './checks.mjs';
@@ -95,6 +95,8 @@ const IDLE_MS = Number(process.env.APEX_TEST_IDLE || 300) * 1000;
 export async function appTest(a, out) {
   const root = requireRoot();
   requireNoOp(root);
+  const off = offLive(root);
+  if (off) throw new ApexError(`The app's tests were not run: this copy is not where your mods are (${off}), so a result here would not be your mods'.`, `git checkout ${LIVE}   (or run any modjolt command that changes the project: it puts back a copy an interrupted command left elsewhere), then: modjolt test`, 2);
   requireClean(root);
   const cfg = loadCfg(root);
   const blocked = executionBlocked(root, cfg);

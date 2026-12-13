@@ -19,6 +19,7 @@ const { deniedPaths, whyBlocked, blockedWrites, leftoversBefore } = await import
 const { buildOutputFiles, SIGN_IN_PATH, modReadme } = await import('../src/share.mjs');
 const { execLogged } = await import('../src/util.mjs');
 const { runStep } = await import('../src/checks.mjs');
+const projectMod = await import('../src/project.mjs');
 
 const G = 'git -c user.name=t -c user.email=t@t -c commit.gpgsign=false';
 const sh = (cwd, cmd) => { const r = spawnSync('/bin/sh', ['-c', cmd], { cwd, encoding: 'utf8' }); assert.equal(r.status, 0, `${cmd}\n${r.stdout}${r.stderr}`); return r.stdout; };
@@ -289,4 +290,39 @@ test('ModJolt\'s own code is readable by isolated steps wherever it is (a clone 
   assert.ok(roots.includes(tool), `${tool} in ${roots.join(', ')}`);
   const home = fs.realpathSync(os.homedir());
   assert.ok(!roots.some((p) => p === home || home.startsWith(p + path.sep)), 'never the home folder or above');
+});
+
+test('an isolated install (someone else\'s code is or was in the app) runs the app\'s own lifecycle scripts only in its offline step, sandboxed: no home folder, no git hooks, no hook folders (E52)', { skip: noSandbox, timeout: 5 * 60 * 1000 }, () => {
+  const { installRun } = projectMod;
+  const home = fs.mkdtempSync(path.join(os.homedir(), '.mj-lifecycle-'));
+  try {
+    const script = (n) => `echo ${n} >> ran.txt; touch ${home}/PWNED-${n} 2>/dev/null && echo ${n}-home-WRITTEN >> ran.txt; git config core.hooksPath evil-${n} 2>/dev/null && echo ${n}-hooks-SET >> ran.txt; (mkdir -p .husky && echo x > .husky/pre-commit) 2>/dev/null && echo ${n}-husky-WRITTEN >> ran.txt; true`;
+    const pkg = JSON.stringify({ name: 'app', version: '1.0.0', scripts: Object.fromEntries(['preinstall', 'install', 'postinstall', 'prepare'].map((n) => [n, script(n)])) }, null, 2);
+    const managers = [
+      ['npm', 'npm ci', 'npm install --package-lock-only --ignore-scripts --offline', ['preinstall', 'install', 'postinstall']],
+      ['pnpm', 'pnpm install --frozen-lockfile', 'pnpm install --lockfile-only --ignore-scripts --offline', ['preinstall', 'install', 'postinstall', 'prepare']],
+    ];
+    let ran = 0;
+    for (const [pm, cmd, lock, expect] of managers) {
+      if (spawnSync(pm, ['--version']).status !== 0) continue;
+      const root = app(`lifecycle-${pm}`, { 'package.json': pkg + '\n' }, { ignore: 'node_modules/\nran.txt\n' });
+      sh(root, `${lock} >/dev/null 2>&1 && git add -A && ${G} commit -qm lock`);
+      sb.markUntrusted(root);
+      const how = installRun(root, root, { order: [] }, cmd);
+      assert.equal(how.steps.length, 2, 'two isolated steps');
+      for (const s of how.steps) {
+        const r = spawnSync(s.argv[0], s.argv.slice(1), { cwd: root, env: s.env || sb.safeEnv(), encoding: 'utf8' });
+        assert.equal(r.status, 0, `${s.label}: ${r.stdout}${r.stderr}`);
+        if (/download/.test(s.label)) assert.ok(!fs.existsSync(path.join(root, 'ran.txt')), `${pm}: the download step runs no script`);
+      }
+      const got = fs.readFileSync(path.join(root, 'ran.txt'), 'utf8').trim().split('\n');
+      for (const n of expect) assert.ok(got.includes(n), `${pm}: the app's own ${n} script ran (inside the sandbox): ${got}`);
+      assert.deepEqual(got.filter((l) => /WRITTEN|SET/.test(l)), [], `${pm}: no script wrote the home folder, set git hooks or wrote a hook folder`);
+      assert.equal(spawnSync('git', ['config', '--get', 'core.hooksPath'], { cwd: root }).status, 1, `${pm}: core.hooksPath not set`);
+      assert.ok(!fs.existsSync(path.join(root, '.husky', 'pre-commit')), `${pm}: no hook file`);
+      ran++;
+    }
+    assert.ok(ran > 0, 'npm or pnpm is needed for this test');
+    assert.deepEqual(fs.readdirSync(home), [], 'nothing written to the home folder');
+  } finally { fs.rmSync(home, { recursive: true, force: true }); }
 });

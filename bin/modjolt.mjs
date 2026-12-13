@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import { ApexError, printable } from '../src/util.mjs';
-import { findRoot, loadCfg, logEvent } from '../src/project.mjs';
+import { findRoot, loadCfg, logEvent, recoverAway } from '../src/project.mjs';
 import { loadOp } from '../src/stack.mjs';
 import { buildCurrent } from '../src/checks.mjs';
 import * as c from '../src/commands.mjs';
@@ -109,6 +109,13 @@ process.on('exit', dropLock);
 for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { dropLock(); process.exit(130); });
 try {
   await takeLock();
+  // a command killed while the copy was at another state (modjolt test on the release, a proof without the
+  // newest change): put it back before anything reads it, so nothing of that state is taken for the mods'
+  if (lockDir) {
+    const away = recoverAway(findRoot());
+    if (away?.busy) throw new ApexError(`Another modjolt command (process ${away.busy}) has this copy at another state.`, 'wait for it to finish, then run this again', 3);
+    if (away?.restored) out.lines.push(`! an interrupted modjolt command had left this copy at ${away.from}; it is back on ${away.restored} (what that state built or left in the folder was cleaned)`);
+  }
   if (!fn) throw new ApexError(`Unknown command "${name}".`, 'modjolt help');
   // a flag ModJolt does not know is refused, never silently dropped
   const unknown = Object.keys(args).filter((k) => k !== '_' && !FLAGS.has(k));

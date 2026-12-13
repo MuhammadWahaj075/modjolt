@@ -191,7 +191,7 @@ export function modReadme(meta, intent, { url, review: flags = [], license, imag
   L.push(roots
     ? `| Runtime | a config overlay: \`${BRAND.command} use --overlay\` writes the files it changes (${roots.map((r) => `\`${r.from}${r.kind === 'dir' ? '/' : ''}\` into your \`${r.to}${r.kind === 'dir' ? '/' : ''}\``).join(', ')}), only after you approve the file-by-file plan and only while the installed version is the one it was verified on${meta.overlay.version ? ` (\`${meta.overlay.version}\`)` : ''}; \`${BRAND.command} use --off\` puts every file back as it was${execs.length ? `. Executable config: ${execs.join(', ')}` : ''} |`
     : `| Runtime | \`${BRAND.command} use --link\` gives you a command that runs the last verified copy |`);
-  L.push(`| Permissions and trust | Someone else's code. Nothing of it runs before your own approval. Its checks, dependency install and build then run in the operating system's sandbox (macOS: sandbox-exec; Linux: bubblewrap): your home folder, other projects and drives closed, writes only inside the app copy, no network (the dependency download alone reaches package registries, and runs nothing; install scripts and builds then run sandboxed without network). The app then runs with your own rights |`);
+  L.push(`| Permissions and trust | Someone else's code. Nothing of it runs before your own approval. Its checks, dependency install and build then run in the operating system's sandbox (macOS: sandbox-exec; Linux: bubblewrap): your home folder, other projects and drives closed, writes only inside the app copy, no network (the dependency download alone reaches package registries, and runs no scripts; the dependencies' install scripts, the app's own lifecycle scripts such as \`prepare\`, and builds then run sandboxed without network and without the git repository). The app then runs with your own rights |`);
   L.push(`| Dependencies | ${deps} |`, '');
   L.push('Author-reported evidence; your agent runs every check again on your copy before the mod is used. A passing check proves the behaviour it tests, not that the code is safe or bug-free. This is not a security certification.', '');
   L.push('## Make it yours', '', '```text');
@@ -1056,8 +1056,9 @@ export async function approve(a, out) {
   say('  2. its checks, the build (with the build command shown above, if it brings one) and the dependency install,');
   say('     isolated by the operating system: no access to your home folder, other projects, drives, clipboard,');
   say('     keychain or local sockets; no starting programs outside it; no network except this machine (the');
-  say('     dependency download alone reaches package registries over https and runs nothing; install scripts and');
-  say('     builds then run without network); writes only inside this app copy');
+  say('     dependency download alone reaches package registries over https and runs no scripts; install scripts,');
+  say('     the app\'s own lifecycle scripts such as prepare, and builds then run without network); writes only');
+  say('     inside this app copy');
   say('  3. the app with this code, when you start it: it runs with your own rights (your files, network and');
   say('     accounts), NOT sandboxed, like any program you install. Passing checks show it works, not that it is safe.');
   if (items.some((i) => i.overlayLines)) say('  4. a config overlay: modjolt use --overlay writes exactly the plan shown above into your own configuration, with your rights (only while every check passes and the installed version is the pinned one; modjolt use --off takes it out)');
