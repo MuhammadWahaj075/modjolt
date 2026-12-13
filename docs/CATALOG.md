@@ -1,6 +1,6 @@
 # The ModJolt catalog
 
-23 official mods for 15 open-source apps. Each one answers a real request from that app's community, is verified on the exact app version shown (its check fails on the stock app and passes with the mod), and has a copy-paste install request on its own page.
+25 official mods for 17 open-source apps. Each one answers a real request from that app's community, is verified on the exact app version shown (its check fails on the stock app and passes with the mod), and has a copy-paste install request on its own page.
 
 Official mods are published by ModJolt; they are not made or endorsed by the apps' projects, and verification is not a security review. Community mods live in their authors' own repositories: [browse by topic](https://github.com/search?q=topic%3Amodjolt-mod+is%3Apublic+fork%3Atrue+-user%3Amodjolt&type=repositories).
 
@@ -41,6 +41,12 @@ Official mods are published by ModJolt; they are not made or endorsed by the app
 | Mod | What you get | Verified on | Requested in |
 |---|---|---|---|
 | [comments-on-diagram](https://github.com/modjolt/chartdb-table-comments) | Table and column comments written on the ChartDB diagram (and in image exports). | v1.21.0 | [chartdb#186](https://github.com/chartdb/chartdb/issues/186) |
+
+**cryptii** &nbsp;<sub>[cryptii/cryptii](https://github.com/cryptii/cryptii) · 1 mod</sub>
+
+| Mod | What you get | Verified on | Requested in |
+|---|---|---|---|
+| [base58](https://github.com/modjolt/cryptii-base58) | Base58 and Base58Check encoding in cryptii, with Bitcoin, Flickr, Ripple or custom alphabets. | v4.0.11 | [cryptii#96](https://github.com/cryptii/cryptii/issues/96) |
 
 **drawDB** &nbsp;<sub>[drawdb-io/drawdb](https://github.com/drawdb-io/drawdb) · 1 mod</sub>
 
@@ -95,6 +101,12 @@ Official mods are published by ModJolt; they are not made or endorsed by the app
 | Mod | What you get | Verified on | Requested in |
 |---|---|---|---|
 | [remove-data-attrs](https://github.com/modjolt/svgomg-remove-data-attrs) | A Remove data-* attributes switch in SVGOMG, off by default, for the data-name clutter Illustrator and Figma write. | main@f925656 | [svgomg#154](https://github.com/jakearchibald/svgomg/issues/154) |
+
+**TensorFlow Playground** &nbsp;<sub>[tensorflow/playground](https://github.com/tensorflow/playground) · 1 mod</sub>
+
+| Mod | What you get | Verified on | Requested in |
+|---|---|---|---|
+| [custom-data](https://github.com/modjolt/playground-custom-data) | Load your own CSV or JSON points into TensorFlow Playground and train on them. | 02469bd | [playground#119](https://github.com/tensorflow/playground/issues/119) |
 
 **Uptime Kuma** &nbsp;<sub>[louislam/uptime-kuma](https://github.com/louislam/uptime-kuma) · 1 mod</sub>
 
