@@ -79,6 +79,17 @@ function ranNothing(logFile) {
   return m ? m[0].trim().slice(0, 120) : null;
 }
 
+// a suite whose tests could not start (the runner could not launch its browser, for one) passed and failed nothing:
+// its failing lines are about the launch, never about the mods (E44: Playwright's switches refused by the browser
+// for checks; each run named a new temporary profile folder, so every line looked new)
+const NOT_STARTED = /browserType\.launch|Failed to launch (the )?browser|the browser for checks does not allow|no browser is available to isolated checks|the browser could not be started|no browser for checks on macOS|Could not find (the )?(expected browser|Chrome|Chromium)|Executable doesn't exist at/i;
+export function startedNothing(text) {
+  const t = text.replace(/\x1b\[[0-9;]*m/g, '');
+  if (/^\s*(ok|PASS)\b/m.test(t) || /\b[1-9]\d* (passed|passing|tests? passed)\b/i.test(t) || /^test result: ok\. [1-9]/m.test(t) || /^\s*[✓✔]\s/m.test(t)) return null;
+  const m = t.match(new RegExp(`^.*(${NOT_STARTED.source}).*$`, 'im'));
+  return m ? m[0].trim().slice(0, 160) : null;
+}
+
 const IDLE_MS = Number(process.env.APEX_TEST_IDLE || 300) * 1000;
 
 export async function appTest(a, out) {
@@ -120,6 +131,21 @@ export async function appTest(a, out) {
   const reuse = a.accept && last && last.tree === tree && last.cmd === cmd && fs.existsSync(last.mine.log);
   let mine = reuse ? last.mine : await runSuite(root, cmd, 'mods', timeoutMs);
   if (reuse) out.lines.push('  (using the result of the run just made on this same code; nothing was run again)');
+  // no test could start (with the mods, or already on the untouched version): nothing to compare, no mod to blame
+  const read = (f) => (f && fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '');
+  const notStarted = startedNothing(read(mine.log)) || (ranBase ? startedNothing(read(base.log)) : null);
+  if (notStarted) {
+    fs.rmSync(baseFile, { force: true });
+    out.lines.push(`? no test ran: the app's tests could not start here ("${notStarted}"). Nothing is known about the app's own tests with your mods, and no mod is blamed.`);
+    out.lines.push(`  full output: ${mine.log}`);
+    if (/browser|Chrom/i.test(notStarted)) out.lines.push("  The browser for isolated tests allows only some launch switches (Playwright's are not all among them): suites that start a browser this way cannot run under modjolt test yet. See docs/PLATFORMS.md.");
+    out.next = 'tell the user the app\'s own tests could not run here (no comparison, no mod blamed); a suite that needs no browser can be set with: modjolt config test "<command>"';
+    out.code = 2;
+    cfg.testedOn = `${cfg.base.sha}:${cfg.order.join(',')}`;
+    cfg.testedResult = { on: cfg.testedOn, text: "no test ran: the app's tests could not start here" };
+    saveCfg(root, cfg);
+    return;
+  }
   // Before blaming the mods: failures that are not on the untouched version must
   // show up twice. Test suites that race for ports or time fail differently each run.
   let flaky = [];

@@ -540,6 +540,28 @@ test('set-up commands (config install, build, test, run) survive undo back to th
   assert.match(st, /my build/);
 });
 
+test('modjolt test: when no test could start (a browser launch refused, as with Playwright), it says so and blames no mod (E44)', () => {
+  const p = project('apptest-nostart');
+  addShout(p);
+  // each run names a new temporary profile folder ($$ here), so every failing line differs from the untouched version's
+  ok(p.run('config', 'test', [
+    'echo "Running 2 tests using 1 worker"',
+    'echo "  ✘  1 [chromium] › tests/a.spec.ts:3:1 › opens the chat (profile-$$)"',
+    'echo "  ✘  2 [chromium] › tests/b.spec.ts:9:1 › edits a reply (profile-$$)"',
+    'echo "    Error: browserType.launch: Browser closed. modjolt: the browser for checks does not allow --disable-field-trial-config"',
+    'echo "  2 failed"',
+    'exit 1',
+  ].join('; ')));
+  const r = p.run('test');
+  assert.equal(r.code, 2, r.out);
+  assert.match(r.out, /no test ran: the app's tests could not start here/);
+  assert.match(r.out, /no mod is blamed/);
+  assert.doesNotMatch(r.out, /appear only with your mods/);
+  // a suite where tests did run still compares as before
+  ok(p.run('config', 'test', 'echo "  ✓  1 [chromium] › tests/a.spec.ts:3:1 › opens the chat"; echo "  1 passed"'));
+  assert.match(ok(p.run('test')).out, /pass with your mods/);
+});
+
 test('a run command may name the copy as $MODJOLT_ROOT, as {copy} (the way an export writes it), or, as recorded before the rename, $APEX_ROOT', () => {
   for (const [v, run] of [['MODJOLT_ROOT', 'sh "$MODJOLT_ROOT/greet"'], ['APEX_ROOT', 'sh "$APEX_ROOT/greet"'], ['copy', 'sh "{copy}/greet"']]) {
     const p = project(`vars-${v}`);
