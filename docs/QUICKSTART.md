@@ -1,6 +1,6 @@
 # Your first mod, step by step
 
-> **macOS and this release (0.4.0-rc.2):** on a Mac, ModJolt starts no browser for someone else's code, so mods whose checks drive a browser (Excalidraw's included) cannot be verified: after your approval the import stops with the reason, and nothing of the mod is added. On Linux they work. On a Mac, use this guide for your own mods ("Make your own" below). See [MIGRATION.md](MIGRATION.md) and [PLATFORMS.md](PLATFORMS.md).
+> **macOS and this release (0.4.0-rc.2):** on a Mac, ModJolt starts no browser for someone else's code, so mods whose checks drive a browser (Excalidraw's included) cannot be verified: after your approval the import stops with the reason, and nothing of the mod is added. On Linux they work. This guide's request is the pyenv mod, which has no browser checks and finishes on a Mac after you approve it. See [MIGRATION.md](MIGRATION.md) and [PLATFORMS.md](PLATFORMS.md).
 
 This guide assumes you have never used git or ModJolt. You talk to Claude Code in plain words; it does the technical work, and it stops before anything from someone else runs, so that you can approve it yourself.
 
@@ -8,13 +8,12 @@ This guide assumes you have never used git or ModJolt. You talk to Claude Code i
 
 - A Mac with Apple silicon (M1 or later). This release was tested on macOS 27 with Claude Code 2.1 and Node.js 22; other systems and agents are not part of this preview.
 - **Claude Code**, installed and signed in. Check: open the Terminal app, type `claude` and press Return. If you see Claude Code's welcome screen, you are ready; type `/exit` to leave. Claude Code may have its own subscription or usage costs; ModJolt itself has none and needs no ModJolt account or API key.
-- **Node.js 20, 22 or 24.** Check: in Terminal, `node --version`. If it is missing or older, install the LTS version from https://nodejs.org. Node 25 and newer are not supported in this preview: they no longer include Corepack, which Excalidraw's setup uses.
+- **Node.js 20, 22 or 24.** Check: in Terminal, `node --version`. If it is missing or older, install the LTS version from https://nodejs.org. Node 25 and newer are not supported in this preview: they no longer include Corepack, which some web apps (Excalidraw, for one) need. This guide's pyenv request does not need Corepack.
 - **git.** Check: `git --version`. If macOS offers to install the "command line developer tools", accept.
-- **Google Chrome**, for the Excalidraw example: its checks open Excalidraw in a hidden Chrome window to confirm the grid is drawn.
-- About **10 GB of free disk space** (one Excalidraw journey used about 8.5 GB) and a network connection for the Excalidraw example (a small tool like Prettier needs far less).
+- A few hundred MB free and a network connection for this request. A large web app is a different size: one Excalidraw journey used about 8.5 GB, and that mod does not finish on a Mac in this release. Chrome is only for those browser checks.
 - **The GitHub command-line tool, signed in to any free GitHub account**, to verify that the release came from `github.com/modjolt/modjolt` (GitHub only checks attestations for signed-in users, even on public repositories). In Terminal: `brew install gh` (or see https://cli.github.com), then `gh auth login` and follow the prompts. No access to ModJolt's repositories is needed.
 
-Plan on about an hour the first time for Excalidraw, most of it waiting while Excalidraw is installed, built and checked in isolation, then prepared as the copy you run. We measured about 40 to 55 minutes with the app on an external USB SSD; an internal disk is likely faster but has not been measured yet.
+Plan on about a minute of machine time for this pyenv request, plus the time you spend reading the change. Measured on 2026-12-13 from a clean home on an Apple silicon Mac, internal disk: under half a minute to the approval prompt, then about 40 seconds of checks after you approve. An Excalidraw request is the long one (about 40 to 55 minutes on an external USB SSD in an earlier measurement) and, on a Mac, it stops after approval in this release.
 
 **Use a test setup for your first tries.** The customised app runs with your own rights, like any program you install. Best: a separate standard macOS user (System Settings → Users & Groups). At least: a browser profile you don't use for anything else, and only throwaway drawings. Web apps you run on your own computer at the same address (for example `localhost:3000`) share that browser's stored data. Undo puts the app's code back; it does not undo what the app saved.
 
@@ -28,32 +27,32 @@ mkdir -p ~/modjolt-trial && cd ~/modjolt-trial && claude
 
 ## 2. Paste the request
 
-Paste the request from the page of the mod you want (each mod's page has its own), or the one in the [README](../README.md#try-it), and press Return. Claude Code asks your permission before it runs commands; read what it wants to run and allow it.
+Paste the request from the page of the mod you want (each mod's page has its own), or the one in the [README](../README.md#try-a-mod), and press Return. Claude Code asks your permission before it runs commands; read what it wants to run and allow it.
 
 It will:
 
 1. download ModJolt from its official GitHub release, check GitHub's attestations for the release and the file, and check the file's SHA-256 against the value in the request (stop if any of them fails),
 2. install it for your user only (no password, nothing outside your home folder),
-3. download the app version the mod names into a new folder (normally `~/modjolt/<app>`; it never reuses a folder that has other things in it) and install what it needs (a few minutes),
-4. fetch the mod, and the mod it builds on, and **show you what they change**, then stop.
+3. download the app version the mod names into a new folder (normally `~/modjolt/<app>`; it never reuses a folder that has other things in it). This pyenv request has no install or build step,
+4. fetch the mod and **show you what it changes**, then stop. (A mod that builds on another one fetches that one too. This pyenv mod does not.)
 
 ## 3. Approve it yourself, in your own Terminal window
 
 The mods are someone else's code. Nothing of them runs until **you** approve them. ModJolt refuses approvals it can tell come from an agent, and Claude Code is told never to try; an agent allowed to run any command as you could still work around that, so keep its permission prompts on and approve only in your own window. Claude Code shows you a command like:
 
 ```bash
-cd ~/modjolt/excalidraw && ~/.local/bin/modjolt approve
+cd ~/modjolt/pyenv && ~/.local/bin/modjolt approve pyproject
 ```
 
 Open a **new** Terminal window (Terminal menu: Shell → New Window), paste that command there and press Return. It lists every file the mods change, every line they add and every command their checks run. Read it. If you are happy, type exactly what it asks you to type and press Return. If not, type anything else: nothing will have run.
 
 ## 4. Tell Claude Code you approved it
 
-Go back to the Claude Code window and say "I approved it, please continue". It runs the mods' checks, installs and builds in the macOS sandbox (your home folder, other projects and the network closed; changes only inside the app copy), makes the customised copy the one you run, starts it and shows you the feature working. The app opens at the address its start command prints (for Excalidraw usually http://localhost:3000; if that port is busy, the app may pick another or stop: use the address it prints, and never stop a program you didn't start). The grid options are in Excalidraw's right-click menu.
+Go back to the Claude Code window and say "I approved it, please continue". It runs the mod's checks in the macOS sandbox (your home folder, other projects and the network closed; changes only inside the app copy) and makes the customised copy the one you run. This pyenv request does not open a browser. In a project that has a `pyproject.toml` and no `.python-version`, `PYENV_PYPROJECT=1 pyenv version` shows the Python it picked. A web-app mod, on a system where its checks are allowed, opens at the address its start command prints.
 
 ## 5. Next time
 
-Claude Code gives the customised app its own command (for Excalidraw: `excalidraw`). If Terminal says the command is not found, add ModJolt's folder to your PATH once:
+Claude Code gives the customised app its own command (for this request: `pyenv`). If Terminal says the command is not found, add ModJolt's folder to your PATH once:
 
 ```bash
 grep -qs 'HOME/.local/bin' ~/.zshrc || echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc
@@ -72,8 +71,8 @@ To share it: "Share my mod with the community." Claude Code prepares the exact p
 Ask Claude Code, in plain words:
 
 - "Remove that mod" or "undo the last change": the app's code goes back; data the app stored stays.
-- "Update Excalidraw to the newest version and keep my mods": it checks the mods again and keeps your working version if they cannot be verified.
-- "Uninstall ModJolt": removes ModJolt, its Claude Code skill and the notes it wrote into your app folders, and lists what it keeps: your app copies in `~/modjolt`, and the app's own command (for example `excalidraw`) with the exact command to remove it.
+- "Update pyenv to the newest version and keep my mods": it checks the mods again and keeps your working version if they cannot be verified.
+- "Uninstall ModJolt": removes ModJolt, its Claude Code skill and the notes it wrote into your app folders, and lists what it keeps: your app copies in `~/modjolt`, and the app's own command (for example `pyenv`) with the exact command to remove it.
 
 ## If you get stuck
 
