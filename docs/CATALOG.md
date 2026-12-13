@@ -1,6 +1,6 @@
 # The ModJolt catalog
 
-27 official mods for 19 open-source apps. Each one answers a real request from that app's community, is verified on the exact app version shown (its check fails on the stock app and passes with the mod), and has a copy-paste install request on its own page.
+28 official mods for 20 open-source apps. Each one answers a real request from that app's community, is verified on the exact app version shown (its check fails on the stock app and passes with the mod), and has a copy-paste install request on its own page.
 
 Official mods are published by ModJolt; they are not made or endorsed by the apps' projects, and verification is not a security review. Community mods live in their authors' own repositories: [browse by topic](https://github.com/search?q=topic%3Amodjolt-mod+is%3Apublic+fork%3Atrue+-user%3Amodjolt&type=repositories).
 
@@ -41,6 +41,12 @@ Official mods are published by ModJolt; they are not made or endorsed by the app
 | Mod | What you get | Verified on | Requested in |
 |---|---|---|---|
 | [comments-on-diagram](https://github.com/modjolt/chartdb-table-comments) | Table and column comments written on the ChartDB diagram (and in image exports). | v1.21.0 | [chartdb#186](https://github.com/chartdb/chartdb/issues/186) |
+
+**commitizen** &nbsp;<sub>[commitizen/cz-cli](https://github.com/commitizen/cz-cli) · 1 mod</sub>
+
+| Mod | What you get | Verified on | Requested in |
+|---|---|---|---|
+| [hook-first](https://github.com/modjolt/cz-cli-hook-first) | Run the git pre-commit hook before the commitizen prompt, so a failing hook doesn't discard your message. | v6.1.0 | [cz-cli#604](https://github.com/commitizen/cz-cli/issues/604) |
 
 **cryptii** &nbsp;<sub>[cryptii/cryptii](https://github.com/cryptii/cryptii) · 1 mod</sub>
 
