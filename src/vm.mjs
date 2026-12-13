@@ -41,6 +41,8 @@ let own = null;
 export const ownCode = () => (own ??= `${readJson(path.join(MJ_ROOT, 'package.json')).version} ${codeHash(MJ_ROOT)}`);
 const GUEST = ['sudo', '/usr/local/bin/node', '/opt/modjolt/src/vm/guest.mjs'];
 const MIN_FREE_GB = 10;
+// macOS tar would add AppleDouble files (._name) for extended attributes: they would change what arrives in the VM
+const TAR_ENV = { ...process.env, COPYFILE_DISABLE: '1' };
 
 // ---- what the Mac sends, and the hash a verdict is bound to ------------------------------------
 
@@ -285,7 +287,7 @@ export async function vmVerifyMod(root, mod, { base, approvedCopy, say = (x) => 
     fs.cpSync(copy.dir, path.join(tmp, 'in', 'mod'), { recursive: true, filter: (src) => path.basename(src) !== '.pending.json' });
     fs.writeFileSync(path.join(tmp, 'in', 'manifest.txt'), text);
     const tgz = path.join(tmp, 'in.tgz');
-    const tr = run('/usr/bin/tar', ['-czf', tgz, '-C', path.join(tmp, 'in'), 'manifest.txt', 'mod']);
+    const tr = run('/usr/bin/tar', ['-czf', tgz, '-C', path.join(tmp, 'in'), 'manifest.txt', 'mod'], { env: TAR_ENV });
     if (tr.code) return { verified: false, why: `the inputs could not be packed: ${tr.err.trim()}` };
     const d = await driver();
     say(`  … verifying "${mod.id}" in ModJolt's Linux VM on this Mac (a throwaway clone; it fetches the app and its dependencies there and builds it twice: several minutes)`);
@@ -349,7 +351,7 @@ export async function vm(a, out) {
     step('start', d.start(BASE));
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'modjolt-vm-'));
     try {
-      step('pack ModJolt', run('/usr/bin/tar', ['-czf', path.join(tmp, 'modjolt.tgz'), '-C', MJ_ROOT, ...['bin', 'src', 'skill', 'examples', 'spec', 'package.json', 'LICENSE', 'NOTICE'].filter((f) => fs.existsSync(path.join(MJ_ROOT, f)))]));
+      step('pack ModJolt', run('/usr/bin/tar', ['-czf', path.join(tmp, 'modjolt.tgz'), '-C', MJ_ROOT, ...['bin', 'src', 'skill', 'examples', 'spec', 'package.json', 'LICENSE', 'NOTICE'].filter((f) => fs.existsSync(path.join(MJ_ROOT, f)))], { env: TAR_ENV }));
       step('prepare', d.shell(BASE, ['mkdir', '-p', '/tmp/mjvm']));
       for (const f of [path.join(HERE, 'vm', 'provision.sh'), path.join(HERE, 'vm', 'egress.nft'), path.join(tmp, 'modjolt.tgz')]) step(`copy ${path.basename(f)}`, d.copyIn(BASE, f, `/tmp/mjvm/${path.basename(f)}`));
     } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
