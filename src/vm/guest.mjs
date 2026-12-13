@@ -40,11 +40,6 @@ export function parseManifest(text) {
   return m;
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === fs.realpathSync(process.argv[1])) {
-  const [cmd, ...args] = process.argv.slice(2);
-  const result = await ({ info, listen, probe, hostile, run })[cmd]?.(...args);
-  console.log(`MJVM ${JSON.stringify(result ?? { error: `unknown command ${cmd}` })}`);
-}
 
 function sh(cmd, args, opts = {}) {
   const r = spawnSync(cmd, args, { encoding: 'utf8', maxBuffer: 1 << 26, timeout: opts.timeout || 120000, input: opts.input, cwd: opts.cwd || '/' });
@@ -205,4 +200,11 @@ async function run(tgz) {
   report.guards = mod?.names?.guards || [];
   report.state = imp.code === 0 && mod?.state === 'verified' ? 'VERIFIED' : 'NOT-VERIFIED';
   return report.state === 'VERIFIED' ? write() : fail(`modjolt import (exit ${imp.code}), state ${mod?.state || 'not added'}:\n${say(imp)}`);
+}
+
+// (last, so every helper above is defined when it runs)
+if (process.argv[1] && fileURLToPath(import.meta.url) === fs.realpathSync(process.argv[1])) {
+  const [cmd, ...args] = process.argv.slice(2);
+  const result = await ({ info, listen, probe, hostile, run })[cmd]?.(...args);
+  console.log(`MJVM ${JSON.stringify(result ?? { error: `unknown command ${cmd}` })}`);
 }
