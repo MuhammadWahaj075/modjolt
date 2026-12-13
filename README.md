@@ -185,7 +185,7 @@ The whole mod, with its `intent.md`, `patch.diff` and the checks' code, is at [m
 
 ## Try a mod
 
-Pick a mod from the [gallery](#real-requests-working-solutions) or the [catalog](#the-catalog) and paste its request into Claude Code: every mod page has one, pinned to that exact mod. The request below was tested end to end on a Mac with an earlier release. With 0.4.0-rc.1 it is a Linux request for now: on a Mac it stops after your approval (see *Which systems* above), and on Linux the mod it builds on verified in a Debian 13 VM while this one is not yet verified there.
+Pick a mod from the [gallery](#real-requests-working-solutions) or the [catalog](#the-catalog) and paste its request into Claude Code: every mod page has one, pinned to that exact mod. The request below was tested end to end on a Mac with an earlier release. With 0.4.0-rc.2 it is a Linux request for now: on a Mac it stops after your approval (see *Which systems* above), and on Linux the mod it builds on verified in a Debian 13 VM while this one is not yet verified there.
 
 <a name="before-you-start"></a>**Which systems:** this release runs on **macOS** (Apple silicon) and **Linux** (bubblewrap; verified in virtual machines only, never on real hardware or a desktop session). What works where is in [docs/PLATFORMS.md](docs/PLATFORMS.md). **On macOS, someone else's mods whose checks drive a browser (most web-app mods, this one included) cannot be verified in this release:** ModJolt starts no browser for someone else's code on a Mac, because Chrome's own sandbox cannot run inside ModJolt's. After your approval the import stops with the reason, and `modjolt abort` leaves the mod out. On Linux such mods verify (the Excalidraw dot-grid mod this request builds on did, in a Debian 13 VM); on a Mac, [create your own](#create-your-own) mods (they keep the browser). Moving from 0.3.0-rc.23: [docs/MIGRATION.md](docs/MIGRATION.md).
 
@@ -193,7 +193,7 @@ Pick a mod from the [gallery](#real-requests-working-solutions) or the [catalog]
 
 <!-- VERIFIED_INSTALL:BEGIN -->
 ```text
-Give me Excalidraw with this exact mod: https://github.com/modjolt/excalidraw-isometric-grid/tree/1c8e343f252e2c7ef6ad4b41dc2f7231f55e4f95/iso-dot-grid and nothing else. If ModJolt is not installed, get it only from its official release https://github.com/modjolt/modjolt/releases/tag/v0.4.0-rc.1 and, before installing, verify the release and the downloaded file with gh (gh release verify v0.4.0-rc.1 -R modjolt/modjolt, then gh release verify-asset v0.4.0-rc.1 <the file> -R modjolt/modjolt) and check the file against the release's published SHA-256 file. Use a fresh copy of Excalidraw v0.18.1. Show me what the mods change and stop for my own approval before any third-party code runs. Then open the working app. Stop if any verification fails.
+Give me Excalidraw with this exact mod: https://github.com/modjolt/excalidraw-isometric-grid/tree/1c8e343f252e2c7ef6ad4b41dc2f7231f55e4f95/iso-dot-grid and nothing else. If ModJolt is not installed, get it only from its official release https://github.com/modjolt/modjolt/releases/tag/v0.4.0-rc.2 and, before installing, verify the release and the downloaded file with gh (gh release verify v0.4.0-rc.2 -R modjolt/modjolt, then gh release verify-asset v0.4.0-rc.2 <the file> -R modjolt/modjolt) and check the file against the release's published SHA-256 file. Use a fresh copy of Excalidraw v0.18.1. Show me what the mods change and stop for my own approval before any third-party code runs. Then open the working app. Stop if any verification fails.
 ```
 
 Your agent verifies and installs ModJolt, downloads Excalidraw 0.18.1 into a new folder, fetches the mod and the dot-grid mod it builds on, and shows you what they change. **You approve them yourself, in your own Terminal window.** Then it checks them and opens Excalidraw with **Dot grid** and **Isometric grid** in its menu.
@@ -223,7 +223,7 @@ You don't need an existing mod or anyone's permission. Two steps in Claude Code,
 **1. Install ModJolt only.** The same release checks as the request above, without any app or mod:
 
 ```text
-Install ModJolt from its official release https://github.com/modjolt/modjolt/releases/tag/v0.4.0-rc.1 and, before installing, verify the release and the downloaded file with gh (gh release verify v0.4.0-rc.1 -R modjolt/modjolt, then gh release verify-asset v0.4.0-rc.1 <the file> -R modjolt/modjolt) and check the file against the release's published SHA-256 file. Stop if any check fails. Don't change my shell profile; tell me if a PATH change is needed.
+Install ModJolt from its official release https://github.com/modjolt/modjolt/releases/tag/v0.4.0-rc.2 and, before installing, verify the release and the downloaded file with gh (gh release verify v0.4.0-rc.2 -R modjolt/modjolt, then gh release verify-asset v0.4.0-rc.2 <the file> -R modjolt/modjolt) and check the file against the release's published SHA-256 file. Stop if any check fails. Don't change my shell profile; tell me if a PATH change is needed.
 ```
 
 **2. Describe your feature**, in your own words:
@@ -250,12 +250,12 @@ Update my customized app to the new release, keep my mods, and keep my current w
 
 Each mod's checks run again on the new version. If a check fails, your agent can help repair the mod; if it can't be verified, your working version stays.
 
-<sub>The Excalidraw request was tested end to end on a Mac with an earlier release (with 0.4.0-rc.1 see *Which systems*), and the install-only request uses the same release checks. The requests to create, build on and update are examples to adapt in your own words, not tested scripts. If the app already has a setting or plugin that does what you want, use that instead. Not every app or change fits: ModJolt is a public preview, tested on the setup above.</sub>
+<sub>The Excalidraw request was tested end to end on a Mac with an earlier release (with 0.4.0-rc.2 see *Which systems*), and the install-only request uses the same release checks. The requests to create, build on and update are examples to adapt in your own words, not tested scripts. If the app already has a setting or plugin that does what you want, use that instead. Not every app or change fits: ModJolt is a public preview, tested on the setup above.</sub>
 
 ## The catalog
 
 <!-- CATALOG:BEGIN -->
-**7 of 32 mods are ready to use today**: someone else can install and verify them with ModJolt 0.4.0-rc.1 on macOS, or on Linux as verified in our VM. The other 25 are published with their checks and evidence, but are **waiting** for a verified way to install them; they don't count as ready until they have one.
+**7 of 32 mods are ready to use today**: someone else can install and verify them with ModJolt 0.4.0-rc.2 on macOS, or on Linux as verified in our VM. The other 25 are published with their checks and evidence, but are **waiting** for a verified way to install them; they don't count as ready until they have one.
 
 | App | Mod | What you get | Verified on | macOS / Linux | Ready |
 |---|---|---|---|---|---|
@@ -292,7 +292,7 @@ Each mod's checks run again on the new version. If a check fails, your agent can
 | **[TensorFlow Playground](https://github.com/tensorflow/playground)** | [custom-data](https://github.com/modjolt/playground-custom-data) | Load your own CSV or JSON points into TensorFlow Playground and train on them. | 02469bd | no / verified (VM) | **ready** |
 | **[Uptime Kuma](https://github.com/louislam/uptime-kuma)** | [status-ping-chart](https://github.com/modjolt/uptime-kuma-status-ping-chart) | Opt-in ping charts on Uptime Kuma status pages, with a public endpoint limited to the page's monitors. | 2.5.13 | no / not yet | waiting |
 
-*macOS / Linux: where this mod works with ModJolt 0.4.0-rc.1 when you add it as someone else's mod. macOS **no**: its checks drive a browser, and 0.4.0-rc.1 refuses that on a Mac for someone else's mods (your own mods keep it). Linux **verified (VM)**: verified in the maintainers' Debian 13 virtual machine, not on real hardware; **known issue** and **not yet** are explained on the mod's page. **Ready**: macOS yes, or Linux verified. Details: [PLATFORMS](docs/PLATFORMS.md).*
+*macOS / Linux: where this mod works with ModJolt 0.4.0-rc.2 when you add it as someone else's mod. macOS **no**: its checks drive a browser, and 0.4.0-rc.2 refuses that on a Mac for someone else's mods (your own mods keep it). Linux **verified (VM)**: verified in the maintainers' Debian 13 virtual machine, not on real hardware; **known issue** and **not yet** are explained on the mod's page. **Ready**: macOS yes, or Linux verified. Details: [PLATFORMS](docs/PLATFORMS.md).*
 <!-- CATALOG:END -->
 
 **More:** [the full catalog with the requests each mod answers](docs/CATALOG.md) · [community mods by topic](https://github.com/search?q=topic%3Amodjolt-mod+is%3Apublic+fork%3Atrue+-user%3Amodjolt&type=repositories) (made by others, not by ModJolt) · [reviewed examples](examples/NOTICE.md) for Prettier, fd and Gotify

@@ -55,24 +55,24 @@ Good: `kernel.unprivileged_userns_clone = 1` (or the key is missing), `user.max_
 
 ## 2. Install ModJolt from the official release
 
-Get it only from `https://github.com/modjolt/modjolt/releases/tag/v0.4.0-rc.1`. If someone sends you a ModJolt link from anywhere else, don't use it.
+Get it only from `https://github.com/modjolt/modjolt/releases/tag/v0.4.0-rc.2`. If someone sends you a ModJolt link from anywhere else, don't use it.
 
 ```sh
 mkdir -p ~/Downloads/modjolt-release && cd ~/Downloads/modjolt-release
-curl -fLO https://github.com/modjolt/modjolt/releases/download/v0.4.0-rc.1/modjolt-0.4.0-rc.1.tar.gz
-curl -fLO https://github.com/modjolt/modjolt/releases/download/v0.4.0-rc.1/modjolt-0.4.0-rc.1.tar.gz.sha256
+curl -fLO https://github.com/modjolt/modjolt/releases/download/v0.4.0-rc.2/modjolt-0.4.0-rc.2.tar.gz
+curl -fLO https://github.com/modjolt/modjolt/releases/download/v0.4.0-rc.2/modjolt-0.4.0-rc.2.tar.gz.sha256
 
 # 1. the file matches the SHA-256 published with the release
-sha256sum -c modjolt-0.4.0-rc.1.tar.gz.sha256          # must print: modjolt-0.4.0-rc.1.tar.gz: OK
-echo "ce634a1ccf8fe24f611f7719ccd7f0e2aaa92688e7106f193592376042c61cb3  modjolt-0.4.0-rc.1.tar.gz" | sha256sum -c   # the value in this guide, same result
+sha256sum -c modjolt-0.4.0-rc.2.tar.gz.sha256          # must print: modjolt-0.4.0-rc.2.tar.gz: OK
+echo "09773da947a08d640c4d4aff7e0b2ada770cc4765cc15750557ea306b13207db  modjolt-0.4.0-rc.2.tar.gz" | sha256sum -c   # the value in this guide, same result
 
 # 2. GitHub's attestations for the release and for this file
-gh release verify v0.4.0-rc.1 -R modjolt/modjolt
-gh release verify-asset v0.4.0-rc.1 modjolt-0.4.0-rc.1.tar.gz -R modjolt/modjolt
+gh release verify v0.4.0-rc.2 -R modjolt/modjolt
+gh release verify-asset v0.4.0-rc.2 modjolt-0.4.0-rc.2.tar.gz -R modjolt/modjolt
 
 # 3. only if all of the above passed
-tar -xzf modjolt-0.4.0-rc.1.tar.gz
-./modjolt-0.4.0-rc.1/install.sh
+tar -xzf modjolt-0.4.0-rc.2.tar.gz
+./modjolt-0.4.0-rc.2/install.sh
 ```
 
 **Stop if any check fails.** An attestation shows the file came from that release. It doesn't prove the code is safe.
@@ -84,7 +84,7 @@ The installer needs no `sudo` and doesn't edit your shell profile. The program g
 
 The uninstaller (step 5) takes these out again. If it says `~/.local/bin` is not on your PATH, add that line to your shell profile yourself, then open a new terminal.
 
-Expected first line: `✓ modjolt 0.4.0-rc.1 installed for <you> in /home/<you>/.local/share/modjolt`. On Node 25 or newer you'll also see a `!` line saying neither Corepack nor yarn was found. That doesn't matter for this pilot.
+Expected first line: `✓ modjolt 0.4.0-rc.2 installed for <you> in /home/<you>/.local/share/modjolt`. On Node 25 or newer you'll also see a `!` line saying neither Corepack nor yarn was found. That doesn't matter for this pilot.
 
 ---
 
@@ -228,7 +228,7 @@ ls ~/.config/hypr/global-workspaces.lua   # "No such file": it is gone
 - **If you edited `global-workspaces.lua` yourself**, undo refuses and changes nothing, so your edit isn't lost. It tells you which file and shows your edit. Move your version out of `~/.config/hypr`, then run `modjolt use --off` again straight away (until then `hyprland.lua` still asks for the file you moved), then `hyprctl reload`.
 - **If an install was interrupted** (crash, power loss, killed terminal), the next `modjolt` command in that folder puts every file back first. `modjolt status` is enough.
 - **Not backed up by ModJolt:** `~/.local/state/omarchy/monitors/workspaces`. The mod deletes it, and Omarchy rebuilds it when it next loads its config without the mod. After undo and reload, your workspaces may be renumbered into per-monitor blocks again, and windows may change workspace numbers. That's Omarchy's normal behaviour coming back.
-- **Remove ModJolt entirely:** `~/.local/share/modjolt/current/install.sh --uninstall` (or `./modjolt-0.4.0-rc.1/install.sh --uninstall`). Run `modjolt use --off` first. The uninstaller removes the program and the agent instructions listed in step 2 (an empty `~/.gemini/GEMINI.md` can remain). It leaves `~/modjolt` (your copy of Omarchy) and `~/.local/state/modjolt` (ModJolt's undo journal) alone; you can delete them yourself.
+- **Remove ModJolt entirely:** `~/.local/share/modjolt/current/install.sh --uninstall` (or `./modjolt-0.4.0-rc.2/install.sh --uninstall`). Run `modjolt use --off` first. The uninstaller removes the program and the agent instructions listed in step 2 (an empty `~/.gemini/GEMINI.md` can remain). It leaves `~/modjolt` (your copy of Omarchy) and `~/.local/state/modjolt` (ModJolt's undo journal) alone; you can delete them yourself.
 
 ---
 
@@ -255,7 +255,7 @@ We tested this twice, on edge, in the VM (the second time with this release, to 
 
 **Verified, in a VM only.** Omarchy edge on aarch64 in QEMU, with Hyprland 0.57.2 and one virtual display plus a virtual second output. In that VM we tested:
 
-- this guide, step by step, with the released ModJolt 0.4.0-rc.1 from a fresh VM (2026-12-13). The two `gh release verify…` commands were run on a Mac, not in the VM;
+- this guide, step by step, with the released ModJolt 0.4.0-rc.1 from a fresh VM (2026-12-13); 0.4.0-rc.2 differs only by a verification-integrity fix, and its test suite passed on Linux in VMs, but this guide has not been re-run step by step with rc.2. The two `gh release verify…` commands were run on a Mac, not in the VM;
 - creating the mod, checking it in the sandbox, and installing it into `~/.config`;
 - the real Hyprland session after `hyprctl reload`: global numbers, no renumbering on unplug and replug, no config errors;
 - undo, byte for byte;

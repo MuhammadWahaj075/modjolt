@@ -4,7 +4,7 @@
 
 Official mods are published by ModJolt; they are not made or endorsed by the apps' projects, and verification is not a security review. Community mods live in their authors' own repositories: [browse by topic](https://github.com/search?q=topic%3Amodjolt-mod+is%3Apublic+fork%3Atrue+-user%3Amodjolt&type=repositories).
 
-**7 of 32 mods are ready to use today**: someone else can install and verify them with ModJolt 0.4.0-rc.1 on macOS, or on Linux as verified in our VM. The other 25 are published with their checks and evidence, but are **waiting** for a verified way to install them; they don't count as ready until they have one.
+**7 of 32 mods are ready to use today**: someone else can install and verify them with ModJolt 0.4.0-rc.2 on macOS, or on Linux as verified in our VM. The other 25 are published with their checks and evidence, but are **waiting** for a verified way to install them; they don't count as ready until they have one.
 
 **Excalidraw** &nbsp;<sub>[excalidraw/excalidraw](https://github.com/excalidraw/excalidraw) · 5 mods</sub>
 
@@ -153,7 +153,7 @@ Official mods are published by ModJolt; they are not made or endorsed by the app
 |---|---|---|---|---|---|
 | [status-ping-chart](https://github.com/modjolt/uptime-kuma-status-ping-chart) | Opt-in ping charts on Uptime Kuma status pages, with a public endpoint limited to the page's monitors. | 2.5.13 | no / not yet | waiting | [uptime-kuma#637](https://github.com/louislam/uptime-kuma/issues/637) |
 
-*macOS / Linux: where this mod works with ModJolt 0.4.0-rc.1 when you add it as someone else's mod. macOS **no**: its checks drive a browser, and 0.4.0-rc.1 refuses that on a Mac for someone else's mods (your own mods keep it). Linux **verified (VM)**: verified in the maintainers' Debian 13 virtual machine, not on real hardware; **known issue** and **not yet** are explained on the mod's page. **Ready**: macOS yes, or Linux verified. Details: [PLATFORMS](PLATFORMS.md).*
+*macOS / Linux: where this mod works with ModJolt 0.4.0-rc.2 when you add it as someone else's mod. macOS **no**: its checks drive a browser, and 0.4.0-rc.2 refuses that on a Mac for someone else's mods (your own mods keep it). Linux **verified (VM)**: verified in the maintainers' Debian 13 virtual machine, not on real hardware; **known issue** and **not yet** are explained on the mod's page. **Ready**: macOS yes, or Linux verified. Details: [PLATFORMS](PLATFORMS.md).*
 
 ---
 
