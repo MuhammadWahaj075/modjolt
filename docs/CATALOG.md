@@ -1,6 +1,6 @@
 # The ModJolt catalog
 
-18 official mods for 12 open-source apps. Each one answers a real request from that app's community, is verified on the exact app version shown (its check fails on the stock app and passes with the mod), and has a copy-paste install request on its own page.
+19 official mods for 13 open-source apps. Each one answers a real request from that app's community, is verified on the exact app version shown (its check fails on the stock app and passes with the mod), and has a copy-paste install request on its own page.
 
 Official mods are published by ModJolt; they are not made or endorsed by the apps' projects, and verification is not a security review. Community mods live in their authors' own repositories: [browse by topic](https://github.com/search?q=topic%3Amodjolt-mod+is%3Apublic+fork%3Atrue+-user%3Amodjolt&type=repositories).
 
@@ -69,6 +69,12 @@ Official mods are published by ModJolt; they are not made or endorsed by the app
 | Mod | What you get | Verified on | Requested in |
 |---|---|---|---|
 | [tensor-heatmap](https://github.com/modjolt/netron-tensor-heatmap) | See a weight tensor as a colour heatmap under its values in Netron's sidebar. | v9.4.0 | [netron#65](https://github.com/lutzroeder/netron/issues/65) |
+
+**reveal.js** &nbsp;<sub>[hakimel/reveal.js](https://github.com/hakimel/reveal.js) · 1 mod</sub>
+
+| Mod | What you get | Verified on | Requested in |
+|---|---|---|---|
+| [default-background](https://github.com/modjolt/revealjs-default-background) | One default background on .slides for every slide in reveal.js; a slide's own background still wins. | 6.0.2 | [reveal.js#1227](https://github.com/hakimel/reveal.js/issues/1227) |
 
 **SVGOMG** &nbsp;<sub>[jakearchibald/svgomg](https://github.com/jakearchibald/svgomg) · 1 mod</sub>
 
