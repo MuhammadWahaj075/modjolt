@@ -1,6 +1,6 @@
 # The ModJolt catalog
 
-29 official mods for 21 open-source apps. Each one answers a real request from that app's community, is verified on the exact app version shown (its check fails on the stock app and passes with the mod), and has a copy-paste install request on its own page.
+30 official mods for 22 open-source apps. Each one answers a real request from that app's community, is verified on the exact app version shown (its check fails on the stock app and passes with the mod), and has a copy-paste install request on its own page.
 
 Official mods are published by ModJolt; they are not made or endorsed by the apps' projects, and verification is not a security review. Community mods live in their authors' own repositories: [browse by topic](https://github.com/search?q=topic%3Amodjolt-mod+is%3Apublic+fork%3Atrue+-user%3Amodjolt&type=repositories).
 
@@ -113,6 +113,12 @@ Official mods are published by ModJolt; they are not made or endorsed by the app
 | Mod | What you get | Verified on | Requested in |
 |---|---|---|---|
 | [tensor-heatmap](https://github.com/modjolt/netron-tensor-heatmap) | See a weight tensor as a colour heatmap under its values in Netron's sidebar. | v9.4.0 | [netron#65](https://github.com/lutzroeder/netron/issues/65) |
+
+**npm-check-updates** &nbsp;<sub>[raineorshine/npm-check-updates](https://github.com/raineorshine/npm-check-updates) · 1 mod</sub>
+
+| Mod | What you get | Verified on | Requested in |
+|---|---|---|---|
+| [changelog-links](https://github.com/modjolt/npm-check-updates-changelog-links) | Changelog or release-notes links for each package npm-check-updates wants to upgrade. | v23.1.1 | [npm-check-updates#570](https://github.com/raineorshine/npm-check-updates/issues/570) |
 
 **reveal.js** &nbsp;<sub>[hakimel/reveal.js](https://github.com/hakimel/reveal.js) · 1 mod</sub>
 
