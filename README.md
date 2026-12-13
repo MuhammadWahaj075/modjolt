@@ -64,7 +64,7 @@
 
 *Real screenshots of each mod running in its app, taken during the mod's verification run.*
 
-**[See all 14 mods for 9 apps ↓](#the-catalog)**
+**[See all 15 mods for 10 apps ↓](#the-catalog)**
 <!-- FEATURED_MODS:END -->
 
 ## See what changes
@@ -171,6 +171,7 @@ Every official mod, by app. Each page shows the request it answers, its checks, 
 | **[Homer](https://github.com/homer-dashboard/homer)** | [collapsible-groups](https://github.com/modjolt/homer-collapsible-groups) | Collapsible service groups in the Homer dashboard, remembered per group; collapsed: true in config. | v26.12.1 |
 | **[IT Tools](https://github.com/CorentinTh/it-tools)** | [uuid-v6-v7](https://github.com/modjolt/it-tools-uuid-v6-v7) | UUID v6 and v7 (RFC 9562) in the IT Tools UUID generator, in creation order. | v2024.10.22-7ca5933 |
 | **[SVGOMG](https://github.com/jakearchibald/svgomg)** | [remove-data-attrs](https://github.com/modjolt/svgomg-remove-data-attrs) | A Remove data-* attributes switch in SVGOMG, off by default, for the data-name clutter Illustrator and Figma write. | main@f925656 |
+| **[Uptime Kuma](https://github.com/louislam/uptime-kuma)** | [status-ping-chart](https://github.com/modjolt/uptime-kuma-status-ping-chart) | Opt-in ping charts on Uptime Kuma status pages, with a public endpoint limited to the page's monitors. | 2.5.13 |
 <!-- CATALOG:END -->
 
 **More:** [the full catalog with the requests each mod answers](docs/CATALOG.md) · [community mods by topic](https://github.com/search?q=topic%3Amodjolt-mod+is%3Apublic+fork%3Atrue&type=repositories) · [reviewed examples](examples/NOTICE.md) for Prettier, fd and Gotify

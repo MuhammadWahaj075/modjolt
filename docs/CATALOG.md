@@ -1,6 +1,6 @@
 # The ModJolt catalog
 
-14 official mods for 9 open-source apps. Each one answers a real request from that app's community, is verified on the exact app version shown (its check fails on the stock app and passes with the mod), and has a copy-paste install request on its own page.
+15 official mods for 10 open-source apps. Each one answers a real request from that app's community, is verified on the exact app version shown (its check fails on the stock app and passes with the mod), and has a copy-paste install request on its own page.
 
 Official mods are published by ModJolt; they are not made or endorsed by the apps' projects, and verification is not a security review. Community mods live in their authors' own repositories: [browse by topic](https://github.com/search?q=topic%3Amodjolt-mod+is%3Apublic+fork%3Atrue&type=repositories).
 
@@ -62,6 +62,12 @@ Official mods are published by ModJolt; they are not made or endorsed by the app
 | Mod | What you get | Verified on | Requested in |
 |---|---|---|---|
 | [remove-data-attrs](https://github.com/modjolt/svgomg-remove-data-attrs) | A Remove data-* attributes switch in SVGOMG, off by default, for the data-name clutter Illustrator and Figma write. | main@f925656 | [svgomg#154](https://github.com/jakearchibald/svgomg/issues/154) |
+
+**Uptime Kuma** &nbsp;<sub>[louislam/uptime-kuma](https://github.com/louislam/uptime-kuma) · 1 mod</sub>
+
+| Mod | What you get | Verified on | Requested in |
+|---|---|---|---|
+| [status-ping-chart](https://github.com/modjolt/uptime-kuma-status-ping-chart) | Opt-in ping charts on Uptime Kuma status pages, with a public endpoint limited to the page's monitors. | 2.5.13 | [uptime-kuma#637](https://github.com/louislam/uptime-kuma/issues/637) |
 
 ---
 
