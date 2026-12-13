@@ -67,6 +67,8 @@ function stateHome() {
     : path.join(process.env.XDG_STATE_HOME || path.join(home, '.local', 'state'), 'modjolt');
 }
 export const trustHome = () => path.join(stateHome(), 'trust');
+/** Artifacts ModJolt fetched and verified for isolated installs (prefetch.mjs): no isolated step writes here. */
+export const prefetchHome = () => path.join(stateHome(), 'prefetch');
 /**
  * Where the copies the user runs are made: outside the project, so nothing in or above the project
  * folder (a node_modules there, say) is found by the app, its install or its build.
@@ -441,7 +443,10 @@ function seatbeltProfile(root, net, opts) {
   // (and single files a caller names: the program of an imported version command, src/overlay.mjs)
   const links = [...toolLinks(r, opts.zone).map((x) => x.link), ...(opts.readFiles || [])];
   if (links.length) lines.push(`(allow file-read* ${links.map((p) => `(literal ${q(p)})`).join(' ')})`);
-  const above = [...new Set([...open, ...links].flatMap(ancestors))];
+  // artifacts ModJolt fetched and verified for an install's scripts step (prefetch.mjs): readable, never writable (below)
+  const ro = (opts.readDirs || []).map(real);
+  if (ro.length) lines.push(`(allow file-read* ${ro.map((p) => `(subpath ${q(p)})`).join(' ')})`);
+  const above = [...new Set([...open, ...links, ...ro].flatMap(ancestors))];
   if (above.length) lines.push(`(allow file-read-metadata ${above.map((p) => `(literal ${q(p)})`).join(' ')})`);
   // the browser started for checks: its own app only (not the per-user temporary folder, where the
   // user's own Chrome keeps the socket that would let it open pages outside any sandbox)
@@ -547,6 +552,7 @@ function seatbeltProfile(root, net, opts) {
   // guards inside them as everywhere else (agent instructions, package-manager configuration, git data, dependency
   // files; as on Linux, where the same rules are checked there)
   for (const o of prot.open) lines.push(`(allow file-write* (subpath ${q(o)}))`, ...guards(o));
+  if (ro.length) lines.push(`(deny file-write* ${ro.map((p) => `(subpath ${q(p)})`).join(' ')})`);
   return lines.join('\n');
 }
 
@@ -759,6 +765,8 @@ export function bwrapArgs(root, net, opts, sys = linuxSystem()) {
   const ro = new Set([...prot.dirs, ...prot.files].filter(isPlain));
   for (const rel of (opts.scan || protectedScan(r, opts)).keys()) if (isPlain(path.join(r, rel))) ro.add(path.join(r, rel));
   for (const p of ro) a.push('--ro-bind', p, p);
+  // artifacts ModJolt fetched and verified for an install's scripts step (prefetch.mjs): read-only
+  for (const d of opts.readDirs || []) a.push('--ro-bind', real(d), real(d));
   for (const o of prot.open) { fs.mkdirSync(o, { recursive: true }); a.push('--bind', o, o); }
   // masks become read-only only now: their mount points are made
   for (const m of masks) a.push('--remount-ro', m);
@@ -832,10 +840,10 @@ export function browserProfile(root) {
 }
 
 /** Returns the argv that runs `shellCommand` isolated, or null when no sandbox exists here. */
-export function sandboxed(shellCommand, { root, net = false, build = false, install = false, untrusted = false, browser = true, read = [] }) {
+export function sandboxed(shellCommand, { root, net = false, build = false, install = false, untrusted = false, browser = true, read = [], readDirs = [] }) {
   const kind = sandboxKind();
   if (!kind) return null;
-  const opts = { build, install, zone: zoneDir(root), readFiles: read };
+  const opts = { build, install, zone: zoneDir(root), readFiles: read, readDirs };
   // a build may write a package.json inside the app's build-output folders only (buildOutputs), decided here,
   // outside the sandbox, before the build runs
   if (build && !install) opts.outputs = buildOutputsFor(root).dirs;

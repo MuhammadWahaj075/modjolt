@@ -1,29 +1,29 @@
 # The ModJolt catalog
 
-32 official mods for 23 open-source apps. Each one answers a real request from that app's community, is verified on the exact app version shown (its check fails on the stock app and passes with the mod), and has a copy-paste install request on its own page.
+33 official mods for 24 open-source apps. Each one answers a real request from that app's community, is verified on the exact app version shown (its check fails on the stock app and passes with the mod), and has a copy-paste install request on its own page.
 
 Official mods are published by ModJolt; they are not made or endorsed by the apps' projects, and verification is not a security review. Community mods live in their authors' own repositories: [browse by topic](https://github.com/search?q=topic%3Amodjolt-mod+is%3Apublic+fork%3Atrue+-user%3Amodjolt&type=repositories).
 
-**7 of 32 mods are ready to use today**: someone else can install and verify them with ModJolt 0.4.0-rc.1 on macOS, or on Linux as verified in our VM. The other 25 are published with their checks and evidence, but are **waiting** for a verified way to install them; they don't count as ready until they have one.
+**14 of 33 mods are ready to use today**: someone else can install and verify them with ModJolt 0.4.0-rc.2 on macOS, or on Linux as verified in our VM. The other 19 are published with their checks and evidence, but are **waiting** for a verified way to install them; they don't count as ready until they have one.
 
 **Excalidraw** &nbsp;<sub>[excalidraw/excalidraw](https://github.com/excalidraw/excalidraw) · 5 mods</sub>
 
 | Mod | What you get | Verified on | macOS / Linux | Ready | Requested in |
 |---|---|---|---|---|---|
 | [dot-grid](https://github.com/modjolt/excalidraw-dot-grid) | Dot-grid paper instead of grid lines, switchable from Excalidraw's own menu. | v0.18.1 | no / verified (VM) | **ready** | [excalidraw#6773](https://github.com/excalidraw/excalidraw/issues/6773) |
-| [iso-dot-grid](https://github.com/modjolt/excalidraw-isometric-grid) | Isometric dot paper for sketching 3D boxes and isometric diagrams. | v0.18.1 | no / not yet | waiting | — |
-| [arrowhead-size](https://github.com/modjolt/excalidraw-arrowhead-size) | Small / Medium / Large arrowheads per arrow, from the properties panel; Medium is stock; saved in the drawing. | v0.18.1 | no / not yet | waiting | [excalidraw#6712](https://github.com/excalidraw/excalidraw/issues/6712) |
-| [paste-table](https://github.com/modjolt/excalidraw-paste-table) | Paste cells copied from a spreadsheet (Google Sheets, Excel) as a grouped hand-drawn table; chart pasting, text and elements unchanged. | v0.18.1 | no / not yet | waiting | [excalidraw#3762](https://github.com/excalidraw/excalidraw/issues/3762), [excalidraw#4847](https://github.com/excalidraw/excalidraw/issues/4847) |
-| [corner-roundness](https://github.com/modjolt/excalidraw-corner-radius) | Small, medium or large corner radius for round rectangles, per rectangle. | v0.18.1 | no / not yet | waiting | [excalidraw#3600](https://github.com/excalidraw/excalidraw/issues/3600) |
+| [iso-dot-grid](https://github.com/modjolt/excalidraw-isometric-grid) | Isometric dot paper for sketching 3D boxes and isometric diagrams. | v0.18.1 | no / verified (VM) | **ready** | — |
+| [arrowhead-size](https://github.com/modjolt/excalidraw-arrowhead-size) | Small / Medium / Large arrowheads per arrow, from the properties panel; Medium is stock; saved in the drawing. | v0.18.1 | no / verified (VM) | **ready** | [excalidraw#6712](https://github.com/excalidraw/excalidraw/issues/6712) |
+| [paste-table](https://github.com/modjolt/excalidraw-paste-table) | Paste cells copied from a spreadsheet (Google Sheets, Excel) as a grouped hand-drawn table; chart pasting, text and elements unchanged. | v0.18.1 | no / verified (VM) | **ready** | [excalidraw#3762](https://github.com/excalidraw/excalidraw/issues/3762), [excalidraw#4847](https://github.com/excalidraw/excalidraw/issues/4847) |
+| [corner-roundness](https://github.com/modjolt/excalidraw-corner-radius) | Small, medium or large corner radius for round rectangles, per rectangle. | v0.18.1 | no / verified (VM) | **ready** | [excalidraw#3600](https://github.com/excalidraw/excalidraw/issues/3600) |
 
 **Swagger UI** &nbsp;<sub>[swagger-api/swagger-ui](https://github.com/swagger-api/swagger-ui) · 4 mods</sub>
 
 | Mod | What you get | Verified on | macOS / Linux | Ready | Requested in |
 |---|---|---|---|---|---|
-| [oauth-scopes](https://github.com/modjolt/swagger-ui-oauth-scopes) | The OAuth scopes each operation requires, shown next to its padlock in Swagger UI. | v5.36.0 | no / not yet | waiting | [swagger-ui#5062](https://github.com/swagger-api/swagger-ui/issues/5062) |
-| [model-links](https://github.com/modjolt/swagger-ui-model-links) | Deep links to schemas in Swagger UI: a URL per schema and a jump icon next to every $ref type. | v5.36.0 | no / not yet | waiting | [swagger-ui#1369](https://github.com/swagger-api/swagger-ui/issues/1369) |
+| [oauth-scopes](https://github.com/modjolt/swagger-ui-oauth-scopes) | The OAuth scopes each operation requires, shown next to its padlock in Swagger UI. | v5.36.0 | no / known issue | waiting | [swagger-ui#5062](https://github.com/swagger-api/swagger-ui/issues/5062) |
+| [model-links](https://github.com/modjolt/swagger-ui-model-links) | Deep links to schemas in Swagger UI: a URL per schema and a jump icon next to every $ref type. | v5.36.0 | no / known issue | waiting | [swagger-ui#1369](https://github.com/swagger-api/swagger-ui/issues/1369) |
 | [example-placeholders](https://github.com/modjolt/swagger-ui-example-placeholders) | Parameter examples show as placeholders in Try it out instead of being sent as values; defaults still fill in. | v5.36.0 | no / known issue | waiting | [swagger-ui#5776](https://github.com/swagger-api/swagger-ui/issues/5776) |
-| [lock-icon](https://github.com/modjolt/swagger-ui-lock-icon) | Swagger UI padlocks closed until you authorize, open after, like a real lock. | v5.36.0 | no / not yet | waiting | [swagger-ui#4402](https://github.com/swagger-api/swagger-ui/issues/4402) |
+| [lock-icon](https://github.com/modjolt/swagger-ui-lock-icon) | Swagger UI padlocks closed until you authorize, open after, like a real lock. | v5.36.0 | no / known issue | waiting | [swagger-ui#4402](https://github.com/swagger-api/swagger-ui/issues/4402) |
 
 **CyberChef** &nbsp;<sub>[gchq/CyberChef](https://github.com/gchq/CyberChef) · 3 mods</sub>
 
@@ -49,7 +49,7 @@ Official mods are published by ModJolt; they are not made or endorsed by the app
 
 | Mod | What you get | Verified on | macOS / Linux | Ready | Requested in |
 |---|---|---|---|---|---|
-| [hook-first](https://github.com/modjolt/cz-cli-hook-first) | Run the git pre-commit hook before the commitizen prompt, so a failing hook doesn't discard your message. | v6.1.0 | yes / not yet | **ready** | [cz-cli#604](https://github.com/commitizen/cz-cli/issues/604) |
+| [hook-first](https://github.com/modjolt/cz-cli-hook-first) | Run the git pre-commit hook before the commitizen prompt, so a failing hook doesn't discard your message. | v6.1.0 | not yet / not yet | waiting | [cz-cli#604](https://github.com/commitizen/cz-cli/issues/604) |
 
 **cryptii** &nbsp;<sub>[cryptii/cryptii](https://github.com/cryptii/cryptii) · 1 mod</sub>
 
@@ -85,13 +85,13 @@ Official mods are published by ModJolt; they are not made or endorsed by the app
 
 | Mod | What you get | Verified on | macOS / Linux | Ready | Requested in |
 |---|---|---|---|---|---|
-| [edit-reply](https://github.com/modjolt/hollama-edit-reply) | Edit an assistant reply in Hollama, so later turns use the corrected text instead of the wrong answer. | 0.39.0 | no / known issue | waiting | [hollama#328](https://github.com/fmaclen/hollama/issues/328) |
+| [edit-reply](https://github.com/modjolt/hollama-edit-reply) | Edit an assistant reply in Hollama, so later turns use the corrected text instead of the wrong answer. | 0.39.0 | no / not yet | waiting | [hollama#328](https://github.com/fmaclen/hollama/issues/328) |
 
 **Homer** &nbsp;<sub>[homer-dashboard/homer](https://github.com/homer-dashboard/homer) · 1 mod</sub>
 
 | Mod | What you get | Verified on | macOS / Linux | Ready | Requested in |
 |---|---|---|---|---|---|
-| [collapsible-groups](https://github.com/modjolt/homer-collapsible-groups) | Collapsible service groups in the Homer dashboard, remembered per group; collapsed: true in config. | v26.12.1 | no / not yet | waiting | [homer#161](https://github.com/homer-dashboard/homer/issues/161) |
+| [collapsible-groups](https://github.com/modjolt/homer-collapsible-groups) | Collapsible service groups in the Homer dashboard, remembered per group; collapsed: true in config. | v26.12.1 | no / verified (VM) | **ready** | [homer#161](https://github.com/homer-dashboard/homer/issues/161) |
 
 **IT Tools** &nbsp;<sub>[CorentinTh/it-tools](https://github.com/CorentinTh/it-tools) · 1 mod</sub>
 
@@ -115,7 +115,7 @@ Official mods are published by ModJolt; they are not made or endorsed by the app
 
 | Mod | What you get | Verified on | macOS / Linux | Ready | Requested in |
 |---|---|---|---|---|---|
-| [watch](https://github.com/modjolt/mermaid-cli-watch) | mmdc --watch: re-render a Mermaid diagram every time the input file is saved. | 12.2.0 | no / not yet | waiting | [mermaid-cli#930](https://github.com/mermaid-js/mermaid-cli/issues/930), [mermaid-cli#1011](https://github.com/mermaid-js/mermaid-cli/issues/1011) |
+| [watch](https://github.com/modjolt/mermaid-cli-watch) | mmdc --watch: re-render a Mermaid diagram every time the input file is saved. | 12.2.0 | no / verified (VM) | **ready** | [mermaid-cli#930](https://github.com/mermaid-js/mermaid-cli/issues/930), [mermaid-cli#1011](https://github.com/mermaid-js/mermaid-cli/issues/1011) |
 
 **Netron** &nbsp;<sub>[lutzroeder/netron](https://github.com/lutzroeder/netron) · 1 mod</sub>
 
@@ -127,7 +127,13 @@ Official mods are published by ModJolt; they are not made or endorsed by the app
 
 | Mod | What you get | Verified on | macOS / Linux | Ready | Requested in |
 |---|---|---|---|---|---|
-| [changelog-links](https://github.com/modjolt/npm-check-updates-changelog-links) | Changelog or release-notes links for each package npm-check-updates wants to upgrade. | v23.1.1 | yes / not yet | **ready** | [npm-check-updates#570](https://github.com/raineorshine/npm-check-updates/issues/570) |
+| [changelog-links](https://github.com/modjolt/npm-check-updates-changelog-links) | Changelog or release-notes links for each package npm-check-updates wants to upgrade. | v23.1.1 | yes / verified (VM) | **ready** | [npm-check-updates#570](https://github.com/raineorshine/npm-check-updates/issues/570) |
+
+**pyenv** &nbsp;<sub>[pyenv/pyenv](https://github.com/pyenv/pyenv) · 1 mod</sub>
+
+| Mod | What you get | Verified on | macOS / Linux | Ready | Requested in |
+|---|---|---|---|---|---|
+| [pyproject](https://github.com/modjolt/pyenv-pyproject) | pyenv picks the Python version from pyproject.toml requires-python when a project has no .python-version (opt-in). | v2.9.0 | yes / not yet | **ready** | [pyenv#1233](https://github.com/pyenv/pyenv/issues/1233) |
 
 **reveal.js** &nbsp;<sub>[hakimel/reveal.js](https://github.com/hakimel/reveal.js) · 1 mod</sub>
 
@@ -139,7 +145,7 @@ Official mods are published by ModJolt; they are not made or endorsed by the app
 
 | Mod | What you get | Verified on | macOS / Linux | Ready | Requested in |
 |---|---|---|---|---|---|
-| [remove-data-attrs](https://github.com/modjolt/svgomg-remove-data-attrs) | A Remove data-* attributes switch in SVGOMG, off by default, for the data-name clutter Illustrator and Figma write. | main@f925656 | no / not yet | waiting | [svgomg#154](https://github.com/jakearchibald/svgomg/issues/154) |
+| [remove-data-attrs](https://github.com/modjolt/svgomg-remove-data-attrs) | A Remove data-* attributes switch in SVGOMG, off by default, for the data-name clutter Illustrator and Figma write. | main@f925656 | no / verified (VM) | **ready** | [svgomg#154](https://github.com/jakearchibald/svgomg/issues/154) |
 
 **TensorFlow Playground** &nbsp;<sub>[tensorflow/playground](https://github.com/tensorflow/playground) · 1 mod</sub>
 
@@ -153,7 +159,7 @@ Official mods are published by ModJolt; they are not made or endorsed by the app
 |---|---|---|---|---|---|
 | [status-ping-chart](https://github.com/modjolt/uptime-kuma-status-ping-chart) | Opt-in ping charts on Uptime Kuma status pages, with a public endpoint limited to the page's monitors. | 2.5.13 | no / not yet | waiting | [uptime-kuma#637](https://github.com/louislam/uptime-kuma/issues/637) |
 
-*macOS / Linux: where this mod works with ModJolt 0.4.0-rc.1 when you add it as someone else's mod. macOS **no**: its checks drive a browser, and 0.4.0-rc.1 refuses that on a Mac for someone else's mods (your own mods keep it). Linux **verified (VM)**: verified in the maintainers' Debian 13 virtual machine, not on real hardware; **known issue** and **not yet** are explained on the mod's page. **Ready**: macOS yes, or Linux verified. Details: [PLATFORMS](PLATFORMS.md).*
+*macOS / Linux: where this mod works with ModJolt 0.4.0-rc.2 when you add it as someone else's mod. macOS **no**: its checks drive a browser, and 0.4.0-rc.2 refuses that on a Mac for someone else's mods (your own mods keep it). Linux **verified (VM)**: verified in the maintainers' Debian 13 virtual machine, not on real hardware; **known issue** and **not yet** are explained on the mod's page. **Ready**: macOS yes, or Linux verified. Details: [PLATFORMS](PLATFORMS.md).*
 
 ---
 

@@ -1,0 +1,21 @@
+name: Support for an app or system
+description: Ask for ModJolt to work with an app, a language or a system it doesn't support yet.
+title: "Support: <app or system>"
+labels: [app-support]
+body:
+  - type: input
+    id: what
+    attributes:
+      label: App or system
+      description: A GitHub link for an app, or the system (e.g. Windows/WSL2, NixOS, an Intel Mac).
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: What would you change in it? (optional)
+  - type: dropdown
+    id: try
+    attributes:
+      label: Would you try a pre-release for it?
+      options: ["Yes", "Maybe", "No"]

@@ -20,6 +20,38 @@ For a malicious mod published by someone else, report its repository to GitHub, 
 
 The rest of this page is the detail.
 
+## Prefetch: binaries install scripts would download (E61)
+
+An isolated npm, pnpm or Yarn install runs the packages' install scripts with **no network**. Some scripts download a
+binary (Node.js headers for `node-gyp`, a package's prebuilt addon) and fail there. Between the download step and the
+scripts step, **ModJolt itself** (its own code in its own process; nothing from the app or its packages is loaded or run)
+fetches only what its reviewed table (`src/prefetch.mjs`, shipped in the attested release) names, and hands it over read-only:
+
+- **What is fetched:** a URL from the table only: a fixed https host and a template. The values put into it (package
+  version, Node.js version) must be plain `x.y.z`; platform, architecture and libc come from fixed lists, read from
+  ModJolt's own process and the `node` on `PATH`, never from the app. Redirects only to the hosts listed for that entry;
+  a size cap and a timeout. Settings the app or a package sets (`*_cdnurl`, `*_binary_host_mirror`, …) are never read.
+- **Integrity or refuse:** every artifact must equal a **sha256 pinned in the table**. Pins were established once, outside
+  the product: Node.js headers from `SHASUMS256.txt` whose OpenPGP signature was verified with `gpgv` against Node's
+  release keys (github.com/nodejs/release-keys; key fingerprints recorded next to the table); canvas prebuilt binaries
+  from GitHub's release-asset digest, equal to the sha256 of the downloaded asset. No checksum file and no signature is
+  checked at run time, and there is no unsigned fallback: an artifact without a pin (another Node.js release, another
+  canvas version or platform) or with a mismatch is refused, said so in the install output, and the scripts step then
+  fails without network as before.
+- **Storage:** content-addressed in ModJolt's own state folder (outside the app, the zone and anything an isolated step
+  can write), re-hashed on every use (a changed file or one replaced by a link is discarded and fetched again).
+  What the scripts read is made again from the verified file on every install: archives are extracted by ModJolt's own
+  code (regular files and folders only; absolute paths, `..`, links, devices and setuid bits refused; file-count and
+  size limits), then set read-only, and the scripts step gets that folder **read-only** (Linux `--ro-bind`, macOS a
+  read rule plus a write denial). Its sandbox is otherwise unchanged: same masks, `--unshare-net`, `(deny network-outbound)`.
+- **Handed over through the packages' own settings:** `npm_config_nodedir` (node-gyp), `npm_config_canvas_local_prebuilds`
+  (prebuild-install). chromedriver publishes no hashes: it is never fetched; `CHROMEDRIVER_SKIP_DOWNLOAD=true` is set
+  (ModJolt's checks bring their own browser).
+- **Not in the table** (this round): `@louislam/sqlite3`'s prebuilt binary (its GitHub release publishes no digest; a
+  single download could not be cross-checked), so it builds from its bundled sources with the pinned headers, which needs
+  a compiler. Any other downloading package fails closed, and the install error names it where the log shows it.
+- **Scope:** only isolated installs (someone else's code is or was in the app). Your own app installs as before.
+
 ## Supported versions
 
 Only the latest release gets security fixes. Upgrade by running the newer release's `install.sh`; the previous version stays on disk until the next upgrade, but do not go back to a version with a published advisory.
