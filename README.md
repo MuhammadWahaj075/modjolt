@@ -77,7 +77,7 @@ People asked these apps for these features, often for years. Each mod below adds
 
 *Real screenshots of each mod running in its app, taken during the mod's verification run.*
 
-**[See all 32 mods for 23 apps ↓](#the-catalog)**
+**[See all 33 mods for 24 apps ↓](#the-catalog)**
 <!-- FEATURED_MODS:END -->
 
 <a name="keep-it"></a>
@@ -251,7 +251,7 @@ Each mod's checks run again on the new version. If a check fails, your agent can
 ## The catalog
 
 <!-- CATALOG:BEGIN -->
-**13 of 32 mods are ready to use today**: someone else can install and verify them with ModJolt 0.4.0-rc.2 on macOS, or on Linux as verified in our VM. The other 19 are published with their checks and evidence, but are **waiting** for a verified way to install them; they don't count as ready until they have one.
+**14 of 33 mods are ready to use today**: someone else can install and verify them with ModJolt 0.4.0-rc.2 on macOS, or on Linux as verified in our VM. The other 19 are published with their checks and evidence, but are **waiting** for a verified way to install them; they don't count as ready until they have one.
 
 | App | Mod | What you get | Verified on | macOS / Linux | Ready |
 |---|---|---|---|---|---|
@@ -283,6 +283,7 @@ Each mod's checks run again on the new version. If a check fails, your agent can
 | **[mermaid-cli](https://github.com/mermaid-js/mermaid-cli)** | [watch](https://github.com/modjolt/mermaid-cli-watch) | mmdc --watch: re-render a Mermaid diagram every time the input file is saved. | 12.2.0 | no / verified (VM) | **ready** |
 | **[Netron](https://github.com/lutzroeder/netron)** | [tensor-heatmap](https://github.com/modjolt/netron-tensor-heatmap) | See a weight tensor as a colour heatmap under its values in Netron's sidebar. | v9.4.0 | no / not yet | waiting |
 | **[npm-check-updates](https://github.com/raineorshine/npm-check-updates)** | [changelog-links](https://github.com/modjolt/npm-check-updates-changelog-links) | Changelog or release-notes links for each package npm-check-updates wants to upgrade. | v23.1.1 | yes / verified (VM) | **ready** |
+| **[pyenv](https://github.com/pyenv/pyenv)** | [pyproject](https://github.com/modjolt/pyenv-pyproject) | pyenv picks the Python version from pyproject.toml requires-python when a project has no .python-version (opt-in). | v2.9.0 | yes / not yet | **ready** |
 | **[reveal.js](https://github.com/hakimel/reveal.js)** | [default-background](https://github.com/modjolt/revealjs-default-background) | One default background on .slides for every slide in reveal.js; a slide's own background still wins. | 6.0.2 | no / verified (VM) | **ready** |
 | **[SVGOMG](https://github.com/jakearchibald/svgomg)** | [remove-data-attrs](https://github.com/modjolt/svgomg-remove-data-attrs) | A Remove data-* attributes switch in SVGOMG, off by default, for the data-name clutter Illustrator and Figma write. | main@f925656 | no / verified (VM) | **ready** |
 | **[TensorFlow Playground](https://github.com/tensorflow/playground)** | [custom-data](https://github.com/modjolt/playground-custom-data) | Load your own CSV or JSON points into TensorFlow Playground and train on them. | 02469bd | no / verified (VM) | **ready** |

@@ -1,10 +1,10 @@
 # The ModJolt catalog
 
-32 official mods for 23 open-source apps. Each one answers a real request from that app's community, is verified on the exact app version shown (its check fails on the stock app and passes with the mod), and has a copy-paste install request on its own page.
+33 official mods for 24 open-source apps. Each one answers a real request from that app's community, is verified on the exact app version shown (its check fails on the stock app and passes with the mod), and has a copy-paste install request on its own page.
 
 Official mods are published by ModJolt; they are not made or endorsed by the apps' projects, and verification is not a security review. Community mods live in their authors' own repositories: [browse by topic](https://github.com/search?q=topic%3Amodjolt-mod+is%3Apublic+fork%3Atrue+-user%3Amodjolt&type=repositories).
 
-**13 of 32 mods are ready to use today**: someone else can install and verify them with ModJolt 0.4.0-rc.2 on macOS, or on Linux as verified in our VM. The other 19 are published with their checks and evidence, but are **waiting** for a verified way to install them; they don't count as ready until they have one.
+**14 of 33 mods are ready to use today**: someone else can install and verify them with ModJolt 0.4.0-rc.2 on macOS, or on Linux as verified in our VM. The other 19 are published with their checks and evidence, but are **waiting** for a verified way to install them; they don't count as ready until they have one.
 
 **Excalidraw** &nbsp;<sub>[excalidraw/excalidraw](https://github.com/excalidraw/excalidraw) · 5 mods</sub>
 
@@ -128,6 +128,12 @@ Official mods are published by ModJolt; they are not made or endorsed by the app
 | Mod | What you get | Verified on | macOS / Linux | Ready | Requested in |
 |---|---|---|---|---|---|
 | [changelog-links](https://github.com/modjolt/npm-check-updates-changelog-links) | Changelog or release-notes links for each package npm-check-updates wants to upgrade. | v23.1.1 | yes / verified (VM) | **ready** | [npm-check-updates#570](https://github.com/raineorshine/npm-check-updates/issues/570) |
+
+**pyenv** &nbsp;<sub>[pyenv/pyenv](https://github.com/pyenv/pyenv) · 1 mod</sub>
+
+| Mod | What you get | Verified on | macOS / Linux | Ready | Requested in |
+|---|---|---|---|---|---|
+| [pyproject](https://github.com/modjolt/pyenv-pyproject) | pyenv picks the Python version from pyproject.toml requires-python when a project has no .python-version (opt-in). | v2.9.0 | yes / not yet | **ready** | [pyenv#1233](https://github.com/pyenv/pyenv/issues/1233) |
 
 **reveal.js** &nbsp;<sub>[hakimel/reveal.js](https://github.com/hakimel/reveal.js) · 1 mod</sub>
 
