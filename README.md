@@ -26,45 +26,45 @@
 <table>
   <tr>
     <td width="50%" valign="top">
+      <a href="https://github.com/modjolt/swagger-ui-oauth-scopes"><img src="docs/catalog/cards/oauth-scopes.jpg" alt="Screenshot: Swagger UI with the oauth-scopes mod. See the OAuth scopes every endpoint needs." width="100%"></a><br>
+      <strong>Swagger UI</strong> &nbsp;·&nbsp; <a href="https://github.com/modjolt/swagger-ui-oauth-scopes"><strong>Get the mod →</strong></a><br>
+      <sub>Verified on v5.36.0 · asked for in <a href="https://github.com/swagger-api/swagger-ui/issues/5062">swagger-ui#5062</a></sub>
+    </td>
+    <td width="50%" valign="top">
       <a href="https://github.com/modjolt/chartdb-table-comments"><img src="docs/catalog/cards/comments-on-diagram.jpg" alt="Screenshot: ChartDB with the comments-on-diagram mod. See table and column comments on the diagram." width="100%"></a><br>
       <strong>ChartDB</strong> &nbsp;·&nbsp; <a href="https://github.com/modjolt/chartdb-table-comments"><strong>Get the mod →</strong></a><br>
       <sub>Verified on v1.21.0 · asked for in <a href="https://github.com/chartdb/chartdb/issues/186">chartdb#186</a></sub>
     </td>
+  </tr>
+  <tr>
     <td width="50%" valign="top">
       <a href="https://github.com/modjolt/drawdb-crows-foot"><img src="docs/catalog/cards/crows-foot.jpg" alt="Screenshot: drawDB with the crows-foot mod. Draw relationships in crow's foot notation." width="100%"></a><br>
       <strong>drawDB</strong> &nbsp;·&nbsp; <a href="https://github.com/modjolt/drawdb-crows-foot"><strong>Get the mod →</strong></a><br>
       <sub>Verified on v1.9.0 · asked for in <a href="https://github.com/drawdb-io/drawdb/issues/301">drawdb#301</a></sub>
     </td>
+    <td width="50%" valign="top">
+      <a href="https://github.com/modjolt/flame-simple-icons"><img src="docs/catalog/cards/simple-icons.jpg" alt="Screenshot: Flame with the simple-icons mod. Brand icons for your apps: type si:github." width="100%"></a><br>
+      <strong>Flame</strong> &nbsp;·&nbsp; <a href="https://github.com/modjolt/flame-simple-icons"><strong>Get the mod →</strong></a><br>
+      <sub>Verified on v2.4.0 · asked for in <a href="https://github.com/pawelmalak/flame/issues/364">flame#364</a></sub>
+    </td>
   </tr>
   <tr>
-    <td width="50%" valign="top">
-      <a href="https://github.com/modjolt/homer-collapsible-groups"><img src="docs/catalog/cards/collapsible-groups.jpg" alt="Screenshot: Homer with the collapsible-groups mod. Collapse the dashboard groups you don't need." width="100%"></a><br>
-      <strong>Homer</strong> &nbsp;·&nbsp; <a href="https://github.com/modjolt/homer-collapsible-groups"><strong>Get the mod →</strong></a><br>
-      <sub>Verified on v26.12.1 · asked for in <a href="https://github.com/homer-dashboard/homer/issues/161">homer#161</a></sub>
-    </td>
     <td width="50%" valign="top">
       <a href="https://github.com/modjolt/cyberchef-brotli"><img src="docs/catalog/cards/brotli.jpg" alt="Screenshot: CyberChef with the brotli mod. Compress and decompress Brotli in the browser." width="100%"></a><br>
       <strong>CyberChef</strong> &nbsp;·&nbsp; <a href="https://github.com/modjolt/cyberchef-brotli"><strong>Get the mod →</strong></a><br>
       <sub>Verified on v11.7.0 · asked for in <a href="https://github.com/gchq/CyberChef/issues/914">CyberChef#914</a></sub>
     </td>
-  </tr>
-  <tr>
     <td width="50%" valign="top">
-      <a href="https://github.com/modjolt/excalidraw-paste-table"><img src="docs/catalog/cards/paste-table.jpg" alt="Screenshot: Excalidraw with the paste-table mod. Paste spreadsheet cells as a hand-drawn table." width="100%"></a><br>
-      <strong>Excalidraw</strong> &nbsp;·&nbsp; <a href="https://github.com/modjolt/excalidraw-paste-table"><strong>Get the mod →</strong></a><br>
-      <sub>Verified on v0.18.1 · asked for in <a href="https://github.com/excalidraw/excalidraw/issues/3762">excalidraw#3762</a></sub>
-    </td>
-    <td width="50%" valign="top">
-      <a href="https://github.com/modjolt/it-tools-uuid-v6-v7"><img src="docs/catalog/cards/uuid-v6-v7.jpg" alt="Screenshot: IT Tools with the uuid-v6-v7 mod. Generate time-ordered UUID v6 and v7." width="100%"></a><br>
-      <strong>IT Tools</strong> &nbsp;·&nbsp; <a href="https://github.com/modjolt/it-tools-uuid-v6-v7"><strong>Get the mod →</strong></a><br>
-      <sub>Verified on v2024.10.22-7ca5933 · asked for in <a href="https://github.com/CorentinTh/it-tools/issues/1654">it-tools#1654</a></sub>
+      <a href="https://github.com/modjolt/homer-collapsible-groups"><img src="docs/catalog/cards/collapsible-groups.jpg" alt="Screenshot: Homer with the collapsible-groups mod. Collapse the dashboard groups you don't need." width="100%"></a><br>
+      <strong>Homer</strong> &nbsp;·&nbsp; <a href="https://github.com/modjolt/homer-collapsible-groups"><strong>Get the mod →</strong></a><br>
+      <sub>Verified on v26.12.1 · asked for in <a href="https://github.com/homer-dashboard/homer/issues/161">homer#161</a></sub>
     </td>
   </tr>
 </table>
 
 *Real screenshots of each mod running in its app, taken during the mod's verification run.*
 
-**[See all 10 mods for 6 apps ↓](#the-catalog)**
+**[See all 12 mods for 8 apps ↓](#the-catalog)**
 <!-- FEATURED_MODS:END -->
 
 ## See what changes
@@ -183,6 +183,12 @@ Every official mod, by app. Each page shows the request it answers, its checks, 
 |---|---|---|
 | [crows-foot](https://github.com/modjolt/drawdb-crows-foot) | Crow's foot notation for relationships in drawDB (View > Crow's foot notation). | v1.9.0 |
 
+**Flame** &nbsp;<sub>[pawelmalak/flame](https://github.com/pawelmalak/flame) · 1 mod</sub>
+
+| Mod | What you get | Verified on |
+|---|---|---|
+| [simple-icons](https://github.com/modjolt/flame-simple-icons) | Brand icons from Simple Icons (si:github) for Flame apps and bookmarks, drawn like its Material Design icons. | v2.4.0 |
+
 **Homer** &nbsp;<sub>[homer-dashboard/homer](https://github.com/homer-dashboard/homer) · 1 mod</sub>
 
 | Mod | What you get | Verified on |
@@ -194,6 +200,12 @@ Every official mod, by app. Each page shows the request it answers, its checks, 
 | Mod | What you get | Verified on |
 |---|---|---|
 | [uuid-v6-v7](https://github.com/modjolt/it-tools-uuid-v6-v7) | UUID v6 and v7 (RFC 9562) in the IT Tools UUID generator, in creation order. | v2024.10.22-7ca5933 |
+
+**Swagger UI** &nbsp;<sub>[swagger-api/swagger-ui](https://github.com/swagger-api/swagger-ui) · 1 mod</sub>
+
+| Mod | What you get | Verified on |
+|---|---|---|
+| [oauth-scopes](https://github.com/modjolt/swagger-ui-oauth-scopes) | The OAuth scopes each operation requires, shown next to its padlock in Swagger UI. | v5.36.0 |
 <!-- CATALOG:END -->
 
 **More:** [the full catalog with the requests each mod answers](docs/CATALOG.md) · [community mods by topic](https://github.com/search?q=topic%3Amodjolt-mod+is%3Apublic+fork%3Atrue&type=repositories) · [reviewed examples](examples/NOTICE.md) for Prettier, fd and Gotify
