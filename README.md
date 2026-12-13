@@ -186,7 +186,7 @@ The whole mod, with its `intent.md`, `patch.diff` and the checks' code, is at [m
 
 ## Try a mod
 
-Pick a mod from the [gallery](#real-requests-working-solutions) or the [catalog](#the-catalog) and paste its request into Claude Code: every mod page has one, pinned to that exact mod. The request below is the one we tested end to end, so it is the recommended first try.
+Pick a mod from the [gallery](#real-requests-working-solutions) or the [catalog](#the-catalog) and paste its request into Claude Code: every mod page has one, pinned to that exact mod. The request below was tested end to end on a Mac with an earlier release. With 0.4.0-rc.1 it is a Linux request for now: on a Mac it stops after your approval (see *Which systems* above), and on Linux the mod it builds on verified in a Debian 13 VM while this one is not yet verified there.
 
 <a name="before-you-start"></a>**Which systems:** this release runs on **macOS** (Apple silicon) and **Linux** (bubblewrap; verified in virtual machines only, never on real hardware or a desktop session). What works where is in [docs/PLATFORMS.md](docs/PLATFORMS.md). **On macOS, someone else's mods whose checks drive a browser (most web-app mods, this one included) cannot be verified in this release:** ModJolt starts no browser for someone else's code on a Mac, because Chrome's own sandbox cannot run inside ModJolt's. After your approval the import stops with the reason, and `modjolt abort` leaves the mod out. On Linux such mods verify (the Excalidraw dot-grid mod this request builds on did, in a Debian 13 VM); on a Mac, [create your own](#create-your-own) mods (they keep the browser). Moving from 0.3.0-rc.23: [docs/MIGRATION.md](docs/MIGRATION.md).
 
@@ -206,7 +206,7 @@ Your agent verifies and installs ModJolt, downloads Excalidraw 0.18.1 into a new
 
 <br>
 
-**Tested on:** a Mac with Apple silicon (macOS 27), Claude Code 2.1, Node.js 22 (with its Corepack), git with Apple's Command Line Tools, the GitHub CLI (`gh`, signed in, to verify the release), Google Chrome (checks drive a real browser) and about 10 GB of free disk space; and, in virtual machines, Debian 13, Fedora 45 and Ubuntu 26.04 (aarch64), Debian 13 and Arch Linux (x86_64, emulated), with Node.js 22.22.1 and the distribution's Chromium. Some apps need a different Node.js version; their mod page says so. Node 25 and newer lack Corepack and are not supported. Intel Macs, Linux on real hardware, Windows, WSL2 and other coding agents are not tested. ModJolt itself is free; your AI agent may have its own subscription or usage costs.
+**Tested on:** a Mac with Apple silicon (macOS 27), Claude Code 2.1, Node.js 22 (with its Corepack), git with Apple's Command Line Tools, the GitHub CLI (`gh`, signed in, to verify the release), Google Chrome (the checks of your own mods drive a real browser) and about 10 GB of free disk space; and, in virtual machines, Debian 13, Fedora 45 and Ubuntu 26.04 (aarch64), Debian 13 and Arch Linux (x86_64, emulated), with Node.js 22.22.1 and the distribution's Chromium. Some apps need a different Node.js version; their mod page says so. Node 25 and newer lack Corepack and are not supported. Intel Macs, Linux on real hardware, Windows, WSL2 and other coding agents are not tested. ModJolt itself is free; your AI agent may have its own subscription or usage costs.
 
 **Time:** allow about an hour the first time, most of it ModJolt installing, building and checking the app in isolation, twice: once to verify the mods, once to prepare the copy you run. That is what we measured with the app on an external USB SSD (about 40 to 55 minutes); an internal disk is likely faster, but we have not measured it yet. Later starts take seconds.
 
@@ -251,7 +251,7 @@ Update my customized app to the new release, keep my mods, and keep my current w
 
 Each mod's checks run again on the new version. If a check fails, your agent can help repair the mod; if it can't be verified, your working version stays.
 
-<sub>The Excalidraw request was tested end to end, and the install-only request uses the same release checks. The requests to create, build on and update are examples to adapt in your own words, not tested scripts. If the app already has a setting or plugin that does what you want, use that instead. Not every app or change fits: ModJolt is a public preview, tested on the setup above.</sub>
+<sub>The Excalidraw request was tested end to end on a Mac with an earlier release (with 0.4.0-rc.1 see *Which systems*), and the install-only request uses the same release checks. The requests to create, build on and update are examples to adapt in your own words, not tested scripts. If the app already has a setting or plugin that does what you want, use that instead. Not every app or change fits: ModJolt is a public preview, tested on the setup above.</sub>
 
 ## The catalog
 
