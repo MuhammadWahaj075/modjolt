@@ -1,6 +1,6 @@
 # The ModJolt catalog
 
-15 official mods for 10 open-source apps. Each one answers a real request from that app's community, is verified on the exact app version shown (its check fails on the stock app and passes with the mod), and has a copy-paste install request on its own page.
+16 official mods for 11 open-source apps. Each one answers a real request from that app's community, is verified on the exact app version shown (its check fails on the stock app and passes with the mod), and has a copy-paste install request on its own page.
 
 Official mods are published by ModJolt; they are not made or endorsed by the apps' projects, and verification is not a security review. Community mods live in their authors' own repositories: [browse by topic](https://github.com/search?q=topic%3Amodjolt-mod+is%3Apublic+fork%3Atrue+-user%3Amodjolt&type=repositories).
 
@@ -56,6 +56,12 @@ Official mods are published by ModJolt; they are not made or endorsed by the app
 | Mod | What you get | Verified on | Requested in |
 |---|---|---|---|
 | [uuid-v6-v7](https://github.com/modjolt/it-tools-uuid-v6-v7) | UUID v6 and v7 (RFC 9562) in the IT Tools UUID generator, in creation order. | v2024.10.22-7ca5933 | [it-tools#1654](https://github.com/CorentinTh/it-tools/issues/1654) |
+
+**json-server** &nbsp;<sub>[typicode/json-server](https://github.com/typicode/json-server) · 1 mod</sub>
+
+| Mod | What you get | Verified on | Requested in |
+|---|---|---|---|
+| [delay](https://github.com/modjolt/json-server-delay) | A `--delay` option (in milliseconds) for json-server v1, removed upstream, to test front ends against a slow API. | v1.0.0-beta.15 | [json-server#1545](https://github.com/typicode/json-server/issues/1545), [json-server#1534](https://github.com/typicode/json-server/issues/1534) |
 
 **SVGOMG** &nbsp;<sub>[jakearchibald/svgomg](https://github.com/jakearchibald/svgomg) · 1 mod</sub>
 

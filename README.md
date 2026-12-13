@@ -55,11 +55,11 @@ People asked these apps for these features, often for years. Each mod below adds
       <sub>Verified on v1.9.0 · asked for in <a href="https://github.com/drawdb-io/drawdb/issues/301">drawdb#301</a></sub>
     </td>
     <td width="50%" valign="top">
-      <a href="https://github.com/modjolt/chartdb-table-comments"><img src="docs/catalog/cards/comments-on-diagram.jpg" alt="Screenshot: ChartDB with the comments-on-diagram mod. See table and column comments on the diagram." width="100%"></a><br>
-      <strong>ChartDB</strong><br>
-      Column comments were invisible on the diagram. Now every table shows them.<br>
-      <a href="https://github.com/modjolt/chartdb-table-comments"><strong>Get the mod →</strong></a><br>
-      <sub>Verified on v1.21.0 · asked for in <a href="https://github.com/chartdb/chartdb/issues/186">chartdb#186</a></sub>
+      <a href="https://github.com/modjolt/json-server-delay"><img src="docs/catalog/cards/delay.jpg" alt="Screenshot: json-server with the delay mod. Test your front end against a slow API." width="100%"></a><br>
+      <strong>json-server</strong><br>
+      v1 dropped --delay, so a slow API meant throttling the whole browser. Now one flag delays just the mock API.<br>
+      <a href="https://github.com/modjolt/json-server-delay"><strong>Get the mod →</strong></a><br>
+      <sub>Verified on v1.0.0-beta.15 · asked for in <a href="https://github.com/typicode/json-server/issues/1545">json-server#1545</a></sub>
     </td>
   </tr>
   <tr>
@@ -82,7 +82,7 @@ People asked these apps for these features, often for years. Each mod below adds
 
 *Real screenshots of each mod running in its app, taken during the mod's verification run.*
 
-**[See all 15 mods for 10 apps ↓](#the-catalog)**
+**[See all 16 mods for 11 apps ↓](#the-catalog)**
 <!-- FEATURED_MODS:END -->
 
 <a name="keep-it"></a>
@@ -269,6 +269,7 @@ Each mod's checks run again on the new version. If a check fails, your agent can
 | **[Flame](https://github.com/pawelmalak/flame)** | [simple-icons](https://github.com/modjolt/flame-simple-icons) | Brand icons from Simple Icons (si:github) for Flame apps and bookmarks, drawn like its Material Design icons. | v2.4.0 |
 | **[Homer](https://github.com/homer-dashboard/homer)** | [collapsible-groups](https://github.com/modjolt/homer-collapsible-groups) | Collapsible service groups in the Homer dashboard, remembered per group; collapsed: true in config. | v26.12.1 |
 | **[IT Tools](https://github.com/CorentinTh/it-tools)** | [uuid-v6-v7](https://github.com/modjolt/it-tools-uuid-v6-v7) | UUID v6 and v7 (RFC 9562) in the IT Tools UUID generator, in creation order. | v2024.10.22-7ca5933 |
+| **[json-server](https://github.com/typicode/json-server)** | [delay](https://github.com/modjolt/json-server-delay) | A `--delay` option (in milliseconds) for json-server v1, removed upstream, to test front ends against a slow API. | v1.0.0-beta.15 |
 | **[SVGOMG](https://github.com/jakearchibald/svgomg)** | [remove-data-attrs](https://github.com/modjolt/svgomg-remove-data-attrs) | A Remove data-* attributes switch in SVGOMG, off by default, for the data-name clutter Illustrator and Figma write. | main@f925656 |
 | **[Uptime Kuma](https://github.com/louislam/uptime-kuma)** | [status-ping-chart](https://github.com/modjolt/uptime-kuma-status-ping-chart) | Opt-in ping charts on Uptime Kuma status pages, with a public endpoint limited to the page's monitors. | 2.5.13 |
 <!-- CATALOG:END -->
