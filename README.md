@@ -3,13 +3,15 @@
   <img src="docs/brand/landing/hero.png" alt="ModJolt, vibe modding. Make the feature. Keep the change. Don't rebuild it. Make it yours. Shown: real screenshots of Uptime Kuma, Swagger UI and drawDB, each with a ModJolt mod." width="100%">
 </p>
 
-<p align="center"><strong>AI made software easy to change. Keeping those changes is the hard part.</strong><br>ModJolt turns AI-generated changes into reusable mods you can install, combine, share and maintain as the original software evolves.</p>
+<h3 align="center">Imagine the world of game modding, but for the open-source apps you use every day. Powered by AI.</h3>
 
-<p align="center"><img src="docs/brand/landing/idea-agent-mod.png" alt="Three steps: 1, your idea, for example add a dot grid; 2, your AI agent writes the change, in Claude Code; 3, a reusable mod, with checks, ready to share." width="100%"></p>
+<p align="center">Add the features you've always wanted. Install mods made by others. Combine them to make an app uniquely yours.<br>And when the original software evolves, ModJolt helps you keep those customizations working.</p>
+
+<p align="center"><img src="docs/brand/landing/make-it.png" alt="Make it yours: create the features you want in software you already love. Make it shareable: install, combine, remix and share reusable features. Make it last: verify your mods and maintain them as the app evolves." width="720"></p>
 
 <p align="center"><strong>Your AI agent writes the change. ModJolt makes it reusable.</strong></p>
 
-<p align="center"><a href="#create-your-own"><strong>Make it.</strong></a> Create the feature you want.<br><a href="#share-the-feature-not-the-fork"><strong>Share it.</strong></a> Share the feature, not the whole fork.<br><a href="#keep-it"><strong>Keep it.</strong></a> Maintain your mods as the app evolves.</p>
+<p align="center">Your coding agent can already change an app. ModJolt turns that change into a <strong>mod</strong> that carries what it's for, the code, behavior checks, the exact app version and any mods it builds on, so people can install it, combine it, share it, verify it and keep it. <strong>Share the feature. Not the fork.</strong></p>
 
 <p align="center">
   <a href="#real-requests-working-solutions"><strong>→ Explore mods</strong></a> <sub>find a finished feature and install it</sub><br>
@@ -18,11 +20,11 @@
 
 <p align="center"><sub>Open source · Local-first · No ModJolt account · Public preview for Claude Code on macOS (Apple silicon) · <a href="#before-you-start">What you need</a> · <a href="docs/QUICKSTART.md">Quickstart</a> · <a href="SECURITY.md">Security</a></sub></p>
 
-<a name="explore-the-mods"></a>
+<a name="explore-the-mods"></a><a name="real-requests-working-solutions"></a>
 
-## Real requests. Working solutions.
+## Real requests. Working solutions. What would you change?
 
-People asked these apps for these features, often for years. Each mod below adds one to **your own local copy** of the app, and each picture is a real screenshot from the mod's verification run. These are official mods, built by the ModJolt project; community mods are [listed separately](#the-catalog).
+People asked these apps for these features, often for years. Each mod below adds one to **your own local copy** of the app, and each picture is a real screenshot from the mod's verification run. They show what's possible, not the limit: you don't need an existing mod to start. [Start with your own idea](#create-your-own). These are official mods, built by the ModJolt project; community mods are [listed separately](#the-catalog).
 
 <!-- FEATURED_MODS:BEGIN -->
 <table>
@@ -100,7 +102,7 @@ People asked these apps for these features, often for years. Each mod below adds
 
 ## Why a mod, not just a change
 
-Ask your AI agent to add a missing feature to an app, and it works today. Then:
+**AI made software easy to change. Keeping those changes is the hard part.** Ask your AI agent to add a missing feature to an app, and it works today. Then:
 
 - **the app releases an update,** and your change has to come along;
 - **you want someone else's customization** next to yours;
