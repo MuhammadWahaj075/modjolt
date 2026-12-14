@@ -190,6 +190,14 @@ Pick a mod from the [gallery](#real-requests-working-solutions) or the [catalog]
 
 **What you need:** Claude Code, Node.js 22 (not 25), git, and the GitHub CLI (`gh`, signed in to any GitHub account, so the release can be verified). There is no ModJolt account. A few hundred MB for the pyenv request. On Linux, bubblewrap, and Chromium from your distribution for browser checks. WSL2 and Windows are not supported. **Time for pyenv:** under half a minute to the approval prompt on an Apple silicon Mac, then however long you spend reading the change, then about 40 seconds of checks.
 
+**Already in Claude Code?** Add the workflow with no directory listing and no extra account:
+
+```text
+/plugin install modjolt --marketplace modjolt/plugin
+```
+
+That installs instructions from [modjolt/plugin](https://github.com/modjolt/plugin). It does not install the `modjolt` command, and it does not download an app. The request below still does, and you still approve the mod yourself.
+
 <!-- VERIFIED_INSTALL:BEGIN -->
 ```text
 Give me pyenv/pyenv with this exact mod: https://github.com/modjolt/pyenv-pyproject/tree/686e582a12feda02aa734bc4a311f36f35c1ca6c/pyproject and nothing else. If ModJolt is not installed, get it only from its official release https://github.com/modjolt/modjolt/releases/tag/v0.4.0-rc.3 and, before installing, verify the release and asset attestations with gh and check that the archive's SHA-256 is 0157dd5af28eb511f6777d3ef3fb35b0e6e86d9928a8ddb3c059999b18410053. Use a fresh copy of the pyenv version the mod names. Show me what the mods change and stop for my own approval before any third-party code runs. Then open the working app. Stop if any verification fails.

@@ -80,6 +80,12 @@ Note where it stopped and what it said, in your own words. Do not send passwords
 
 ## Install only
 
+If Claude Code is already open, this adds the workflow. It does not install the `modjolt` command:
+
+```text
+/plugin install modjolt --marketplace modjolt/plugin
+```
+
 To install ModJolt without any mod, paste this into Claude Code:
 
 ```text
