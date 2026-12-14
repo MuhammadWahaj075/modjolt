@@ -309,6 +309,14 @@ test('creator 7: a re-exported official mod links to the official original and i
   // the folder's picture, selected for the page, is embedded with its alt text and listed with its hash
   fs.mkdirSync(path.join(src, 'images'), { recursive: true });
   fs.writeFileSync(path.join(src, 'images', 'demo.png'), Buffer.from('89504e470d0a1a0a', 'hex'));
+  // under a record with no run on exactly this code, a picture is named as earlier evidence and not shown (F-C014)
+  packageFromFolder(src, out, { evidence: [{ file: 'images/demo.png', alt: 'pyenv picking 3.12 from pyproject.toml' }] });
+  assert.match(read(out, 'README.md'), /Earlier evidence, from a run on other code, not a result for this exact code: `evidence\/demo\.png` \(not shown\)\./);
+  assert.doesNotMatch(read(out, 'README.md'), /!\[/);
+  // with a record of a run on exactly this code, it is shown
+  const m = JSON.parse(read(src, 'mod.json'));
+  m.evidence.record = { status: 'verified', ref: 'v2.9.0', commit: 'f'.repeat(40), content: 'a'.repeat(64), env: { os: 'darwin', arch: 'arm64', where: 'host' }, checks: [{ name: 'p', role: 'proof', result: 'pass' }], date: '2026-12-12', exact: true };
+  fs.writeFileSync(path.join(src, 'mod.json'), JSON.stringify(m));
   packageFromFolder(src, out, { url: `https://github.com/sam/pyenv-pyproject/tree/${'1'.repeat(40)}`, evidence: [{ file: 'images/demo.png', alt: 'pyenv picking 3.12 from pyproject.toml' }] });
   const md2 = read(out, 'README.md');
   assert.match(md2, /!\[pyenv picking 3\.12 from pyproject\.toml\]\(evidence\/demo\.png\)/);

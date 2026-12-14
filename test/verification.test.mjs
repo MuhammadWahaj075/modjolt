@@ -119,8 +119,12 @@ test('verification (b, c, e): changed after it was verified, then failing, and e
   assert.doesNotMatch(md2, /✓ double/);
 
   // (b) the app's code changes after verification: the proof history stays, but no view shows it as a result
+  ok(p.run('check', 'double', '--transcript'));
   commitApp(p, '\necho hello', '\n# a later change\necho hello', 'drift');
   const b = views(p, 'b');
+  assert.match(b.md, /Earlier evidence, from a run on other code \(\d{4}-\d\d-\d\d\), not a result for this exact code: `evidence\/transcript\.txt` \(not shown\)\./, 'a passing transcript of other code is not shown under "not checked"');
+  assert.doesNotMatch(b.md, /✓/);
+  assert.match(b.exp, /evidence on the page: named as earlier evidence and not shown/);
   assert.match(b.status, /double\s+NOT CHECKED .*not checked on this exact code yet/);
   assert.equal(b.rec.status, 'not-checked');
   assert.equal(b.rec.exact, false);

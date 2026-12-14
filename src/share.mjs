@@ -244,6 +244,8 @@ export function modReadme(meta, intent, { url, review: flags = [], license, evid
   for (const e of evidence) {
     // evidence of other content than this: said so, never under a headline about this content (F-C014)
     if (e.content && meta.hash && e.content !== meta.hash) { P.push(`Earlier evidence, from mod content \`${String(e.content).slice(0, 12)}\`, not this content: \`${e.path}\` (not shown).`, ''); continue; }
+    // a run that passed, on other code than the record's: not a result for this exact code, so not shown under it
+    if (!passed) { P.push(`Earlier evidence, from a run on other code${e.date ? ` (${e.date})` : ''}, not a result for this exact code: \`${e.path}\` (not shown).`, ''); continue; }
     const of = `mod content \`${String(e.content || '').slice(0, 12) || 'not recorded'}\`, ${e.date || 'date not recorded'}`;
     if (/\.(png|jpe?g|gif|webp)$/i.test(e.path)) P.push(`![${cell(e.alt || 'Picture of this mod').replace(/[[\]]/g, '')}](${e.path})`, '', `_${cell(e.alt || 'Picture')} (${of})._`, '');
     else P.push(`${e.alt || 'Terminal transcript'} (${of}):`, '', '```text', ...String(e.text || '').trimEnd().split('\n').slice(0, 80), '```', '');
@@ -595,7 +597,8 @@ export async function exportCmd(a, out) {
     const ev = made.evidence || {};
     const rec = recordOf(made);
     out.lines.push(`  page: README.md, by ${made.author || 'an unnamed author (add --author "<name>")'}; ${/^[\w.-]+\/[\w.-]+$/.test(String(made.app || '')) || opts.publishing ? 'a community mod' : 'a mod on this machine (its app has no public address)'}, not reviewed by ${BRAND.product}. ${rec.status === 'verified' || rec.status === 'vm-verified' ? `Check record: ${recordText(rec, made)}` : rec.status === 'not-checked' ? `Not checked on this exact code: the page says so, and shows no check result (run ${BRAND.command} check ${id}, then export again, for a dated check record).` : `${statusBanner(rec).replace(/\*\*/g, '')} The page says so.`}`);
-    out.lines.push(`  evidence on the page: ${made.evidenceFiles.length ? made.evidenceFiles.map((e) => `${e.path} (${e.size} bytes, sha256 ${e.sha256.slice(0, 16)}…)`).join(', ') : `none ("No evidence has been approved."; ${BRAND.command} check ${id} --transcript, or ${BRAND.command} evidence add ${id} <picture> --alt "<what it shows>", selects some)`}.`);
+    const evPassed = rec.status === 'verified' || rec.status === 'vm-verified';
+    out.lines.push(`  evidence on the page: ${made.evidenceFiles.length && !evPassed ? `named as earlier evidence and not shown (${made.evidenceFiles.map((e) => e.path).join(', ')}): it is not a result for this exact code` : made.evidenceFiles.length ? made.evidenceFiles.map((e) => `${e.path} (${e.size} bytes, sha256 ${e.sha256.slice(0, 16)}…)`).join(', ') : `none ("No evidence has been approved."; ${BRAND.command} check ${id} --transcript, or ${BRAND.command} evidence add ${id} <picture> --alt "<what it shows>", selects some)`}.`);
     for (const f of made.staleEvidence) out.lines.push(`  ! the selected evidence ${f} is of an earlier version of the mod, so it is left out; select it again if it still shows this one.`);
     if (readmeHow === 'merged') out.lines.push('  README.md: only ModJolt\'s marked sections were made again; your own text around them was kept.');
     if (readmeHow === 'own') out.lines.push('  README.md is your own (it has no ModJolt markers), so it was left as it is; the generated page is README.modjolt.md beside it.');
