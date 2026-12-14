@@ -10,11 +10,11 @@ Official mods are published by ModJolt; they are not made or endorsed by the app
 
 | Mod | What you get | Verified on | macOS / Linux | Ready | Requested in |
 |---|---|---|---|---|---|
-| [dot-grid](https://github.com/modjolt/excalidraw-dot-grid) | Dot-grid paper instead of grid lines, switchable from Excalidraw's own menu. | v0.18.1 | yes (Linux VM) / verified (VM) | **ready** | [excalidraw#6773](https://github.com/excalidraw/excalidraw/issues/6773) |
-| [iso-dot-grid](https://github.com/modjolt/excalidraw-isometric-grid) | Isometric dot paper for sketching 3D boxes and isometric diagrams. | v0.18.1 | no / verified (VM) | **ready** | — |
-| [arrowhead-size](https://github.com/modjolt/excalidraw-arrowhead-size) | Small / Medium / Large arrowheads per arrow, from the properties panel; Medium is stock; saved in the drawing. | v0.18.1 | yes (Linux VM) / verified (VM) | **ready** | [excalidraw#6712](https://github.com/excalidraw/excalidraw/issues/6712) |
-| [paste-table](https://github.com/modjolt/excalidraw-paste-table) | Paste cells copied from a spreadsheet (Google Sheets, Excel) as a grouped hand-drawn table; chart pasting, text and elements unchanged. | v0.18.1 | yes (Linux VM) / verified (VM) | **ready** | [excalidraw#3762](https://github.com/excalidraw/excalidraw/issues/3762), [excalidraw#4847](https://github.com/excalidraw/excalidraw/issues/4847) |
-| [corner-roundness](https://github.com/modjolt/excalidraw-corner-radius) | Small, medium or large corner radius for round rectangles, per rectangle. | v0.18.1 | yes (Linux VM) / verified (VM) | **ready** | [excalidraw#3600](https://github.com/excalidraw/excalidraw/issues/3600) |
+| [dot-grid](https://github.com/modjolt/excalidraw-dot-grid) | Dot-grid paper instead of grid lines, switchable from Excalidraw's own menu. | v0.18.1 | yes (Linux VM) / verified (VM) | **ready**: Mac via Linux VM, Linux | [excalidraw#6773](https://github.com/excalidraw/excalidraw/issues/6773) |
+| [iso-dot-grid](https://github.com/modjolt/excalidraw-isometric-grid) | Isometric dot paper for sketching 3D boxes and isometric diagrams. | v0.18.1 | no / verified (VM) | **ready**: Linux | — |
+| [arrowhead-size](https://github.com/modjolt/excalidraw-arrowhead-size) | Small / Medium / Large arrowheads per arrow, from the properties panel; Medium is stock; saved in the drawing. | v0.18.1 | yes (Linux VM) / verified (VM) | **ready**: Mac via Linux VM, Linux | [excalidraw#6712](https://github.com/excalidraw/excalidraw/issues/6712) |
+| [paste-table](https://github.com/modjolt/excalidraw-paste-table) | Paste cells copied from a spreadsheet (Google Sheets, Excel) as a grouped hand-drawn table; chart pasting, text and elements unchanged. | v0.18.1 | yes (Linux VM) / verified (VM) | **ready**: Mac via Linux VM, Linux | [excalidraw#3762](https://github.com/excalidraw/excalidraw/issues/3762), [excalidraw#4847](https://github.com/excalidraw/excalidraw/issues/4847) |
+| [corner-roundness](https://github.com/modjolt/excalidraw-corner-radius) | Small, medium or large corner radius for round rectangles, per rectangle. | v0.18.1 | yes (Linux VM) / verified (VM) | **ready**: Mac via Linux VM, Linux | [excalidraw#3600](https://github.com/excalidraw/excalidraw/issues/3600) |
 
 **Swagger UI** &nbsp;<sub>[swagger-api/swagger-ui](https://github.com/swagger-api/swagger-ui) · 4 mods</sub>
 
@@ -29,9 +29,9 @@ Official mods are published by ModJolt; they are not made or endorsed by the app
 
 | Mod | What you get | Verified on | macOS / Linux | Ready | Requested in |
 |---|---|---|---|---|---|
-| [brotli](https://github.com/modjolt/cyberchef-brotli) | Brotli Compress and Brotli Decompress operations in CyberChef, lazily loaded. | v11.7.0 | no / verified (VM) | **ready** | [CyberChef#914](https://github.com/gchq/CyberChef/issues/914) |
+| [brotli](https://github.com/modjolt/cyberchef-brotli) | Brotli Compress and Brotli Decompress operations in CyberChef, lazily loaded. | v11.7.0 | no / verified (VM) | **ready**: Linux | [CyberChef#914](https://github.com/gchq/CyberChef/issues/914) |
 | [zstd](https://github.com/modjolt/cyberchef-zstd) | Zstd Compress and Decompress operations in CyberChef, with Detect File Type and Magic support. | v11.7.0 | no / not yet | waiting | [CyberChef#1470](https://github.com/gchq/CyberChef/issues/1470) |
-| [svg](https://github.com/modjolt/cyberchef-svg-render) | Render Image shows SVG safely (as an image, no scripts run), with an optional background. | v11.7.0 | no / verified (VM) | **ready** | [CyberChef#1393](https://github.com/gchq/CyberChef/issues/1393) |
+| [svg](https://github.com/modjolt/cyberchef-svg-render) | Render Image shows SVG safely (as an image, no scripts run), with an optional background. | v11.7.0 | no / verified (VM) | **ready**: Linux | [CyberChef#1393](https://github.com/gchq/CyberChef/issues/1393) |
 
 **ATT&CK Navigator** &nbsp;<sub>[mitre-attack/attack-navigator](https://github.com/mitre-attack/attack-navigator) · 1 mod</sub>
 
@@ -49,13 +49,13 @@ Official mods are published by ModJolt; they are not made or endorsed by the app
 
 | Mod | What you get | Verified on | macOS / Linux | Ready | Requested in |
 |---|---|---|---|---|---|
-| [hook-first](https://github.com/modjolt/cz-cli-hook-first) | Run the git pre-commit hook before the commitizen prompt, so a failing hook doesn't discard your message. | v6.1.0 | not yet / verified (VM) | **ready** | [cz-cli#604](https://github.com/commitizen/cz-cli/issues/604) |
+| [hook-first](https://github.com/modjolt/cz-cli-hook-first) | Run the git pre-commit hook before the commitizen prompt, so a failing hook doesn't discard your message. | v6.1.0 | not yet / verified (VM) | **ready**: Linux | [cz-cli#604](https://github.com/commitizen/cz-cli/issues/604) |
 
 **cryptii** &nbsp;<sub>[cryptii/cryptii](https://github.com/cryptii/cryptii) · 1 mod</sub>
 
 | Mod | What you get | Verified on | macOS / Linux | Ready | Requested in |
 |---|---|---|---|---|---|
-| [base58](https://github.com/modjolt/cryptii-base58) | Base58 and Base58Check encoding in cryptii, with Bitcoin, Flickr, Ripple or custom alphabets. | v4.0.11 | yes (Linux VM) / verified (VM) | **ready** | [cryptii#96](https://github.com/cryptii/cryptii/issues/96) |
+| [base58](https://github.com/modjolt/cryptii-base58) | Base58 and Base58Check encoding in cryptii, with Bitcoin, Flickr, Ripple or custom alphabets. | v4.0.11 | yes (Linux VM) / verified (VM) | **ready**: Mac via Linux VM, Linux | [cryptii#96](https://github.com/cryptii/cryptii/issues/96) |
 
 **Docusaurus** &nbsp;<sub>[facebook/docusaurus](https://github.com/facebook/docusaurus) · 1 mod</sub>
 
@@ -73,7 +73,7 @@ Official mods are published by ModJolt; they are not made or endorsed by the app
 
 | Mod | What you get | Verified on | macOS / Linux | Ready | Requested in |
 |---|---|---|---|---|---|
-| [config-file](https://github.com/modjolt/fd-config-file) | fd reads default options from a config file named by FD_CONFIG_PATH (opt-in); the command line wins and --no-config skips it. | v10.5.2 | yes / not yet | **ready** | [fd#362](https://github.com/sharkdp/fd/issues/362) |
+| [config-file](https://github.com/modjolt/fd-config-file) | fd reads default options from a config file named by FD_CONFIG_PATH (opt-in); the command line wins and --no-config skips it. | v10.5.2 | yes / not yet | **ready**: Mac | [fd#362](https://github.com/sharkdp/fd/issues/362) |
 
 **Flame** &nbsp;<sub>[pawelmalak/flame](https://github.com/pawelmalak/flame) · 1 mod</sub>
 
@@ -85,7 +85,7 @@ Official mods are published by ModJolt; they are not made or endorsed by the app
 
 | Mod | What you get | Verified on | macOS / Linux | Ready | Requested in |
 |---|---|---|---|---|---|
-| [export-image](https://github.com/modjolt/graphql-voyager-export-image) | Export GraphQL Voyager's schema graph as a self-contained SVG or a PNG at 1x/2x/4x. | v2.1.0 | no / verified (VM) | **ready** | [graphql-voyager#62](https://github.com/APIs-guru/graphql-voyager/issues/62) |
+| [export-image](https://github.com/modjolt/graphql-voyager-export-image) | Export GraphQL Voyager's schema graph as a self-contained SVG or a PNG at 1x/2x/4x. | v2.1.0 | no / verified (VM) | **ready**: Linux | [graphql-voyager#62](https://github.com/APIs-guru/graphql-voyager/issues/62) |
 
 **Hollama** &nbsp;<sub>[fmaclen/hollama](https://github.com/fmaclen/hollama) · 1 mod</sub>
 
@@ -97,7 +97,7 @@ Official mods are published by ModJolt; they are not made or endorsed by the app
 
 | Mod | What you get | Verified on | macOS / Linux | Ready | Requested in |
 |---|---|---|---|---|---|
-| [collapsible-groups](https://github.com/modjolt/homer-collapsible-groups) | Collapsible service groups in the Homer dashboard, remembered per group; collapsed: true in config. | v26.12.1 | yes (Linux VM) / verified (VM) | **ready** | [homer#161](https://github.com/homer-dashboard/homer/issues/161) |
+| [collapsible-groups](https://github.com/modjolt/homer-collapsible-groups) | Collapsible service groups in the Homer dashboard, remembered per group; collapsed: true in config. | v26.12.1 | yes (Linux VM) / verified (VM) | **ready**: Mac via Linux VM, Linux | [homer#161](https://github.com/homer-dashboard/homer/issues/161) |
 
 **IT Tools** &nbsp;<sub>[CorentinTh/it-tools](https://github.com/CorentinTh/it-tools) · 1 mod</sub>
 
@@ -109,7 +109,7 @@ Official mods are published by ModJolt; they are not made or endorsed by the app
 
 | Mod | What you get | Verified on | macOS / Linux | Ready | Requested in |
 |---|---|---|---|---|---|
-| [delay](https://github.com/modjolt/json-server-delay) | A `--delay` option (in milliseconds) for json-server v1, removed upstream, to test front ends against a slow API. | v1.0.0-beta.15 | yes / verified (VM) | **ready** | [json-server#1545](https://github.com/typicode/json-server/issues/1545), [json-server#1534](https://github.com/typicode/json-server/issues/1534) |
+| [delay](https://github.com/modjolt/json-server-delay) | A `--delay` option (in milliseconds) for json-server v1, removed upstream, to test front ends against a slow API. | v1.0.0-beta.15 | yes / verified (VM) | **ready**: Mac, Linux | [json-server#1545](https://github.com/typicode/json-server/issues/1545), [json-server#1534](https://github.com/typicode/json-server/issues/1534) |
 
 **Mermaid** &nbsp;<sub>[mermaid-js/mermaid](https://github.com/mermaid-js/mermaid) · 1 mod</sub>
 
@@ -121,7 +121,7 @@ Official mods are published by ModJolt; they are not made or endorsed by the app
 
 | Mod | What you get | Verified on | macOS / Linux | Ready | Requested in |
 |---|---|---|---|---|---|
-| [watch](https://github.com/modjolt/mermaid-cli-watch) | mmdc --watch: re-render a Mermaid diagram every time the input file is saved. | 12.2.0 | yes (Linux VM) / verified (VM) | **ready** | [mermaid-cli#930](https://github.com/mermaid-js/mermaid-cli/issues/930), [mermaid-cli#1011](https://github.com/mermaid-js/mermaid-cli/issues/1011) |
+| [watch](https://github.com/modjolt/mermaid-cli-watch) | mmdc --watch: re-render a Mermaid diagram every time the input file is saved. | 12.2.0 | yes (Linux VM) / verified (VM) | **ready**: Mac via Linux VM, Linux | [mermaid-cli#930](https://github.com/mermaid-js/mermaid-cli/issues/930), [mermaid-cli#1011](https://github.com/mermaid-js/mermaid-cli/issues/1011) |
 
 **Netron** &nbsp;<sub>[lutzroeder/netron](https://github.com/lutzroeder/netron) · 1 mod</sub>
 
@@ -133,37 +133,37 @@ Official mods are published by ModJolt; they are not made or endorsed by the app
 
 | Mod | What you get | Verified on | macOS / Linux | Ready | Requested in |
 |---|---|---|---|---|---|
-| [changelog-links](https://github.com/modjolt/npm-check-updates-changelog-links) | Changelog or release-notes links for each package npm-check-updates wants to upgrade. | v23.1.1 | yes / verified (VM) | **ready** | [npm-check-updates#570](https://github.com/raineorshine/npm-check-updates/issues/570) |
+| [changelog-links](https://github.com/modjolt/npm-check-updates-changelog-links) | Changelog or release-notes links for each package npm-check-updates wants to upgrade. | v23.1.1 | yes / verified (VM) | **ready**: Mac, Linux | [npm-check-updates#570](https://github.com/raineorshine/npm-check-updates/issues/570) |
 
 **pyenv** &nbsp;<sub>[pyenv/pyenv](https://github.com/pyenv/pyenv) · 1 mod</sub>
 
 | Mod | What you get | Verified on | macOS / Linux | Ready | Requested in |
 |---|---|---|---|---|---|
-| [pyproject](https://github.com/modjolt/pyenv-pyproject) | pyenv picks the Python version from pyproject.toml requires-python when a project has no .python-version (opt-in). | v2.9.0 | yes / not yet | **ready** | [pyenv#1233](https://github.com/pyenv/pyenv/issues/1233) |
+| [pyproject](https://github.com/modjolt/pyenv-pyproject) | pyenv picks the Python version from pyproject.toml requires-python when a project has no .python-version (opt-in). | v2.9.0 | yes / not yet | **ready**: Mac | [pyenv#1233](https://github.com/pyenv/pyenv/issues/1233) |
 
 **reveal.js** &nbsp;<sub>[hakimel/reveal.js](https://github.com/hakimel/reveal.js) · 1 mod</sub>
 
 | Mod | What you get | Verified on | macOS / Linux | Ready | Requested in |
 |---|---|---|---|---|---|
-| [default-background](https://github.com/modjolt/revealjs-default-background) | One default background on .slides for every slide in reveal.js; a slide's own background still wins. | 6.0.2 | yes (Linux VM) / verified (VM) | **ready** | [reveal.js#1227](https://github.com/hakimel/reveal.js/issues/1227) |
+| [default-background](https://github.com/modjolt/revealjs-default-background) | One default background on .slides for every slide in reveal.js; a slide's own background still wins. | 6.0.2 | yes (Linux VM) / verified (VM) | **ready**: Mac via Linux VM, Linux | [reveal.js#1227](https://github.com/hakimel/reveal.js/issues/1227) |
 
 **SVGOMG** &nbsp;<sub>[jakearchibald/svgomg](https://github.com/jakearchibald/svgomg) · 1 mod</sub>
 
 | Mod | What you get | Verified on | macOS / Linux | Ready | Requested in |
 |---|---|---|---|---|---|
-| [remove-data-attrs](https://github.com/modjolt/svgomg-remove-data-attrs) | A Remove data-* attributes switch in SVGOMG, off by default, for the data-name clutter Illustrator and Figma write. | main@f925656 | yes (Linux VM) / verified (VM) | **ready** | [svgomg#154](https://github.com/jakearchibald/svgomg/issues/154) |
+| [remove-data-attrs](https://github.com/modjolt/svgomg-remove-data-attrs) | A Remove data-* attributes switch in SVGOMG, off by default, for the data-name clutter Illustrator and Figma write. | main@f925656 | yes (Linux VM) / verified (VM) | **ready**: Mac via Linux VM, Linux | [svgomg#154](https://github.com/jakearchibald/svgomg/issues/154) |
 
 **TensorFlow Playground** &nbsp;<sub>[tensorflow/playground](https://github.com/tensorflow/playground) · 1 mod</sub>
 
 | Mod | What you get | Verified on | macOS / Linux | Ready | Requested in |
 |---|---|---|---|---|---|
-| [custom-data](https://github.com/modjolt/playground-custom-data) | Load your own CSV or JSON points into TensorFlow Playground and train on them. | 02469bd | yes (Linux VM) / verified (VM) | **ready** | [playground#119](https://github.com/tensorflow/playground/issues/119) |
+| [custom-data](https://github.com/modjolt/playground-custom-data) | Load your own CSV or JSON points into TensorFlow Playground and train on them. | 02469bd | yes (Linux VM) / verified (VM) | **ready**: Mac via Linux VM, Linux | [playground#119](https://github.com/tensorflow/playground/issues/119) |
 
 **Uptime Kuma** &nbsp;<sub>[louislam/uptime-kuma](https://github.com/louislam/uptime-kuma) · 1 mod</sub>
 
 | Mod | What you get | Verified on | macOS / Linux | Ready | Requested in |
 |---|---|---|---|---|---|
-| [status-ping-chart](https://github.com/modjolt/uptime-kuma-status-ping-chart) | Opt-in ping charts on Uptime Kuma status pages, with a public endpoint limited to the page's monitors. | 2.5.13 | no / verified (VM) | **ready** | [uptime-kuma#637](https://github.com/louislam/uptime-kuma/issues/637) |
+| [status-ping-chart](https://github.com/modjolt/uptime-kuma-status-ping-chart) | Opt-in ping charts on Uptime Kuma status pages, with a public endpoint limited to the page's monitors. | 2.5.13 | no / verified (VM) | **ready**: Linux | [uptime-kuma#637](https://github.com/louislam/uptime-kuma/issues/637) |
 
 *macOS / Linux: where this mod works with ModJolt 0.4.0-rc.4 when you add it as someone else's mod. macOS **yes**: verified natively on a Mac. macOS **yes (Linux VM)**: its checks drive a browser, which ModJolt runs for someone else's code only on Linux; verified on a Mac in ModJolt's opt-in Linux VM (`brew install lima`, then `modjolt vm setup` once), labelled VERIFIED (Linux VM on this Mac), not native macOS. macOS **no**: not supported natively (browser checks) and not yet verified in the VM. Linux **verified (VM)**: verified in the maintainers' Debian 13 virtual machine, not on real hardware. **not yet** and **known issue** are explained on the mod's page. **Ready**: verified on at least one of these. Details: [PLATFORMS](PLATFORMS.md).*
 
