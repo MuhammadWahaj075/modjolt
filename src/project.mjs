@@ -960,6 +960,13 @@ export function optionalFailures(root, log) {
   return [...new Set(keys)];
 }
 
+/** The log of the last run in a multi-step install log (after its last "=== " header): what finally failed. An
+ *  optional package dropped in an earlier run is not quoted as the current error (F-C005). */
+export function finalRun(log) {
+  const i = log.lastIndexOf('\n=== ');
+  return i >= 0 ? log.slice(i + 1) : log;
+}
+
 /** A native addon failed for want of a C/C++ compiler (or make, or Python for node-gyp): a sentence naming it and the fix, else ''. */
 export function compilerNote(log) {
   if (!/Unable to detect compiler type|gyp ERR! find|not found: make|not found: (?:g\+\+|gcc|cc|c\+\+)\b|make: (?:g\+\+|gcc|cc|c\+\+): (?:No such file|Command not found)|xcrun: error: invalid active developer path/.test(log)) return '';
@@ -1010,14 +1017,15 @@ export async function installIfChanged(root, cfg, before, { force = false } = {}
   const r = await runInstallSteps(how, { cwd: root, timeoutMs: limit * 1000, logFile });
   clearInterval(beat);
   if (r.code !== 0) {
-    const log = fs.readFileSync(logFile, 'utf8');
+    const full = fs.readFileSync(logFile, 'utf8');
+    const log = finalRun(full);
     const errs = log.split('\n').filter((l) => /\berr(or)?\b|ERR!|missing|not found|cannot/i.test(l)).slice(0, 8).join('\n');
     const hint = /^npm ci\b/.test(cmd) ? 'modjolt config install "npm install --no-package-lock"   (the app\'s lock file does not fit this machine)   then: modjolt install'
       // isolated, nothing is built while downloading: a package with no wheel for this Python stops it
       : /marked as `--no-build` but has no binary distribution/.test(log) ? 'a package has no ready-made wheel for this Python, and ModJolt never builds one while downloading. Pick a Python version it has wheels for, e.g.: modjolt config install "UV_PROJECT_ENVIRONMENT=.apex/venv uv sync --frozen --python 3.13"   then: modjolt install'
       : 'fix the install command with: modjolt config install "<command>"   then: modjolt install';
     const cc = compilerNote(log);
-    const why = downloaderNote(log, how) + (cc ? `\n  ${cc}` : '');
+    const why = downloaderNote(full, how) + (cc ? `\n  ${cc}` : '');
     throw new ApexError(
       `install ${r.timedOut ? `did not finish in ${limit}s` : 'failed'} (${cmd}):${why}\n${errs || tail(log, 8)}\n  full output: ${logFile}`, hint,
     );

@@ -9,6 +9,7 @@ import { ApexError, git, readJson, writeJson, secs } from './util.mjs';
 import {
   LIVE, NEXT, adir, engineNote, headSha, installIfChanged, isDirty, loadCfg, lockHash, loadMod, modDir, opFile, patchFile,
   readIntent, saveCfg, saveMod, snapshot, atState, tookFromWorkingCopy,
+  CLEAN,
 } from './project.mjs';
 import { useState } from './use.mjs';
 import { taintedProject } from './sandbox.mjs';
@@ -424,7 +425,7 @@ export function abortOp(root, out) {
   if (!op) throw new ApexError('Nothing is in progress.', 'modjolt status');
   git(root, ['rebase', '--abort'], { ok: true });
   git(root, ['reset', '-q', '--hard', 'HEAD']);
-  git(root, ['clean', '-fdq']);
+  git(root, CLEAN); // never the installed node_modules (as a state switch)
   removeProjectAgentFiles(root);
   git(root, ['checkout', '-q', '-f', LIVE]);
   git(root, ['reset', '-q', '--hard', op.prev.live]);

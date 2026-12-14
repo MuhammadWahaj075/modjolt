@@ -304,7 +304,16 @@ test('F-E009: offline scripts step: an optional dependency whose script fails is
   assert.equal(project.compilerNote(fs.readFileSync(log, 'utf8')), 'a native addon (bcrypt) needs a C/C++ compiler: on Debian/Ubuntu `sudo apt install build-essential python3`; on macOS `xcode-select --install`');
   assert.equal(project.compilerNote('npm error path /a/node_modules/x\nnpm error code 1\n'), '');
   assert.match(project.compilerNote('npm ERR! path /a/node_modules/re2\ngyp ERR! stack Error: not found: make\n'), /native addon \(re2\)/);
-  // a step not marked (pnpm, Yarn, or not isolated) is left as it was
+  // F-C005: an optional one dropped, then a required one fails: the excerpt and the compiler note come from the final run only
+  lay({ 'node_modules/ssh2': {}, 'node_modules/ssh2/node_modules/cpu-features': { optional: true, fail: true }, 'node_modules/sqlite3': { fail: true } });
+  const r3 = await project.runInstallSteps({ steps: [step(root)] }, { cwd: root, timeoutMs: 30000, logFile: log });
+  assert.equal(r3.code, 1);
+  const last = project.finalRun(fs.readFileSync(log, 'utf8'));
+  assert.match(last, /^=== install scripts \(no network\) \(again, without cpu-features\)/);
+  assert.match(last, /node_modules\/sqlite3/);
+  assert.doesNotMatch(last, /cpu-features\n|node_modules\/ssh2\/node_modules\/cpu-features/);
+  assert.match(project.compilerNote(last), /native addon \(sqlite3\)/);
+  assert.equal(project.finalRun('one run only\n'), 'one run only\n');
   lay({ 'node_modules/fsevents': { optional: true, fail: true } });
   assert.equal((await project.runInstallSteps({ steps: [step(null)] }, { cwd: root, timeoutMs: 30000, logFile: log })).code, 1);
   assert.ok(fs.existsSync(path.join(root, 'node_modules/fsevents')));

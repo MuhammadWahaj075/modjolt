@@ -206,7 +206,14 @@ test('mods on mods: dependents protect their base; edit of a lower mod; remove; 
   let r = p.run('save');
   assert.equal(r.code, 1);
   assert.match(r.out, /breaks another mod/);
+  // an installed node_modules that no .gitignore lists survives discard (as a state switch, F-E002)
+  fs.mkdirSync(path.join(p.root, 'node_modules', 'dep'), { recursive: true });
+  fs.writeFileSync(path.join(p.root, 'node_modules', 'dep', 'index.js'), '');
+  fs.writeFileSync(path.join(p.root, 'stray.txt'), 'left by an edit');
   ok(p.run('discard'));
+  assert.ok(fs.existsSync(path.join(p.root, 'node_modules', 'dep', 'index.js')), 'discard keeps node_modules');
+  assert.ok(!fs.existsSync(path.join(p.root, 'stray.txt')), 'other untracked files go');
+  fs.rmSync(path.join(p.root, 'node_modules'), { recursive: true });
   // a compatible mod on top instead
   ok(p.run('new', 'whisper', 'A --whisper flag prints in lower case.', '--on', 'shout'));
   ok(p.run('check', 'add', 'whisper', 'test "$(sh greet --whisper BOB)" = "hello bob"'));

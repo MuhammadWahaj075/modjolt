@@ -14,7 +14,7 @@ process.env.MODJOLT_UNTRUSTED_HOME = path.join(TMP, 'zones');
 process.env.MODJOLT_STATE_HOME = path.join(TMP, 'state');
 const { splitInstall, riskyDependencyChanges, plantedConfig, installRun, buildRequires, profileEnv, uvLockIntegrity } = await import('../src/project.mjs');
 const { sandboxKind } = await import('../src/sandbox.mjs');
-const { modReadme } = await import('../src/share.mjs');
+const { modReadme, appLicense, upstreamName } = await import('../src/share.mjs');
 
 /** A small app in a git repository: files committed as the base; returns its folder and helpers. */
 function app(name, files) {
@@ -227,6 +227,31 @@ test('an export says which of the app\'s dependencies the mod changes, and that 
   assert.match(shApp, /Its checks and build then run in the operating system's sandbox .*no network \(builds run sandboxed without network/);
   assert.doesNotMatch(shApp, /Node|npm|`prepare`|package registries|install scripts|dependency install/);
   assert.doesNotMatch(md, /with no install scripts/);
+  // F-C002: a non-Node app whose recorded evidence still names a Node (the CLI's): the platform only, never that Node
+  const rust = modReadme({ id: 'm', app: 'sharkdp/fd', files: ['src/main.rs'], requires: [], setup: { install: 'cargo build' }, evidence: { state: 'verified', on: { version: 'v10.5.2', node: '25.1.0', os: 'darwin-arm64', date: '2026-12-14' } } }, 'x', { node: undefined });
+  assert.match(rust, /\| Last tested \| VERIFIED on v10\.5\.2 · darwin-arm64 · 2026-12-14 \|/);
+  assert.doesNotMatch(rust, /Node/);
+  assert.doesNotMatch(modReadme({ id: 'm', app: 'a/b', files: ['x.js'], requires: [], setup: { install: 'npm ci' }, evidence: { on: { os: 'linux-x64' } } }, 'x'), /Node \?/, 'no Node recorded: none invented');
   assert.match(modReadme({ id: 'm', app: 'a/b', files: ['x.go'], requires: [] }, 'x'), /\| Dependencies \| none \|/);
   assert.match(modReadme({ id: 'm', app: 'a/b', files: ['x.go'], requires: [], evidence: { appTests: 'run by the author with this mod (`modjolt test`): pass' } }, 'x'), /regression coverage \| run by the author/);
+});
+
+test('F-C003: export finds every licence file by its common names (LICENSE-MIT, LICENSE-APACHE, COPYING…) and names each on the page', () => {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'lic-'));
+  fs.writeFileSync(path.join(d, 'LICENSE-MIT'), 'MIT License\n\nPermission is hereby granted, free of charge, to any person\n');
+  fs.writeFileSync(path.join(d, 'LICENSE-APACHE'), '                              Apache License\n                        Version 2.0, January 2004\n');
+  fs.mkdirSync(path.join(d, 'LICENSES'));
+  const lic = appLicense(d);
+  assert.deepEqual(lic.files, ['LICENSE-APACHE', 'LICENSE-MIT']);
+  assert.equal(lic.id, 'Apache-2.0 and MIT');
+  assert.equal(upstreamName('LICENSE'), 'UPSTREAM-LICENSE');
+  assert.equal(upstreamName('LICENSE-MIT'), 'UPSTREAM-LICENSE-MIT');
+  const md = modReadme({ id: 'm', app: 'sharkdp/fd', files: ['src/main.rs'], requires: [] }, 'x', { license: lic });
+  assert.match(md, /Upstream: .*, Apache-2\.0 and MIT; its licence files: \[UPSTREAM-LICENSE-APACHE\]\(UPSTREAM-LICENSE-APACHE\) \(`LICENSE-APACHE`\), \[UPSTREAM-LICENSE-MIT\]/);
+  assert.doesNotMatch(md, /could not be read/);
+  const e = fs.mkdtempSync(path.join(os.tmpdir(), 'lic-'));
+  fs.writeFileSync(path.join(e, 'COPYING'), 'GNU GENERAL PUBLIC LICENSE\n Version 3, 29 June 2007\n');
+  fs.writeFileSync(path.join(e, 'LICENCE.md'), 'free text');
+  assert.deepEqual(appLicense(e), { id: 'GPL-3.0', file: 'COPYING', files: ['COPYING', 'LICENCE.md'] });
+  assert.deepEqual(appLicense(fs.mkdtempSync(path.join(os.tmpdir(), 'lic-'))), { id: '', file: '', files: [] });
 });

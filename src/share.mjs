@@ -20,6 +20,7 @@ import { loadOp, requireClean, requireNoOp, stackCommits, startOp } from './stac
 import { OUTPUT_NAMES, activeHome, noSandboxWhy, sandboxKind } from './sandbox.mjs';
 import { checkOverlaySpec, describePlan, describeSpec, effectiveOverlay, overlayFromSpec, overlaySpec, planOverlay, planSpec, previewWith, stableJson } from './overlay.mjs';
 import { BRAND, officialTag, releaseHome, releaseRepo } from './brand.mjs';
+import { nodeVersion as checksNode } from './prefetch.mjs';
 
 const MAX_BYTES = 20 * 1024 * 1024;
 const MAX_FILES = 500;
@@ -47,16 +48,24 @@ export function hashOfDir(dir) {
 // (a local repair after an update is redone by whoever imports it), else its content now
 const pinOf = (root, id) => { const m = loadMod(root, id); return m.origin?.hash || hashOfDir(modDir(root, id)); };
 
-/** The app's licence, read from its own files; '' when it cannot be told. */
+/** The app's licence, read from its own files: every licence file at its root by the common names (LICENSE*, LICENCE*,
+ *  COPYING*: LICENSE-MIT and LICENSE-APACHE too, F-C003). { id, file, files }; id '' when it cannot be told. */
 export function appLicense(root) {
-  const f = fs.readdirSync(root).find((n) => /^(LICEN[CS]E|COPYING)(\.(md|txt))?$/i.test(n));
-  const text = f ? fs.readFileSync(path.join(root, f), 'utf8').slice(0, 3000) : '';
+  const files = fs.readdirSync(root, { withFileTypes: true }).filter((e) => e.isFile() && /^(LICEN[CS]E|COPYING)([-._][\w.-]*)?$/i.test(e.name)).map((e) => e.name).sort().slice(0, 8);
   const known = [[/Apache License[\s\S]{0,40}Version 2\.0/i, 'Apache-2.0'], [/GNU AFFERO GENERAL PUBLIC LICENSE[\s\S]{0,40}Version 3/i, 'AGPL-3.0'], [/GNU LESSER GENERAL PUBLIC LICENSE/i, 'LGPL'], [/GNU GENERAL PUBLIC LICENSE[\s\S]{0,40}Version 3/i, 'GPL-3.0'], [/GNU GENERAL PUBLIC LICENSE[\s\S]{0,40}Version 2/i, 'GPL-2.0'], [/Mozilla Public License[\s\S]{0,20}2\.0/i, 'MPL-2.0'], [/Permission is hereby granted, free of charge/i, 'MIT'], [/Redistribution and use in source and binary forms/i, 'BSD'], [/This is free and unencumbered software/i, 'Unlicense']];
-  for (const [re, id] of known) if (re.test(text)) return { id, file: f };
+  const ids = [];
+  for (const f of files) {
+    const text = fs.readFileSync(path.join(root, f), 'utf8').slice(0, 3000);
+    const hit = known.find(([re]) => re.test(text));
+    if (hit && !ids.includes(hit[1])) ids.push(hit[1]);
+  }
+  if (ids.length) return { id: ids.join(' and '), file: files[0], files };
   const pkg = readJson(path.join(root, 'package.json'), null)?.license;
-  if (typeof pkg === 'string') return { id: pkg, file: 'package.json' };
-  return f ? { id: 'see ' + f, file: f } : { id: '', file: '' };
+  if (typeof pkg === 'string') return { id: pkg, file: 'package.json', files: [] };
+  return files.length ? { id: `see ${files.join(', ')}`, file: files[0], files } : { id: '', file: '', files: [] };
 }
+// the name a licence file of the app has in an export: UPSTREAM-LICENSE for a plain LICENSE, else UPSTREAM-<its name>
+export const upstreamName = (f) => (/^LICEN[CS]E$/i.test(f) ? 'UPSTREAM-LICENSE' : `UPSTREAM-${f}`);
 
 function exportable(root, cfg, id, { author, title } = {}) {
   const mod = loadMod(root, id);
@@ -67,6 +76,8 @@ function exportable(root, cfg, id, { author, title } = {}) {
     return { id: rid, ...(parent ? { hash: pinOf(root, rid) } : r.hash ? { hash: r.hash } : {}), ...(src ? { source: src } : {}), ...(parent?.author ? { author: parent.author } : {}) };
   });
   const st = modState(root, mod);
+  // a Node version only for a Node app, and then the Node its checks run with (the one on PATH), not the CLI's (F-C002)
+  const nodeApp = fs.existsSync(path.join(root, 'package.json')) || /\b(npm|npx|pnpm|yarn|corepack|bun)\b/.test(cfg.commands?.install || '');
   const baseSha = git(root, ['rev-parse', cfg.base.ref ? `${cfg.base.ref}^{commit}` : 'HEAD'], { ok: true }).out.trim() || cfg.base.sha;
   return {
     apexMod: FORMAT, minEngine: '0.1.0', madeWith: ENGINE,
@@ -81,7 +92,7 @@ function exportable(root, cfg, id, { author, title } = {}) {
     evidence: {
       state: st.state, proven: st.state === 'vm-verified' ? st.names.vmProven : st.names.proven, guards: st.state === 'vm-verified' ? st.names.vmGuards : st.names.guards,
       // verified in ModJolt's Linux VM on a Mac: says so, with the image and browser, never as macOS
-      on: { version: cfg.base.ref, commit: baseSha, os: st.state === 'vm-verified' ? 'linux-arm64 (ModJolt\'s Linux VM on a Mac)' : `${process.platform}-${process.arch}`, node: process.versions.node, date: new Date().toISOString().slice(0, 10),
+      on: { version: cfg.base.ref, commit: baseSha, os: st.state === 'vm-verified' ? 'linux-arm64 (ModJolt\'s Linux VM on a Mac)' : `${process.platform}-${process.arch}`, ...(nodeApp ? { node: st.state === 'vm-verified' ? st.vm?.node : checksNode() } : {}), date: new Date().toISOString().slice(0, 10),
         ...(st.state === 'vm-verified' ? { platform: 'linux-vm', image: VM_IMAGE, chromium: st.vm.chromium } : {}) },
       // the app's own tests, when the author ran them (modjolt test) on this version with this mod in place
       ...(cfg.testedResult?.on === `${cfg.base.sha}:${cfg.order.join(',')}` && cfg.order.includes(id) ? { appTests: `run by the author with this mod (\`${BRAND.command} test\`): ${cfg.testedResult.text}` } : {}),
@@ -93,6 +104,8 @@ function exportable(root, cfg, id, { author, title } = {}) {
     ...(cfg.overlay ? { overlay: publicOverlay(overlaySpec(cfg)) } : {}),
   };
 }
+// a value as one shell word, for a command printed to copy
+const shq = (v) => (/^[\w@%+=:,./~-]+$/.test(String(v)) ? String(v) : `'${String(v).replace(/'/g, `'\\''`)}'`);
 // a version command naming a folder on this machine does not travel (the pattern and pin go with it)
 const publicOverlay = (spec) => (spec.version && privateIn(spec.version) ? (({ version, versionMatch, pins, ...rest }) => rest)(spec) : spec);
 // an app fetched from a folder on this machine travels by its name only
@@ -190,7 +203,7 @@ export function modReadme(meta, intent, { url, review: flags = [], license, imag
   L.push('## Compatibility and verification', '', '| Field | Value |', '|---|---|');
   L.push(`| Upstream source | ${upstream} |`);
   L.push(`| Base / mod version | ${ref}${meta.base?.sha ? ` (\`${meta.base.sha.slice(0, 12)}\`)` : ''} / mod \`${String(meta.hash || '').slice(0, 12)}\` |`);
-  L.push(`| Last tested | ${ev.state === 'vm-verified' ? `${VM_LABEL}: browser checks in Debian 13 (${String(ev.on?.chromium || 'Chromium').slice(0, 80)}), not on macOS` : String(ev.state || 'unknown').toUpperCase()} on ${ev.on?.version || ref} · ${ev.on?.os || '?'}${nodeApp ? ` · Node ${ev.on?.node || '?'}` : ''} · ${ev.on?.date || '?'} |`);
+  L.push(`| Last tested | ${ev.state === 'vm-verified' ? `${VM_LABEL}: browser checks in Debian 13 (${String(ev.on?.chromium || 'Chromium').slice(0, 80)}), not on macOS` : String(ev.state || 'unknown').toUpperCase()} on ${ev.on?.version || ref} · ${ev.on?.os || '?'}${nodeApp && ev.on?.node ? ` · Node ${ev.on.node}` : ''} · ${ev.on?.date || '?'} |`);
   L.push(`| Behavioral checks | ${checks} |`);
   L.push(`| Application regression coverage | ${ev.appTests ? ev.appTests : `not run by the author (your agent can run ${app}'s own tests: \`${BRAND.command} test\`)`} |`);
   const roots = Array.isArray(meta.overlay?.roots) ? meta.overlay.roots : null;
@@ -206,7 +219,7 @@ export function modReadme(meta, intent, { url, review: flags = [], license, imag
   L.push('```', '');
   L.push('## Update or remove', '', `Ask your agent to update ${app} or remove this mod. An update carries the mod to the new release and checks it again; if it cannot be made green, your copy stays as it was. \`${BRAND.command} undo\` goes back one step. This covers the app's code only; data the app stored while the mod ran stays.`, '');
   L.push('## Credits and license', '');
-  L.push(`- Upstream: [${app}](${upstream})${license?.id ? `, ${license.id}` : ' (its licence could not be read: check it before sharing)'}${license?.file && license.file !== 'package.json' ? `; its notice: [UPSTREAM-LICENSE](UPSTREAM-LICENSE)` : ''}. The code change is a modification of ${app} and is shared under its licence.`);
+  L.push(`- Upstream: [${app}](${upstream})${license?.id ? `, ${license.id}` : ' (its licence could not be read: check it before sharing)'}${license?.files?.length ? `; its licence ${license.files.length > 1 ? 'files' : 'file'}: ${license.files.map((f) => `[${upstreamName(f)}](${upstreamName(f)}) (\`${f}\`)`).join(', ')}` : ''}. The code change is a modification of ${app} and is shared under its licence.`);
   if (meta.requires?.length) L.push(`- Builds on: ${meta.requires.map((r) => `\`${r.id}\`${r.author ? ` by ${r.author}` : ''}`).join(', ')}`);
   if (meta.author) L.push(`- This mod: ${meta.author}`);
   L.push(`- Independent mod, not endorsed by the ${app} project. Made with ${BRAND.product} (this line may be removed; licence notices stay).`, '');
@@ -224,7 +237,7 @@ function writeMod(root, cfg, id, dest, opts) {
   const intent = fs.existsSync(path.join(dest, 'intent.md')) ? fs.readFileSync(path.join(dest, 'intent.md'), 'utf8') : meta.title || '';
   const license = appLicense(root);
   // the app's own licence text travels with the code taken from it (MIT, BSD and Apache ask for the notice)
-  if (license.file && license.file !== 'package.json') fs.copyFileSync(path.join(root, license.file), path.join(dest, 'UPSTREAM-LICENSE'));
+  for (const f of license.files) fs.copyFileSync(path.join(root, f), path.join(dest, upstreamName(f)));
   const imgDir = path.join(dest, 'images');
   const images = fs.existsSync(imgDir) ? fs.readdirSync(imgDir).filter((f) => /^(before|after)[^/]*\.(png|jpe?g|gif|webp)$/i.test(f)).sort((x, y) => (/^before/i.test(x) ? -1 : 1) - (/^before/i.test(y) ? -1 : 1)).map((f) => `images/${f}`) : [];
   let deps = [];
@@ -314,6 +327,7 @@ export async function exportCmd(a, out) {
     // (a .git folder, a LICENSE, the author's own files) stays exactly as it was.
     fs.mkdirSync(dest, { recursive: true });
     for (const f of EXPORT_PARTS) fs.rmSync(path.join(dest, f), { recursive: true, force: true });
+    for (const f of fs.readdirSync(dest)) if (/^UPSTREAM-(LICEN[CS]E|COPYING)/i.test(f)) fs.rmSync(path.join(dest, f), { force: true });
     for (const f of fs.readdirSync(stage)) fs.cpSync(path.join(stage, f), path.join(dest, f), { recursive: true, verbatimSymlinks: true });
     fs.rmSync(path.dirname(stage), { recursive: true, force: true });
   }
@@ -321,7 +335,7 @@ export async function exportCmd(a, out) {
   if (!a.tar) for (const f of listFiles(dest)) out.lines.push(`    ${f}  (${fs.statSync(path.join(dest, f)).size} bytes)`);
   out.lines.push('  screened for secrets and paths on this machine: nothing found (a screen, not a guarantee: read the files before publishing).');
   if (!lic.id) out.lines.push(`  ! the licence of ${cfg.app} could not be read. Check it allows sharing a modified version before publishing.`);
-  else out.lines.push(`  the code change modifies ${cfg.app} (${lic.id}); its README says sharing is subject to that licence.`);
+  else out.lines.push(`  the code change modifies ${cfg.app} (${lic.id}); its README says sharing is subject to that licence${lic.files.length ? `, and the export carries ${lic.files.map(upstreamName).join(', ')}` : ''}.`);
   out.lines.push('  Nothing has been published. README.md in the export is a ready page for GitHub with a copy-paste prompt for the next user.');
   if (!all && !opts.url) out.lines.push(`  When the user publishes it, export again with --url <its GitHub address> so the prompt carries the real address; suggested topics: ${BRAND.topic}, ${BRAND.formatTopic}, ${String(cfg.app).split('/').pop().toLowerCase()}-mod`);
   out.lines.push(`  anyone can add it to their own copy of ${cfg.app} (modjolt get ${cfg.app} ${cfg.base.ref}) with: modjolt import ${shown}   (a folder, a .tgz, or a git URL that contains it)`);
@@ -868,7 +882,9 @@ export async function importCmd(a, out) {
       out.lines.push(`✋ Not added, and nothing of it has run. ${ids.length > 1 ? 'These mods are' : 'This mod is'} someone else's code: it runs on this machine (its checks, and then the app with it) only after the user approves exactly this content, in their own terminal:`);
       out.lines.push(`    cd ${root} && ${process.env.MODJOLT_INVOKE || process.env.APEX_INVOKE || BRAND.command} approve${ids.length > 1 ? '' : ` ${ids[0]}`}`);
       out.lines.push('  (to read its code first: add --preview to the same import)');
-      out.next = `show the user what it touches (above) and ask them to run, in their own terminal (not through you):  cd ${root} && ${process.env.MODJOLT_INVOKE || process.env.APEX_INVOKE || BRAND.command} approve   then run: modjolt import ${src}`;
+      // F-C004: the exact two commands, the approval naming the mod(s) as the line above does
+      out.lines.push(`  after that approval, the same import finishes it:  cd ${root} && ${BRAND.command} import ${shq(src)}`);
+      out.next = `show the user what it touches (above) and ask them to run, in their own terminal (not through you):  cd ${root} && ${process.env.MODJOLT_INVOKE || process.env.APEX_INVOKE || BRAND.command} approve ${ids.join(' ')}   then you run: ${BRAND.command} import ${shq(src)}`;
       out.code = 2;
       return;
     }
@@ -1117,4 +1133,7 @@ export async function approve(a, out) {
     if (!still) fs.rmSync(cur, { force: true });
   }
   out.lines.push(`✓ approved: ${items.map((i) => i.id).join(', ')}${process.env[SIMULATION] === '1' ? ' (SIMULATED approval: honoured only in this simulation, never in a normal session)' : ''}. Tell your agent to carry on.`);
+  // F-C004: an import that stopped for this approval: the one command that finishes it (it adds exactly what was approved)
+  const srcs = [...new Set(items.filter((i) => i.v && typeof i.source === 'string').map((i) => i.source))];
+  for (const x of srcs) out.lines.push(`  to finish the import:  cd ${root} && ${BRAND.command} import ${shq(x)}`);
 }

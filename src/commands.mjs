@@ -7,6 +7,7 @@ import { ApexError, git, listFiles, readJson, run, secs, sha256, writeJson } fro
 import {
   LIVE, adir, apexHome, checkId, guessCommands, headSha, installIfChanged, installedNow, isDirty, loadCfg, loadMod,
   lockHash, modDir, offLive, readIntent, requireRoot, saveCfg, saveMod, snapshot, tookFromWorkingCopy,
+  CLEAN,
 } from './project.mjs';
 import { useState } from './use.mjs';
 import { configOverlay } from './overlay.mjs';
@@ -269,7 +270,7 @@ export async function discard(a, out) {
   requireNoOp(root);
   const cfg = loadCfg(root);
   git(root, ['reset', '-q', '--hard', 'HEAD']);
-  git(root, ['clean', '-fdq']);
+  git(root, CLEAN); // never the installed node_modules (as a state switch)
   const aa = adir(root);
   git(aa, ['reset', '-q', '--hard', 'HEAD']);
   git(aa, ['clean', '-fdq']);

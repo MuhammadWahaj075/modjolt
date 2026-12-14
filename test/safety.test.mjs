@@ -90,7 +90,13 @@ test('export: a GitHub-ready folder with a pinned identity, evidence, credit and
   const p = project('export');
   addDouble(p);
   const dest = path.join(TMP, 'export-out');
+  fs.writeFileSync(path.join(p.root, 'COPYING-DOCS'), 'Redistribution and use in source and binary forms\n'); // F-C003: a second licence file
+  sh(p.root, 'git update-index -q --refresh; true');
   const r = ok(p.run('export', 'double', '--to', dest, '--author', 'Ada', '--url', 'https://github.com/ada/counter-mods/tree/abc/double'));
+  assert.equal(fs.readFileSync(path.join(dest, 'UPSTREAM-COPYING-DOCS'), 'utf8'), 'Redistribution and use in source and binary forms\n');
+  assert.match(fs.readFileSync(path.join(dest, 'UPSTREAM-LICENSE'), 'utf8'), /^MIT License/);
+  assert.match(r.out, /\(BSD and MIT\); .*carries UPSTREAM-COPYING-DOCS, UPSTREAM-LICENSE/);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(dest, 'mod.json'), 'utf8')).evidence.on.node, spawnSync('node', ['-v'], { encoding: 'utf8' }).stdout.trim().slice(1), 'F-C002: a package.json app records the Node on PATH, which its checks run with');
   assert.match(r.out, /Nothing has been published/);
   assert.match(r.out, /MIT/);
   const meta = JSON.parse(fs.readFileSync(path.join(dest, 'mod.json'), 'utf8'));
@@ -317,6 +323,11 @@ test('someone else\'s mod becomes the command in use only with the user\'s own a
   assert.equal(first.code, 2, first.out);
   assert.match(first.out, /Not added, and nothing of it has run/);
   assert.match(first.out, /modjolt approve double/);
+  // F-C004: the next step names the mod in the approval and gives the exact import that finishes it
+  const shelf = path.join(TMP, 'rt-shelf', 'double');
+  assert.ok(first.out.includes(`after that approval, the same import finishes it:  cd ${b.root} && modjolt import ${shelf}`), first.out);
+  assert.match(first.out, /approve double {3}then you run: modjolt import /);
+  assert.doesNotMatch(first.out, /approve {3}then/, 'never an approval without the mod id');
   assert.ok(!fs.existsSync(path.join(b.root, '.apex/mods/double')));
   assert.ok(!fs.readdirSync(path.join(b.root, '.apex/logs')).some((f) => f.startsWith('double--')), 'no check ran');
   if (fs.existsSync('/usr/bin/expect')) {
@@ -333,7 +344,9 @@ test('someone else\'s mod becomes the command in use only with the user\'s own a
   // no terminal at all: an agent cannot give it
   assert.match(b.run('approve', 'double').out, /refuses approvals it can tell come from an agent/i);
   // the person approves exactly this content; then it is added and checked
-  assert.match(ok(approveAs(b.home, b.root)).out, /approved: double/);
+  const ap = ok(approveAs(b.home, b.root));
+  assert.match(ap.out, /approved: double/);
+  assert.ok(ap.out.includes(`to finish the import:  cd ${b.root} && modjolt import ${shelf}`), ap.out);
   ok(b.run('import', path.join(TMP, 'rt-shelf', 'double')));
   ok(b.run('config', 'run', 'sh app'));
   // with someone else's code in the app, only a known package manager installs (download without

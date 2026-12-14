@@ -15,6 +15,15 @@ Candidate `0.4.0-rc.4-cand.3` (not a release) adds, on top of cand.2:
 - **Fixed (F-E006, S3):** a run command that starts with a setting (`VAR=1 "…"`) made a launcher line `exec VAR=1 "…"`, which exits 127; it is now `exec env VAR=1 "…"`. Test: `test/safety.test.mjs`.
 - **Fixed (F-E007, S4):** the exported README showed Node and npm text (`Node <version>` under "Last tested", install scripts and `prepare` under "Permissions and trust") for every app. Now the Node and npm text appears only for an app with a package.json or an npm, pnpm, Yarn or Bun install command, and the dependency-install text only when the app installs dependencies; a pure shell app gets neither. Test: `test/profiles.test.mjs`.
 
+Candidate `0.4.0-rc.4-cand.4` (not a release) adds, on top of cand.3:
+
+- **Fixed (F-C005, S4):** when an optional dependency was removed and the offline scripts step ran again, the install error still quoted the first run's log (the removed package and its compiler error). The excerpt and the compiler note now come from the final run only. Test: `test/prefetch.test.mjs`.
+- **Fixed (F-C003, S3):** export found the app's licence only in a file named exactly `LICENSE`, `LICENCE` or `COPYING` (with `.md` or `.txt`). It now takes every file at the app's root named `LICENSE*`, `LICENCE*` or `COPYING*` (`LICENSE-MIT`, `LICENSE-APACHE`, …), reads the licence of each, copies each into the export (`UPSTREAM-LICENSE` for a plain `LICENSE`, else `UPSTREAM-<its name>`) and names each on the page and in the export summary. Tests: `test/profiles.test.mjs`, `test/safety.test.mjs`.
+- **Fixed (F-C002, S4):** an export recorded the Node that ran the ModJolt CLI as the tested runtime for every app. Now `mod.json` records a Node only for a Node app (a package.json, or an npm, pnpm, Yarn or Bun install command), and then the Node on PATH that its checks run with; the page shows a Node only when one is recorded for a Node app, so a non-Node app's "Last tested" names the version, platform and date only. Test: `test/profiles.test.mjs`.
+- **Fixed (F-C004, S4):** when an import stops for approval, the next step now names the mod in `modjolt approve <id>` and gives the exact import that finishes it; after the approval, `modjolt approve` prints that import again. The stop before someone else's code and the terminal-only approval are unchanged. Test: `test/safety.test.mjs`.
+- **Fixed:** `modjolt discard` and `modjolt abort` no longer delete an installed `node_modules` that no `.gitignore` names (the same `git clean -e node_modules` as a state switch in cand.3). Test: `test/flow.test.mjs`.
+- **Not changed (F-E009, status-ping-chart without a compiler):** no prebuilt `@louislam/sqlite3` 15.1.6 is pinned. GitHub's API gives no sha256 digest for any of that release's assets (uploaded 2023, before GitHub recorded digests), so they cannot meet the prefetch rule (a hash from a source other than the package). The install still fails closed and names the package and the missing compiler.
+
 ## 0.4.0-rc.3 (2026-12-13)
 
 Two additions, both reviewed, and two wording fixes; nothing else changes for apps, mods or approvals. See docs/UPGRADING.md.
