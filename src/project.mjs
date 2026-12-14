@@ -157,6 +157,61 @@ export function engineNote(root) {
   return low ? `this version of the app asks for Node ${want}; this machine runs ${process.versions.node}. It may work, but the app's authors do not support it.` : '';
 }
 
+// ---- the Node an app asks for (engines.node, devEngines.runtime): a simple range check -----------------
+
+const ver = (v) => { const m = String(v).match(/^v?(\d+|[xX*])(?:\.(\d+|[xX*]))?(?:\.(\d+|[xX*]))?$/); if (!m) return null; const n = m.slice(1).map((x) => (x === undefined || /[xX*]/.test(x) ? null : Number(x))); return n; };
+const cmp = (a, b) => { for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] < b[i] ? -1 : 1; return 0; };
+/** Whether version (x.y.z) satisfies range; null when the range is not one this simple check reads
+ *  (only ^, ~, >=, >, <=, <, =, plain or x versions, spaces for "and", || for "or"). */
+export function nodeSatisfies(range, version) {
+  const v = version.split('.').map(Number);
+  if (typeof range !== 'string' || !range.trim() || v.length !== 3 || v.some(Number.isNaN)) return null;
+  let any = false;
+  for (const alt of range.replace(/(>=|<=|>|<|=|\^|~)\s+(?=\d)/g, '$1').split('||')) {
+    const parts = alt.trim().split(/\s+/).filter(Boolean);
+    if (!parts.length) return null;
+    let all = true;
+    for (const p of parts) {
+      const m = p.match(/^(\^|~|>=|<=|>|<|=)?(.+)$/);
+      const n = m && ver(m[2]);
+      if (!n || (n[0] === null && n.slice(1).some((x) => x !== null)) || (n[1] === null && n[2] !== null)) return null;
+      const op = m[1] || '';
+      const lo = n.map((x) => x ?? 0);
+      // the first version past a partial or caret/tilde range
+      const bump = (i) => { const u = [...lo]; u[i] += 1; for (let j = i + 1; j < 3; j++) u[j] = 0; return u; };
+      const fixed = n.filter((x) => x !== null).length;
+      let ok;
+      if (n[0] === null) ok = true;
+      else if (op === '>=') ok = cmp(v, lo) >= 0;
+      else if (op === '<') ok = cmp(v, lo) < 0;
+      else if (op === '>') ok = fixed === 3 ? cmp(v, lo) > 0 : cmp(v, bump(fixed - 1)) >= 0;
+      else if (op === '<=') ok = fixed === 3 ? cmp(v, lo) <= 0 : cmp(v, bump(fixed - 1)) < 0;
+      else if (op === '^') ok = cmp(v, lo) >= 0 && cmp(v, bump(lo[0] > 0 || fixed === 1 ? 0 : lo[1] > 0 || fixed === 2 ? 1 : 2)) < 0;
+      else if (op === '~') ok = cmp(v, lo) >= 0 && cmp(v, bump(fixed === 1 ? 0 : 1)) < 0;
+      else ok = cmp(v, lo) >= 0 && cmp(v, fixed === 3 ? lo : bump(fixed - 1)) <= (fixed === 3 ? 0 : -1);
+      if (!ok) all = false;
+    }
+    if (all) any = true;
+  }
+  return any;
+}
+
+/** The app asks for a Node this machine does not run, in a range this check reads for certain: a sentence, else ''. */
+export function nodeMismatch(root, version = process.versions.node) {
+  const pkg = readJson(path.join(root, 'package.json'), {}) || {};
+  const asks = [];
+  if (typeof pkg.engines?.node === 'string') asks.push(['engines.node', pkg.engines.node]);
+  // devEngines.runtime: one entry or a list; one that only warns (onFail warn or ignore) does not stop anything
+  const rt = pkg.devEngines?.runtime;
+  for (const e of Array.isArray(rt) ? rt : rt ? [rt] : []) {
+    if (e?.name === 'node' && typeof e.version === 'string' && !['warn', 'ignore'].includes(e.onFail)) asks.push(['devEngines.runtime', e.version]);
+  }
+  for (const [where, range] of asks) {
+    if (nodeSatisfies(range, version) === false) return `this app's package.json (${where}) asks for Node ${range}; this machine runs Node ${version}`;
+  }
+  return '';
+}
+
 // yarn as the project itself pins it (a copy inside the repo, or through corepack), so it need not be installed
 function yarnInstall(root) {
   let rc = '';
@@ -175,7 +230,11 @@ export function guessCommands(root) {
   const py = has('pyproject.toml') || has('setup.py') || has('requirements.txt');
   // a Python app that also carries a package.json (front-end assets) is still a Python app
   const pyFirst = py && (!has('package.json') || has('manage.py') || has('uv.lock') || has('poetry.lock') || has('pdm.lock') || has('pylock.toml'));
-  const nodeInstall = has('pnpm-lock.yaml') ? 'pnpm install --frozen-lockfile'
+  // the pnpm that package.json's packageManager names, through Corepack when pnpm itself is not installed
+  const pmName = String(readJson(path.join(root, 'package.json'), {})?.packageManager || '').split('@')[0];
+  const onPath = (t) => run('/bin/sh', ['-c', `command -v ${t}`]).code === 0;
+  const pnpm = pmName === 'pnpm' && !onPath('pnpm') && onPath('corepack') ? 'corepack pnpm' : 'pnpm';
+  const nodeInstall = has('pnpm-lock.yaml') ? `${pnpm} install --frozen-lockfile`
     : has('yarn.lock') ? yarnInstall(root)
     : has('bun.lockb') || has('bun.lock') ? 'bun install --frozen-lockfile'
     // lock files often do not fit another machine (optional platform packages): fall back without rewriting the lock
@@ -749,7 +808,7 @@ export function installRun(project, where, cfg, cmd, opts = {}) {
     if (!split) throw new ApexError(`Dependencies were not installed: with someone else's code in this app now or before, ModJolt installs only with ${SUPPORTED}, in its two isolated steps (a download that runs no code, then the rest without network), and this install command is not one of those: ${cmd}. Nothing ran.`, 'set one of those install commands: modjolt config install "<command>"   then: modjolt install   (or remove the mod)', 2);
     markUntrusted(project);
     const npmLike = ['npm', 'pnpm', 'yarn'].includes(split.pm);
-    const scripts = { label: npmLike ? 'install scripts (no network)' : `offline step (${split.pm}: no network)`, argv: sandboxed(split.scripts, { root: where, net: false, install: true }), env: safeEnv() };
+    const scripts = { label: npmLike ? 'install scripts (no network)' : `offline step (${split.pm}: no network)`, argv: sandboxed(split.scripts, { root: where, net: false, install: true }), env: safeEnv(), dropOptional: split.pm === 'npm' ? app : null };
     const how = { steps: [
       // a network failure is retried once, in the same isolated step and the same zone (what the first try
       // already downloaded and checked against the lock file is kept; nothing from any other zone is used)
@@ -804,11 +863,57 @@ export async function runInstallSteps(how, { cwd, timeoutMs, logFile }) {
       all += `${how.steps.length > 1 || attempt > 1 ? `=== ${st.label}${attempt > 1 ? ' (again, after a network error)' : ''}\n` : ''}${text}`;
       if (r.code === 0 || !st.retryOnNetwork || attempt > 1 || !NETWORK_ERROR.test(text)) break;
     }
+    // npm's offline scripts step: an OPTIONAL dependency whose own script fails is dropped, as npm ci itself
+    // would (a warning, the package's folder removed), and the step runs again; a required one still fails
+    for (let round = 1; r.code !== 0 && st.dropOptional && round <= 3; round++) {
+      const drop = optionalFailures(st.dropOptional, fs.readFileSync(logFile, 'utf8'));
+      if (!drop) break;
+      for (const k of drop) fs.rmSync(path.join(st.dropOptional, k), { recursive: true, force: true });
+      const names = drop.map(pkgOfPath).join(', ');
+      const warn = `warning: the optional ${drop.length > 1 ? 'dependencies' : 'dependency'} ${names} failed to build and ${drop.length > 1 ? 'were' : 'was'} removed, as npm does; the app is installed without ${drop.length > 1 ? 'them' : 'it'}`;
+      process.stderr.write(`  ${warn}\n`);
+      r = await execLogged(st.argv[0], st.argv.slice(1), { cwd, env: st.env, timeoutMs: Math.max(1000, timeoutMs - (Date.now() - t0)), logFile });
+      all += `${warn}\n=== ${st.label} (again, without ${names})\n${fs.readFileSync(logFile, 'utf8')}`;
+      (how.dropped ||= []).push(...drop.map(pkgOfPath));
+    }
     done.push({ label: st.label, ms: Date.now() - ts, code: r.code });
     if (r.code !== 0) break;
   }
   fs.writeFileSync(logFile, all);
   return { ...r, steps: done };
+}
+
+// the package folder named by a path in node_modules: "node_modules/a/node_modules/@s/b" -> "@s/b"
+const pkgOfPath = (p) => (p.match(/node_modules\/((?:@[^/]+\/)?[^/]+)\/?$/) || [, p])[1];
+
+/** The packages whose install script failed (npm's "npm error path …" lines), as package-lock.json keys, when every one
+ *  of them is marked optional there; else null (something required failed, or the log or lock does not say). */
+export function optionalFailures(root, log) {
+  const paths = [...new Set([...log.matchAll(/^npm (?:error|ERR!) path (\S.*)$/gm)].map((m) => m[1].trim()))];
+  if (!paths.length) return null;
+  const lock = readJson(path.join(root, 'npm-shrinkwrap.json'), null) || readJson(path.join(root, 'package-lock.json'), null);
+  const pkgs = lock?.packages;
+  if (!pkgs || typeof pkgs !== 'object') return null;
+  let realRoot;
+  try { realRoot = fs.realpathSync(root); } catch { return null; }
+  const keys = [];
+  for (const p of paths) {
+    const key = Object.keys(pkgs).filter((k) => /^node_modules\/(?:@[^/]+\/)?[^/]+(?:\/node_modules\/(?:@[^/]+\/)?[^/]+)*$/.test(k) && !k.split('/').includes('..') && (p === path.join(root, k) || p.endsWith(`/${k}`)))
+      .sort((a, b) => b.length - a.length)[0];
+    if (!key || pkgs[key]?.optional !== true) return null;
+    // only a folder inside the app (a link planted on the way could point elsewhere)
+    try { if (!fs.realpathSync(path.dirname(path.join(root, key))).startsWith(realRoot + path.sep)) return null; } catch { return null; }
+    keys.push(key);
+  }
+  return [...new Set(keys)];
+}
+
+/** A native addon failed for want of a C/C++ compiler (or make, or Python for node-gyp): a sentence naming it and the fix, else ''. */
+export function compilerNote(log) {
+  if (!/Unable to detect compiler type|gyp ERR! find|not found: make|not found: (?:g\+\+|gcc|cc|c\+\+)\b|make: (?:g\+\+|gcc|cc|c\+\+): (?:No such file|Command not found)|xcrun: error: invalid active developer path/.test(log)) return '';
+  const paths = [...log.matchAll(/^npm (?:error|ERR!) path (\S.*)$/gm)].map((m) => m[1].trim());
+  const pkg = paths.length ? pkgOfPath(paths[paths.length - 1]) : 'a package';
+  return `a native addon (${pkg}) needs a C/C++ compiler: on Debian/Ubuntu \`sudo apt install build-essential python3\`; on macOS \`xcode-select --install\``;
 }
 
 /** The offline scripts step failed for want of network: which package tried to download (where the log shows it), or ''. */
@@ -839,6 +944,9 @@ export async function installIfChanged(root, cfg, before, { force = false } = {}
       cmd = fresh;
     }
   }
+  // a Node the app's own range rules out: say so now, not halfway through the install (E64)
+  const node = /\b(npm|npx|pnpm|yarn|corepack|bun)\b|\.yarn(rc\.yml|\/releases)/.test(cmd) && !process.env.MODJOLT_IGNORE_NODE_RANGE ? nodeMismatch(root) : '';
+  if (node) throw new ApexError(`Dependencies were not installed: ${node}. Nothing ran.`, 'run ModJolt with a Node in that range (with nvm, say: nvm install <version>), then: modjolt install   (to try anyway: MODJOLT_IGNORE_NODE_RANGE=1 modjolt install)', 2);
   const logFile = path.join(adir(root), 'logs', 'install.log');
   const t0 = Date.now();
   const last = () => { try { return tail(fs.readFileSync(logFile, 'utf8'), 1).slice(0, 120); } catch { return ''; } };
@@ -855,7 +963,8 @@ export async function installIfChanged(root, cfg, before, { force = false } = {}
       // isolated, nothing is built while downloading: a package with no wheel for this Python stops it
       : /marked as `--no-build` but has no binary distribution/.test(log) ? 'a package has no ready-made wheel for this Python, and ModJolt never builds one while downloading. Pick a Python version it has wheels for, e.g.: modjolt config install "UV_PROJECT_ENVIRONMENT=.apex/venv uv sync --frozen --python 3.13"   then: modjolt install'
       : 'fix the install command with: modjolt config install "<command>"   then: modjolt install';
-    const why = downloaderNote(log, how);
+    const cc = compilerNote(log);
+    const why = downloaderNote(log, how) + (cc ? `\n  ${cc}` : '');
     throw new ApexError(
       `install ${r.timedOut ? `did not finish in ${limit}s` : 'failed'} (${cmd}):${why}\n${errs || tail(log, 8)}\n  full output: ${logFile}`, hint,
     );
@@ -866,7 +975,7 @@ export async function installIfChanged(root, cfg, before, { force = false } = {}
   if (touched.length) git(root, ['checkout', '--', ...touched], { ok: true });
   // remembered together with what was installed, so the same install is not repeated
   fs.writeFileSync(path.join(adir(root), 'installed'), `${sha256(cmd + lockHash(root))}\n`);
-  return { ran: true, ms: Date.now() - t0, restored: touched, steps: how.steps.length > 1 ? r.steps : [], prefetched: how.prefetched || [] };
+  return { ran: true, ms: Date.now() - t0, restored: touched, steps: how.steps.length > 1 ? r.steps : [], prefetched: how.prefetched || [], dropped: how.dropped || [] };
 
 }
 

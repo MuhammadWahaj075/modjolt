@@ -268,3 +268,58 @@ test('your own app (no one else\'s code in it): the install runs as before, no p
   const how = project.installRun(root, root, { order: [] }, 'npm ci');
   assert.deepEqual(how.steps.map((s) => [s.label, !!s.run]), [['install', false]]);
 });
+
+test('F-E009: offline scripts step: an optional dependency whose script fails is removed and the step runs again, as npm ci does; a required one still fails; a missing compiler is named', async () => {
+  const root = fs.mkdtempSync(path.join(TMP, 'optional-'));
+  const log = path.join(root, 'install.log');
+  // npm rebuild, as far as this needs: the first package with a FAIL marker stops it, logged as npm logs it
+  const step = (dropOptional) => ({ label: 'install scripts (no network)', env: process.env, dropOptional, argv: ['/bin/sh', '-c',
+    `for d in node_modules/*/node_modules/* node_modules/*; do if [ -f "$d/FAIL" ]; then echo "npm error path ${root}/$d"; echo "npm error command sh -c node-gyp rebuild"; echo "npm error Error: Unable to detect compiler type"; exit 1; fi; done; echo built > BUILT`] });
+  const lay = (pkgs) => {
+    fs.rmSync(path.join(root, 'node_modules'), { recursive: true, force: true });
+    fs.rmSync(path.join(root, 'BUILT'), { force: true });
+    const packages = { '': { name: 'app' } };
+    for (const [key, { optional, fail }] of Object.entries(pkgs)) {
+      fs.mkdirSync(path.join(root, key), { recursive: true });
+      if (fail) fs.writeFileSync(path.join(root, key, 'FAIL'), '');
+      packages[key] = { version: '1.0.0', ...(optional ? { optional: true } : {}) };
+    }
+    fs.writeFileSync(path.join(root, 'package-lock.json'), JSON.stringify({ lockfileVersion: 3, packages }));
+  };
+  // cpu-features under ssh2 (optional there) and another optional one: both dropped, in two rounds; the rest stays
+  lay({ 'node_modules/ssh2': {}, 'node_modules/ssh2/node_modules/cpu-features': { optional: true, fail: true }, 'node_modules/fsevents': { optional: true, fail: true }, 'node_modules/left-pad': {} });
+  const how = { steps: [step(root)] };
+  const r = await project.runInstallSteps(how, { cwd: root, timeoutMs: 30000, logFile: log });
+  assert.equal(r.code, 0, fs.readFileSync(log, 'utf8'));
+  assert.ok(fs.existsSync(path.join(root, 'BUILT')));
+  assert.ok(!fs.existsSync(path.join(root, 'node_modules/ssh2/node_modules/cpu-features')) && !fs.existsSync(path.join(root, 'node_modules/fsevents')), 'the failing optional packages are removed');
+  assert.ok(fs.existsSync(path.join(root, 'node_modules/ssh2')) && fs.existsSync(path.join(root, 'node_modules/left-pad')), 'nothing else is');
+  assert.deepEqual(how.dropped.sort(), ['cpu-features', 'fsevents']);
+  assert.match(fs.readFileSync(log, 'utf8'), /warning: the optional dependency (cpu-features|fsevents) failed to build and was removed, as npm does/);
+  // a required package that fails: still a failure, nothing removed, and the missing compiler is named
+  lay({ 'node_modules/ssh2': {}, 'node_modules/bcrypt': { fail: true } });
+  const r2 = await project.runInstallSteps({ steps: [step(root)] }, { cwd: root, timeoutMs: 30000, logFile: log });
+  assert.equal(r2.code, 1);
+  assert.ok(fs.existsSync(path.join(root, 'node_modules/bcrypt')));
+  assert.equal(project.compilerNote(fs.readFileSync(log, 'utf8')), 'a native addon (bcrypt) needs a C/C++ compiler: on Debian/Ubuntu `sudo apt install build-essential python3`; on macOS `xcode-select --install`');
+  assert.equal(project.compilerNote('npm error path /a/node_modules/x\nnpm error code 1\n'), '');
+  assert.match(project.compilerNote('npm ERR! path /a/node_modules/re2\ngyp ERR! stack Error: not found: make\n'), /native addon \(re2\)/);
+  // a step not marked (pnpm, Yarn, or not isolated) is left as it was
+  lay({ 'node_modules/fsevents': { optional: true, fail: true } });
+  assert.equal((await project.runInstallSteps({ steps: [step(null)] }, { cwd: root, timeoutMs: 30000, logFile: log })).code, 1);
+  assert.ok(fs.existsSync(path.join(root, 'node_modules/fsevents')));
+  // optional, but reached through a link that leaves the app: not removed
+  const outside = fs.mkdtempSync(path.join(TMP, 'outside-'));
+  fs.mkdirSync(path.join(outside, 'node_modules', 'victim'), { recursive: true });
+  lay({});
+  fs.mkdirSync(path.join(root, 'node_modules'));
+  fs.symlinkSync(outside, path.join(root, 'node_modules', 'ssh2'));
+  fs.writeFileSync(path.join(root, 'package-lock.json'), JSON.stringify({ packages: { 'node_modules/ssh2/node_modules/victim': { optional: true } } }));
+  assert.equal(project.optionalFailures(root, `npm error path ${root}/node_modules/ssh2/node_modules/victim\n`), null);
+  // the real plan: only npm's scripts step is marked, for the app's own folder
+  if (!sb.sandboxKind()) return;
+  sh(root, `rm -rf node_modules && git init -q && echo '{"name":"a","dependencies":{"x":"1"}}' > package.json && git add package.json package-lock.json && ${G} commit -qm a`);
+  sb.markUntrusted(root);
+  assert.equal(project.installRun(root, root, { order: [] }, 'npm ci').steps.at(-1).dropOptional, root);
+  assert.equal(project.installRun(root, root, { order: [] }, 'pnpm install --frozen-lockfile').steps.at(-1).dropOptional, null);
+});

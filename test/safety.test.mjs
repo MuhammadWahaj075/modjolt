@@ -106,8 +106,10 @@ test('export: a GitHub-ready folder with a pinned identity, evidence, credit and
   const request = readme.split('```text')[1].split('```')[0];
   assert.match(request, /the exact mod at https:\/\/github\.com\/ada\/counter-mods\/tree\/abc\/double and nothing else/);
   const version = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
-  assert.ok(request.includes(`https://github.com/modjolt/modjolt/releases/tag/v${version}`), request);
-  assert.match(request, /gh release verify v\S+ -R modjolt\/modjolt, then gh release verify-asset/);
+  // a release names its own tag; a candidate build (0.4.0-rc.4-cand.1) is no official release, so it names none
+  const official = /^\d+\.\d+\.\d+(-rc\.\d+)?$/.test(version);
+  assert.ok(request.includes(`https://github.com/modjolt/modjolt/releases${official ? `/tag/v${version}` : ' '}`), request);
+  assert.match(request, official ? /gh release verify v\S+ -R modjolt\/modjolt, then gh release verify-asset/ : /gh release verify <tag> -R modjolt\/modjolt, then gh release verify-asset/);
   assert.match(request, /stop for my own approval before any third-party code runs/);
   assert.match(request, /Stop if any verification fails/);
   assert.equal(readme.split('```text').length, 3, 'exactly one request to get it (the other block is "make it yours")');

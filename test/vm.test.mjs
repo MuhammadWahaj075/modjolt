@@ -252,3 +252,26 @@ test('the stand-in VM is honoured only in a simulation: outside one, ModJolt use
   assert.equal(JSON.parse(r.stdout).ready, false);
   assert.ok(!fs.existsSync(path.join(TMP, 'nosim', 'fake.json')), 'the stand-in was not loaded');
 });
+
+test('F-C001: a VM folder so deep that Lima\'s socket path reaches 104 bytes stops vm setup before anything is made, naming the limit and the length', () => {
+  assert.equal(vm.socketPathProblem('/Users/amitspitzer/.modjolt-vm/lima'), '', 'a typical home is fine');
+  // the report's path: /Users/amitspitzer/ModJoltWork/growth/field/rc3-retest/home/.modjolt-vm/lima (115 bytes with modjolt-base)
+  const deep = '/Users/amitspitzer/ModJoltWork/growth/field/rc3-retest/home/.modjolt-vm/lima';
+  assert.match(vm.socketPathProblem(deep), /would be 121 bytes .*modjolt-run-000000\/ssh\.sock\.0{16}\); macOS allows less than 104/);
+  // the edge: 103 bytes passes, 104 does not
+  const fixed = '/modjolt-run-000000/ssh.sock.0000000000000000'.length;
+  assert.equal(vm.socketPathProblem(`/${'a'.repeat(103 - fixed - 1)}`), '');
+  assert.match(vm.socketPathProblem(`/${'a'.repeat(104 - fixed - 1)}`), /would be 104 bytes/);
+  // through the command, with the stand-in VM (nothing real is ever started here)
+  // a stand-in that keeps Lima's folder layout and records anything it is asked to do
+  const asked = path.join(TMP, 'deep-asked');
+  const lima = path.join(TMP, 'fake-lima-layout.mjs');
+  fs.writeFileSync(lima, `import fs from 'node:fs';\nconst rec = (x) => () => { fs.appendFileSync(${JSON.stringify(asked)}, x + '\\n'); return { code: 1, out: '', err: 'stand-in' }; };\nexport default () => ({ kind: 'stand-in', limaPaths: true, list: () => [], version: () => [2, 3, 1], configFiles: () => [], create: rec('create'), start: rec('start'), clone: rec('clone'), remove: rec('remove'), shell: rec('shell'), copyIn: rec('copyIn'), stop: rec('stop') });\n`);
+  const home = path.join(TMP, 'deep', 'x'.repeat(60), 'vmhome');
+  const r = spawnSync('node', [BIN, 'vm', 'setup'], { cwd: TMP, encoding: 'utf8', env: { ...process.env, ...SIM, MODJOLT_VM_DRIVER: lima, MODJOLT_VM_HOME: home } });
+  assert.equal(r.status, 2, r.stdout + r.stderr);
+  assert.match(r.stdout + r.stderr, /Lima's socket path for the VM would be \d+ bytes .*macOS allows less than 104.*Nothing was created/s);
+  assert.match(r.stdout + r.stderr, /MODJOLT_VM_HOME=/);
+  assert.ok(!fs.existsSync(home), 'nothing was created');
+  assert.ok(!fs.existsSync(asked), 'the stand-in VM was not asked to do anything');
+});

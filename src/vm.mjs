@@ -165,6 +165,17 @@ export function vmReady() {
   return { ok: true, setup: s };
 }
 
+// Lima keeps each instance's ssh socket at <LIMA_HOME>/<instance>/ssh.sock.<16 digits>, and macOS caps a socket path
+// below 104 bytes. The longest instance name ModJolt uses is a throwaway clone's (modjolt-run-<6 hex>).
+export const SOCKET_MAX = 104;
+/** The worst-case socket path is too long: a sentence naming the limit and the length, else ''. */
+export function socketPathProblem(home = limaHome()) {
+  const worst = path.join(path.resolve(home), 'modjolt-run-000000', `ssh.sock.${'0'.repeat(16)}`);
+  const len = Buffer.byteLength(worst);
+  if (len < SOCKET_MAX) return '';
+  return `Lima's socket path for the VM would be ${len} bytes (${worst}); macOS allows less than ${SOCKET_MAX}. The VM folder (${vmHome()}) is too deep by ${len - SOCKET_MAX + 1} characters`;
+}
+
 function prerequisites(d) {
   const bad = [];
   if (process.platform !== 'darwin') bad.push('the Linux VM is for Macs (on Linux, browser checks run directly)');
@@ -328,6 +339,10 @@ export async function vm(a, out) {
   const say = (x) => process.stderr.write(`${x}\n`);
   const d = await driver();
   if (sub === 'setup') {
+    // before anything is made (Lima would fail at create, pointing only at a log)
+    // (Lima's limit: a stand-in VM in tests has no sockets unless it says it keeps Lima's layout)
+    const sock = !d.fake || d.limaPaths ? socketPathProblem() : '';
+    if (sock) throw new ApexError(`The Linux VM cannot be set up here: ${sock}. Nothing was created.`, 'put the VM folder on a short path of yours, e.g.: MODJOLT_VM_HOME=/Users/Shared/mjvm modjolt vm setup   (and keep MODJOLT_VM_HOME set for every modjolt command), or use a shorter home folder', 2);
     const pre = prerequisites(d);
     if (!pre.lima) {
       out.lines.push('✗ Lima is not installed. ModJolt\'s Linux VM runs on Lima (Apache-2.0); ModJolt does not install software on your Mac.');

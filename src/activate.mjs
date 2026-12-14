@@ -14,7 +14,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ApexError, git, readJson, secs, writeJson } from './util.mjs';
 import { approvalOf } from './trust.mjs';
-import { adir, hasThirdParty, headSha, installRun, isDirty, loadMod, profileFor, runInstallSteps, unreviewed } from './project.mjs';
+import { adir, compilerNote, hasThirdParty, headSha, installRun, isDirty, loadMod, profileFor, runInstallSteps, unreviewed } from './project.mjs';
 import { pickPython, pythonUnchanged, sealPython } from './pyseal.mjs';
 import { runStep } from './checks.mjs';
 import { parseLockCommand } from './pylock.mjs';
@@ -103,8 +103,10 @@ export async function activate(root, cfg, { note = () => {} } = {}) {
       note('  preparing the copy in use: installing its dependencies…');
       const how = installRun(root, work, cfg, cfg.commands.install, py ? { python: py.path, sealed: true } : {});
       const r = await runInstallSteps(how, { cwd: wtree, timeoutMs: 1800 * 1000, logFile: slog });
+      let cc = '';
+      if (r.code !== 0) try { cc = compilerNote(fs.readFileSync(slog, 'utf8')); } catch { /* no log */ }
       keepLog();
-      if (r.code !== 0) throw new ApexError(`installing the dependencies of the copy in use failed (${cfg.commands.install}); see ${log}`);
+      if (r.code !== 0) { throw new ApexError(`installing the dependencies of the copy in use failed (${cfg.commands.install})${cc ? `: ${cc}` : ''}; see ${log}`); }
     }
     // the build: made in the snapshot itself, from the snapshot's own files and fresh dependencies
     // (the working copy's build could have read what a check wrote there)
