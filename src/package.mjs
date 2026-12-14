@@ -155,7 +155,10 @@ export function listing(meta, { language = null, kind = null } = {}) {
   else runtime = 'Check environment not recorded.';
   const title = String(meta.title || meta.id || 'A mod').replace(/\s+/g, ' ').replace(/[.\s]+$/, '').slice(0, 120);
   const who = meta.author ? `Community mod by ${String(meta.author).slice(0, 60)}.` : 'Community mod.';
-  const description = `${title}, for ${publicApp ? app : 'an app'}${meta.base?.ref ? ` ${meta.base.ref}` : ''}. ${who} Not reviewed by ${BRAND.product}. ${runtime}`.slice(0, 350);
+  // a version people can rely on: a tag, else the commit (a branch name moves)
+  const tagged = meta.base?.ref && (rec.refKind ? rec.refKind === 'tag' : /^v?\d/.test(meta.base.ref));
+  const version = tagged ? ` ${meta.base.ref}` : meta.base?.sha ? ` at commit ${String(meta.base.sha).slice(0, 12)}` : meta.base?.ref ? ` ${meta.base.ref}` : '';
+  const description = `${title}, for ${publicApp ? app : 'an app'}${version}. ${who} Not reviewed by ${BRAND.product}. ${runtime}`.slice(0, 350);
   return { description, topics };
 }
 
