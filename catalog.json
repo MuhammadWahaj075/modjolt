@@ -50,7 +50,11 @@
     "buildNote": "Node.js 22. Yarn via Corepack. Builds the app before its checks.",
     "vmDate": "2026-12-13"
    },
-   "readyToUse": true
+   "readyToUse": true,
+   "compat": {
+    "macos": "vm",
+    "linux": "verified"
+   }
   },
   {
    "id": "iso-dot-grid",
@@ -94,11 +98,15 @@
     "touchedFiles": 9
    },
    "environments": {
-    "macos": "not supported in 0.4.0-rc.2: browser checks of someone else's mods are refused on macOS",
+    "macos": "not supported natively on macOS: its checks need a browser, which ModJolt runs for someone else's mods only on Linux; not yet verified in ModJolt's opt-in Linux VM on a Mac",
     "linux": "verified in a Debian 13 VM (maintainers, not real hardware)",
     "buildNote": "Node.js 22. Yarn via Corepack. Builds the app before its checks. Builds on the dot-grid mod (fetched with it)."
    },
-   "readyToUse": true
+   "readyToUse": true,
+   "compat": {
+    "macos": "unsupported",
+    "linux": "verified"
+   }
   },
   {
    "id": "arrowhead-size",
@@ -141,7 +149,11 @@
     "buildNote": "Node.js 22. Yarn via Corepack. Builds the app before its checks.",
     "vmDate": "2026-12-13"
    },
-   "readyToUse": true
+   "readyToUse": true,
+   "compat": {
+    "macos": "vm",
+    "linux": "verified"
+   }
   },
   {
    "id": "paste-table",
@@ -185,7 +197,11 @@
     "buildNote": "Node.js 22. Yarn via Corepack. Builds the app before its checks.",
     "vmDate": "2026-12-13"
    },
-   "readyToUse": true
+   "readyToUse": true,
+   "compat": {
+    "macos": "vm",
+    "linux": "verified"
+   }
   },
   {
    "id": "comments-on-diagram",
@@ -223,11 +239,15 @@
    },
    "evidence": "cold: modjolt-cold/mod-chartdb-comments",
    "environments": {
-    "macos": "not supported in 0.4.0-rc.2: browser checks of someone else's mods are refused on macOS",
+    "macos": "not supported natively on macOS: its checks need a browser, which ModJolt runs for someone else's mods only on Linux; not yet verified in ModJolt's opt-in Linux VM on a Mac",
     "linux": "not yet verified on Linux: the vite build ran out of JavaScript heap in the 8 GB Debian 13 VM (lab limit)",
     "buildNote": "Node.js 22. Builds the app before its checks."
    },
-   "readyToUse": false
+   "readyToUse": false,
+   "compat": {
+    "macos": "unsupported",
+    "linux": "unverified"
+   }
   },
   {
    "id": "corner-roundness",
@@ -269,7 +289,11 @@
     "buildNote": "Node.js 22. Yarn via Corepack. Builds the app before its checks.",
     "vmDate": "2026-12-13"
    },
-   "readyToUse": true
+   "readyToUse": true,
+   "compat": {
+    "macos": "vm",
+    "linux": "verified"
+   }
   },
   {
    "id": "uuid-v6-v7",
@@ -306,11 +330,15 @@
    },
    "evidence": "cold: modjolt-cold/mod-it-tools-uuid-v6-v7",
    "environments": {
-    "macos": "not supported in 0.4.0-rc.2: browser checks of someone else's mods are refused on macOS",
+    "macos": "not supported natively on macOS: its checks need a browser, which ModJolt runs for someone else's mods only on Linux; not yet verified in ModJolt's opt-in Linux VM on a Mac",
     "linux": "not yet verified on Linux: the vite build ran out of JavaScript heap in the 8 GB Debian 13 VM (lab limit)",
     "buildNote": "Node.js 22. pnpm: on macOS use pnpm 10 or 11 (pnpm 12 cannot install isolated). Builds the app before its checks."
    },
-   "readyToUse": false
+   "readyToUse": false,
+   "compat": {
+    "macos": "unsupported",
+    "linux": "unverified"
+   }
   },
   {
    "id": "crows-foot",
@@ -349,11 +377,15 @@
    },
    "evidence": "cold: ModJoltCold/modjolt-cold/mod-drawdb-crows-foot",
    "environments": {
-    "macos": "not supported in 0.4.0-rc.2: browser checks of someone else's mods are refused on macOS",
+    "macos": "not supported natively on macOS: its checks need a browser, which ModJolt runs for someone else's mods only on Linux; not yet verified in ModJolt's opt-in Linux VM on a Mac",
     "linux": "known issue: its guard compares drawing coordinates recorded on a Mac, so it fails on stock drawDB in a Debian 13 VM (fonts differ)",
     "buildNote": "Node.js 22. Builds the app before its checks."
    },
-   "readyToUse": false
+   "readyToUse": false,
+   "compat": {
+    "macos": "unsupported",
+    "linux": "known-issue"
+   }
   },
   {
    "id": "collapsible-groups",
@@ -395,7 +427,11 @@
     "buildNote": "Node.js 22. pnpm: on macOS use pnpm 10 or 11 (pnpm 12 cannot install isolated). Builds the app before its checks.",
     "vmDate": "2026-12-13"
    },
-   "readyToUse": true
+   "readyToUse": true,
+   "compat": {
+    "macos": "vm",
+    "linux": "verified"
+   }
   },
   {
    "id": "brotli",
@@ -434,11 +470,15 @@
    },
    "evidence": "cold: ModJoltCold/modjolt-cold/mod-cyberchef-brotli",
    "environments": {
-    "macos": "not supported in 0.4.0-rc.2: browser checks of someone else's mods are refused on macOS",
+    "macos": "not supported natively on macOS: its checks need a browser, which ModJolt runs for someone else's mods only on Linux; not yet verified in ModJolt's opt-in Linux VM on a Mac",
     "linux": "verified in a Debian 13 VM (maintainers, not real hardware) with 0.4.0-rc.3's prefetch code (run on the pre-release branch, same code): chromedriver's download is skipped",
     "buildNote": "Node.js 24 (CyberChef requires it). Builds the app before its checks."
    },
-   "readyToUse": true
+   "readyToUse": true,
+   "compat": {
+    "macos": "unsupported",
+    "linux": "verified"
+   }
   },
   {
    "id": "simple-icons",
@@ -477,11 +517,15 @@
    },
    "evidence": "cold: ModJoltCold/modjolt-cold/mod-flame-simple-icons",
    "environments": {
-    "macos": "not supported in 0.4.0-rc.2: browser checks of someone else's mods are refused on macOS",
-    "linux": "not yet installable for others with 0.4.0-rc.2: its dependencies install in client/; for someone else's code 0.4.0-rc.2 installs dependencies only at the app's top folder, in its two isolated steps, and no accepted install form reaches a second lock file in a subfolder (a cd, --prefix or workspace link is refused; build and checks run without network), so this needs a ModJolt change (backlog E60)",
+    "macos": "not supported natively on macOS: its checks need a browser, which ModJolt runs for someone else's mods only on Linux; not yet verified in ModJolt's opt-in Linux VM on a Mac",
+    "linux": "not yet verified on Linux: its dependencies install in client/; 0.4.0-rc.4 adds subfolder installs (`npm ci --prefix client`), not yet re-verified for this mod",
     "buildNote": "Node.js 22. Builds the app before its checks."
    },
-   "readyToUse": false
+   "readyToUse": false,
+   "compat": {
+    "macos": "unsupported",
+    "linux": "unverified"
+   }
   },
   {
    "id": "oauth-scopes",
@@ -519,11 +563,15 @@
    },
    "evidence": "cold: ModJoltCold/modjolt-cold/mod-swagger-ui-oauth-scopes",
    "environments": {
-    "macos": "not supported in 0.4.0-rc.2: browser checks of someone else's mods are refused on macOS",
+    "macos": "not supported natively on macOS: its checks need a browser, which ModJolt runs for someone else's mods only on Linux; not yet verified in ModJolt's opt-in Linux VM on a Mac",
     "linux": "known issue: in a Debian 13 VM, `npm ci` (npm 10.9) says Swagger UI v5.36.0's own lock file is out of sync, so it stops before the mod",
     "buildNote": "Node.js 22. Builds the app before its checks. Same Swagger UI v5.36.0 whose `npm ci` failed in the Debian 13 VM for example-placeholders; its build uses BSD `sed -i \"\"` (not exercised on Linux)."
    },
-   "readyToUse": false
+   "readyToUse": false,
+   "compat": {
+    "macos": "unsupported",
+    "linux": "known-issue"
+   }
   },
   {
    "id": "remove-data-attrs",
@@ -566,7 +614,11 @@
     "buildNote": "Node.js 22. Builds the app before its checks.",
     "vmDate": "2026-12-13"
    },
-   "readyToUse": true
+   "readyToUse": true,
+   "compat": {
+    "macos": "vm",
+    "linux": "verified"
+   }
   },
   {
    "id": "model-links",
@@ -604,11 +656,15 @@
    },
    "evidence": "cold: ModJoltCold/modjolt-cold/mod-swagger-ui-model-links",
    "environments": {
-    "macos": "not supported in 0.4.0-rc.2: browser checks of someone else's mods are refused on macOS",
+    "macos": "not supported natively on macOS: its checks need a browser, which ModJolt runs for someone else's mods only on Linux; not yet verified in ModJolt's opt-in Linux VM on a Mac",
     "linux": "known issue: in a Debian 13 VM, `npm ci` (npm 10.9) says Swagger UI v5.36.0's own lock file is out of sync, so it stops before the mod",
     "buildNote": "Node.js 22. Builds the app before its checks. Same Swagger UI v5.36.0 whose `npm ci` failed in the Debian 13 VM for example-placeholders; its build uses BSD `sed -i \"\"` (not exercised on Linux)."
    },
-   "readyToUse": false
+   "readyToUse": false,
+   "compat": {
+    "macos": "unsupported",
+    "linux": "known-issue"
+   }
   },
   {
    "id": "status-ping-chart",
@@ -647,11 +703,15 @@
    "community": "no reply: Uptime Kuma's AGENTS.md and maintainer ban AI-written comments",
    "evidence": "cold: ModJoltCold/modjolt-cold/mod-uptime-kuma-status-ping-chart",
    "environments": {
-    "macos": "not supported in 0.4.0-rc.2: browser checks of someone else's mods are refused on macOS",
+    "macos": "not supported natively on macOS: its checks need a browser, which ModJolt runs for someone else's mods only on Linux; not yet verified in ModJolt's opt-in Linux VM on a Mac",
     "linux": "verified in a Debian 13 VM (maintainers, not real hardware) with the released 0.4.0-rc.3: its native sqlite3 build uses Node.js headers prefetched against a pinned hash",
     "buildNote": "Node.js 22. Builds the app before its checks. Needs a C/C++ compiler and Python 3 for its native sqlite3 build (Debian/Ubuntu: `sudo apt install build-essential python3`); without one the install stops."
    },
-   "readyToUse": true
+   "readyToUse": true,
+   "compat": {
+    "macos": "unsupported",
+    "linux": "verified"
+   }
   },
   {
    "id": "delay",
@@ -695,7 +755,11 @@
     "linux": "verified in a Debian 13 VM (maintainers, not real hardware)",
     "buildNote": "Node.js 22. pnpm: on macOS use pnpm 10 or 11 (pnpm 12 cannot install isolated). Builds the app before its checks."
    },
-   "readyToUse": true
+   "readyToUse": true,
+   "compat": {
+    "macos": "native",
+    "linux": "verified"
+   }
   },
   {
    "id": "zstd",
@@ -734,11 +798,15 @@
    "community": "replied once: R16",
    "evidence": "cold: ModJoltCold/modjolt-cold/mod-cyberchef-zstd",
    "environments": {
-    "macos": "not supported in 0.4.0-rc.2: browser checks of someone else's mods are refused on macOS",
-    "linux": "not yet verified on Linux: the no-network install-scripts step of 0.4.0-rc.2's isolated install fails in a Debian 13 VM: chromedriver's install script downloads its binary",
+    "macos": "not supported natively on macOS: its checks need a browser, which ModJolt runs for someone else's mods only on Linux; not yet verified in ModJolt's opt-in Linux VM on a Mac",
+    "linux": "not yet verified on Linux: chromedriver's install script downloads its binary; ModJolt skips that download (its checks bring their own browser), not yet re-verified for this mod",
     "buildNote": "Node.js 24 (CyberChef's own requirement). Builds the app before its checks."
    },
-   "readyToUse": false
+   "readyToUse": false,
+   "compat": {
+    "macos": "unsupported",
+    "linux": "unverified"
+   }
   },
   {
    "id": "tensor-heatmap",
@@ -777,11 +845,15 @@
    "community": "replied once: R17",
    "evidence": "cold: ModJoltCold/modjolt-cold/mod-netron-tensor-heatmap",
    "environments": {
-    "macos": "not supported in 0.4.0-rc.2: browser checks of someone else's mods are refused on macOS",
-    "linux": "not yet verified on Linux: in a Debian 13 VM, 0.4.0-rc.2's isolated install (npm ci, then npm install --no-package-lock) failed without an error message",
+    "macos": "not supported natively on macOS: its checks need a browser, which ModJolt runs for someone else's mods only on Linux; not yet verified in ModJolt's opt-in Linux VM on a Mac",
+    "linux": "not yet verified on Linux: in a Debian 13 VM an earlier release's isolated install (npm ci) failed without an error message",
     "buildNote": "Node.js 22. Builds the app before its checks."
    },
-   "readyToUse": false
+   "readyToUse": false,
+   "compat": {
+    "macos": "unsupported",
+    "linux": "unverified"
+   }
   },
   {
    "id": "default-background",
@@ -825,7 +897,11 @@
     "buildNote": "Node.js 22. Builds the app before its checks.",
     "vmDate": "2026-12-13"
    },
-   "readyToUse": true
+   "readyToUse": true,
+   "compat": {
+    "macos": "vm",
+    "linux": "verified"
+   }
   },
   {
    "id": "example-placeholders",
@@ -864,11 +940,15 @@
    "community": "replied once: R19",
    "evidence": "cold: ModJoltCold/modjolt-cold/mod-swagger-ui-example-placeholders",
    "environments": {
-    "macos": "not supported in 0.4.0-rc.2: browser checks of someone else's mods are refused on macOS",
+    "macos": "not supported natively on macOS: its checks need a browser, which ModJolt runs for someone else's mods only on Linux; not yet verified in ModJolt's opt-in Linux VM on a Mac",
     "linux": "known issue: in a Debian 13 VM, `npm ci` (npm 10.9) says Swagger UI v5.36.0's own lock file is out of sync, so it stops before the mod",
     "buildNote": "Node.js 22. Builds the app before its checks. Its build uses BSD `sed -i \"\"` (not exercised on Linux)."
    },
-   "readyToUse": false
+   "readyToUse": false,
+   "compat": {
+    "macos": "unsupported",
+    "linux": "known-issue"
+   }
   },
   {
    "id": "svg",
@@ -907,11 +987,15 @@
    "community": "replied once: R20",
    "evidence": "cold: ModJoltCold/modjolt-cold/mod-cyberchef-svg-render",
    "environments": {
-    "macos": "not supported in 0.4.0-rc.2: browser checks of someone else's mods are refused on macOS",
+    "macos": "not supported natively on macOS: its checks need a browser, which ModJolt runs for someone else's mods only on Linux; not yet verified in ModJolt's opt-in Linux VM on a Mac",
     "linux": "verified in a Debian 13 VM (maintainers, not real hardware) with 0.4.0-rc.3's prefetch code (run on the pre-release branch, same code): chromedriver's download is skipped",
     "buildNote": "Node.js 24 (its checks were recorded with 24.21.0). Builds the app before its checks."
    },
-   "readyToUse": true
+   "readyToUse": true,
+   "compat": {
+    "macos": "unsupported",
+    "linux": "verified"
+   }
   },
   {
    "id": "start-view",
@@ -951,11 +1035,15 @@
    "community": "replied once: R21 (#346 only)",
    "evidence": "cold: ModJoltCold/modjolt-cold/mod-attack-navigator-start-view",
    "environments": {
-    "macos": "not supported in 0.4.0-rc.2: browser checks of someone else's mods are refused on macOS",
-    "linux": "not yet installable for others with 0.4.0-rc.2: its dependencies install in nav-app/; for someone else's code 0.4.0-rc.2 installs dependencies only at the app's top folder, in its two isolated steps, and no accepted install form reaches a second lock file in a subfolder (a cd, --prefix or workspace link is refused; build and checks run without network), so this needs a ModJolt change (backlog E60)",
+    "macos": "not supported natively on macOS: its checks need a browser, which ModJolt runs for someone else's mods only on Linux; not yet verified in ModJolt's opt-in Linux VM on a Mac",
+    "linux": "not yet verified on Linux: its dependencies install in nav-app/; 0.4.0-rc.4 adds subfolder installs (`npm ci --prefix nav-app`), not yet re-verified for this mod",
     "buildNote": "Node.js 22. Builds the app before its checks."
    },
-   "readyToUse": false
+   "readyToUse": false,
+   "compat": {
+    "macos": "unsupported",
+    "linux": "unverified"
+   }
   },
   {
    "id": "export-image",
@@ -1003,12 +1091,16 @@
    "community": "replied once: R22",
    "evidence": "cold: ModJoltCold/modjolt-cold/mod-graphql-voyager-export-image",
    "environments": {
-    "macos": "not supported in 0.4.0-rc.2: browser checks of someone else's mods are refused on macOS",
+    "macos": "not supported natively on macOS: its checks need a browser, which ModJolt runs for someone else's mods only on Linux; not yet verified in ModJolt's opt-in Linux VM on a Mac",
     "linux": "verified in a Debian 13 VM (2026-12-13): install `npm ci`, 2 proven, 1 guard",
     "buildNote": "Node.js 22. Install: npm ci (the graphviz worker comes from the graphql-voyager 2.1.0 release, pinned in the lock file as graphql-voyager-release). Builds the app before its checks.",
     "macosNote": "Linux VM run on a Mac 2026-12-13 (0.4.0-rc.3): its guard check stock-unchanged also fails on the unmodified app in the VM (zoom transform differs between runs); the check needs fixing"
    },
-   "readyToUse": true
+   "readyToUse": true,
+   "compat": {
+    "macos": "unsupported",
+    "linux": "verified"
+   }
   },
   {
    "id": "custom-data",
@@ -1052,7 +1144,11 @@
     "buildNote": "Node.js 22. Builds the app before its checks.",
     "vmDate": "2026-12-13"
    },
-   "readyToUse": true
+   "readyToUse": true,
+   "compat": {
+    "macos": "vm",
+    "linux": "verified"
+   }
   },
   {
    "id": "base58",
@@ -1096,7 +1192,11 @@
     "buildNote": "Node.js 22. Builds the app before its checks.",
     "vmDate": "2026-12-13"
    },
-   "readyToUse": true
+   "readyToUse": true,
+   "compat": {
+    "macos": "vm",
+    "linux": "verified"
+   }
   },
   {
    "id": "edit-reply",
@@ -1135,11 +1235,15 @@
    "community": "replied once: R25",
    "evidence": "cold: ModJoltCold/modjolt-cold/mod-hollama-edit-reply",
    "environments": {
-    "macos": "not supported in 0.4.0-rc.2: browser checks of someone else's mods are refused on macOS",
-    "linux": "not yet verified on Linux: 0.4.0-rc.2's isolated install refuses its recorded install command (npm ci plus a Paraglide warm-up), so the Debian 13 VM run stopped before its checks (before E45)",
+    "macos": "not supported natively on macOS: its checks need a browser, which ModJolt runs for someone else's mods only on Linux; not yet verified in ModJolt's opt-in Linux VM on a Mac",
+    "linux": "not yet verified on Linux: an earlier release's isolated install refused its recorded install command (npm ci plus a Paraglide warm-up)",
     "buildNote": "Node.js 24 (the app refuses Node 22). Builds the app before its checks. E45 on every system: the isolated build is refused because Paraglide writes a package.json outside the build output."
    },
-   "readyToUse": false
+   "readyToUse": false,
+   "compat": {
+    "macos": "unsupported",
+    "linux": "unverified"
+   }
   },
   {
    "id": "er-not-null",
@@ -1178,11 +1282,15 @@
    "community": "replied once: R26",
    "evidence": "cold: ModJoltCold/modjolt-cold/mod-mermaid-er-not-null",
    "environments": {
-    "macos": "not supported in 0.4.0-rc.2: browser checks of someone else's mods are refused on macOS",
-    "linux": "not yet verified on Linux: the no-network install-scripts step of 0.4.0-rc.2's isolated install fails in a Debian 13 VM: canvas (node-gyp) needs to download Node headers",
+    "macos": "not supported natively on macOS: its checks need a browser, which ModJolt runs for someone else's mods only on Linux; not yet verified in ModJolt's opt-in Linux VM on a Mac",
+    "linux": "not yet verified on Linux: canvas needs Node headers in the no-network install step; ModJolt fetches them through its reviewed, pinned prefetch, not yet re-verified for this mod",
     "buildNote": "Node.js 22. pnpm: on macOS use pnpm 10 or 11 (pnpm 12 cannot install isolated). Builds the app before its checks."
    },
-   "readyToUse": false
+   "readyToUse": false,
+   "compat": {
+    "macos": "unsupported",
+    "linux": "unverified"
+   }
   },
   {
    "id": "hook-first",
@@ -1230,11 +1338,15 @@
    "community": "replied once: R27",
    "evidence": "cold: ModJoltCold/modjolt-cold/mod-cz-cli-hook-first",
    "environments": {
-    "macos": "not yet verified with 0.4.0-rc.2: cz-cli v6.1.0 requires Node.js ^22.23.5, ^24.22.3 or ^26.13.1 (its devEngines stop pnpm on older Node), and no such Node was on the maintainers' Mac; with 22.22.1 the install stops with ERR_PNPM_BAD_RUNTIME_VERSION",
+    "macos": "not yet verified on macOS: cz-cli v6.1.0 requires Node.js ^22.23.5, ^24.22.3 or ^26.13.1; with an older Node, ModJolt stops before installing and names the range",
     "linux": "verified in a Debian 13 VM (2026-12-13, Node.js 24.24.0): install `pnpm install --frozen-lockfile`, 1 proven, 1 guard",
     "buildNote": "Node.js 24.22.3 or newer (or 22.23.5+, 26.13.1+): cz-cli requires it. Install: pnpm install --frozen-lockfile (ModJolt sets HUSKY=0 itself). pnpm: on macOS use pnpm 10 or 11 (pnpm 12 cannot install isolated). Builds the app before its checks."
    },
-   "readyToUse": true
+   "readyToUse": true,
+   "compat": {
+    "macos": "unverified",
+    "linux": "verified"
+   }
   },
   {
    "id": "code-wrap-default",
@@ -1273,11 +1385,15 @@
    "community": "no reply: repo requires human-submitted, reviewed messages (AGENTS.md)",
    "evidence": "cold: ModJoltCold/modjolt-cold/mod-docusaurus-code-wrap-default",
    "environments": {
-    "macos": "not supported in 0.4.0-rc.2: browser checks of someone else's mods are refused on macOS",
+    "macos": "not supported natively on macOS: its checks need a browser, which ModJolt runs for someone else's mods only on Linux; not yet verified in ModJolt's opt-in Linux VM on a Mac",
     "linux": "not yet verified on Linux: the Debian 13 VM had no yarn (lab setup), so its install did not run",
     "buildNote": "Node.js 22. Yarn. Builds the app before its checks."
    },
-   "readyToUse": false
+   "readyToUse": false,
+   "compat": {
+    "macos": "unsupported",
+    "linux": "unverified"
+   }
   },
   {
    "id": "changelog-links",
@@ -1320,7 +1436,11 @@
     "linux": "verified in a Debian 13 VM (maintainers, not real hardware)",
     "buildNote": "Node.js 24 (the app refuses Node 22). Builds the app before its checks."
    },
-   "readyToUse": true
+   "readyToUse": true,
+   "compat": {
+    "macos": "native",
+    "linux": "verified"
+   }
   },
   {
    "id": "watch",
@@ -1365,7 +1485,11 @@
     "buildNote": "Node.js 22. Builds the app before its checks.",
     "vmDate": "2026-12-13"
    },
-   "readyToUse": true
+   "readyToUse": true,
+   "compat": {
+    "macos": "vm",
+    "linux": "verified"
+   }
   },
   {
    "id": "lock-icon",
@@ -1403,11 +1527,15 @@
    },
    "evidence": "cold: ModJoltCold/modjolt-cold/mod-swagger-ui-lock-icon",
    "environments": {
-    "macos": "not supported in 0.4.0-rc.2: browser checks of someone else's mods are refused on macOS",
+    "macos": "not supported natively on macOS: its checks need a browser, which ModJolt runs for someone else's mods only on Linux; not yet verified in ModJolt's opt-in Linux VM on a Mac",
     "linux": "known issue: in a Debian 13 VM, `npm ci` (npm 10.9) says Swagger UI v5.36.0's own lock file is out of sync, so it stops before the mod",
     "buildNote": "Node.js 22. Builds the app before its checks. Same Swagger UI v5.36.0 whose `npm ci` failed in the Debian 13 VM for example-placeholders; its build uses BSD `sed -i \"\"` (not exercised on Linux)."
    },
-   "readyToUse": false
+   "readyToUse": false,
+   "compat": {
+    "macos": "unsupported",
+    "linux": "known-issue"
+   }
   },
   {
    "id": "pyproject",
@@ -1450,7 +1578,11 @@
     "linux": "not yet verified on Linux",
     "buildNote": "No install or build step: pyenv is plain bash. Set `PYENV_PYPROJECT=1` in your shell to opt in."
    },
-   "readyToUse": true
+   "readyToUse": true,
+   "compat": {
+    "macos": "native",
+    "linux": "unverified"
+   }
   },
   {
    "id": "config-file",
@@ -1492,7 +1624,11 @@
     "linux": "not yet verified on Linux",
     "buildNote": "Builds fd with Cargo (Rust toolchain needed). Set `FD_CONFIG_PATH` to a file with one option per line to opt in."
    },
-   "readyToUse": true
+   "readyToUse": true,
+   "compat": {
+    "macos": "native",
+    "linux": "unverified"
+   }
   }
  ],
  "featured": [

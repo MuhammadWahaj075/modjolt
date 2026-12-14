@@ -51,7 +51,7 @@ test('find: catalog hits print the pinned import; a failed online search is name
     assert.equal(r.code, 0, r.out);
     assert.ok(r.out.includes(`modjolt import ${ref}`), r.out);
     assert.ok(r.out.includes(app), r.out);
-    assert.match(r.out, /ready on (macOS|Linux): (yes|no)/);
+    assert.match(r.out, /(macOS|Linux): (ready, |not ready: )(verified|not yet verified|known issue|not supported)/);
     assert.match(r.out, /online search failed \(.*\); the catalog results above are complete only for the catalog/);
     assert.doesNotMatch(r.next, /modjolt new/);
     assert.match(r.next, /modjolt import <its ref/);
@@ -168,4 +168,25 @@ test('Cursor rules: ModJolt\'s own earlier rule is taken away; a user\'s own .cu
     assert.equal(fs.readFileSync(path.join(b, '.cursor/rules/team.mdc'), 'utf8'), 'the team\'s rule\n');
     assert.ok(fs.existsSync(path.join(b, '.cursor/rules/modjolt.mdc')), 'a Cursor user gets the rule');
   } finally { process.env.HOME = saved; }
+});
+
+test('compatibility wording: native macOS, the opt-in Linux VM on a Mac, Linux and unsupported are told apart', async () => {
+  const { compatHere, readyHere } = await import('../src/catalog.mjs');
+  const mk = (compat, env, ready = true) => ({ readyToUse: ready, compat, environments: env });
+  const mac = process.platform === 'darwin';
+  if (mac) {
+    assert.equal(compatHere(mk(undefined, { macos: "supported in ModJolt's Linux VM on a Mac (opt-in)" })), 'vm');
+    assert.equal(compatHere(mk(undefined, { macos: 'supported (no browser)' })), 'native');
+    assert.equal(compatHere(mk(undefined, { macos: 'not supported natively on macOS' })), 'unsupported');
+    assert.equal(readyHere(mk({ macos: 'vm' }, {})), true);
+    assert.equal(readyHere(mk({ macos: 'unsupported', linux: 'verified' }, {})), false, 'Linux-only mods are not ready on a Mac');
+  }
+  assert.equal(readyHere(mk({ macos: 'native', linux: 'verified' }, {}, false)), false, 'readyToUse false is never ready');
+  // the shipped catalog cites no obsolete rc.2 limitation and every mod says how it stands on each system
+  const cat = JSON.parse(fs.readFileSync(new URL('../catalog.json', import.meta.url), 'utf8'));
+  for (const m of cat.mods) {
+    for (const k of ['macos', 'linux']) assert.doesNotMatch(String(m.environments?.[k] || ''), /rc\.2(:|'s)/, `${m.repo} ${k}`);
+    assert.ok(['native', 'vm', 'unverified', 'unsupported'].includes(m.compat?.macos), `${m.repo} compat.macos`);
+    assert.ok(['verified', 'known-issue', 'unverified', 'unsupported'].includes(m.compat?.linux), `${m.repo} compat.linux`);
+  }
 });

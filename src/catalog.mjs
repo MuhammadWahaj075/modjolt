@@ -24,17 +24,38 @@ export const refOf = (m) => `https://github.com/${m.repo}/tree/${pinOf(m).commit
 const OS = process.platform === 'darwin' ? 'macos' : process.platform === 'linux' ? 'linux' : process.platform;
 const OS_NAME = { macos: 'macOS', linux: 'Linux' }[OS] || OS;
 
-/** Ready to use on this system: marked ready, and this system's note does not say "not". */
+// How a mod stands on each system (catalog field compat): macOS native | vm (ModJolt's opt-in Linux VM on a Mac)
+// | unverified | unsupported; Linux verified | known-issue | unverified | unsupported.
+const COMPAT = {
+  native: 'verified on macOS',
+  vm: "verified in ModJolt's opt-in Linux VM on this Mac (needs Lima: brew install lima, then modjolt vm setup)",
+  verified: 'verified on Linux (Debian 13 VM, not real hardware)',
+  unverified: 'not yet verified here',
+  'known-issue': 'known issue here',
+  unsupported: 'not supported here',
+};
+export function compatHere(m) {
+  const c = m.compat && m.compat[OS];
+  if (c) return c;
+  const env = String((m.environments && m.environments[OS]) || '').trim();
+  if (OS === 'macos' && /^supported in ModJolt's Linux VM/.test(env)) return 'vm';
+  if (/^supported\b/.test(env)) return 'native';
+  if (/^verified\b/.test(env)) return 'verified';
+  if (/^not supported\b/.test(env)) return 'unsupported';
+  if (/^known issue\b/.test(env)) return 'known-issue';
+  return 'unverified';
+}
+
+/** Ready to use on this system: marked ready, and verified here (natively, in the Linux VM on a Mac, or on Linux). */
 export function readyHere(m) {
-  const env = m.environments && m.environments[OS];
-  return !!m.readyToUse && typeof env === 'string' && !/^not\b/i.test(env.trim());
+  return !!m.readyToUse && ['native', 'vm', 'verified'].includes(compatHere(m));
 }
 
 /** Short lines describing one catalog mod: what it is, the app version, readiness here, and the import. */
 export function describe(m) {
   const pin = pinOf(m);
   return [
-    `  - ${m.id}   for ${m.app}${pin.upstream ? ` ${pin.upstream}` : ''}   ready on ${OS_NAME}: ${readyHere(m) ? 'yes' : 'no'}${readyHere(m) ? '' : ` (${String(m.environments?.[OS] || 'not verified here').slice(0, 100)})`}`,
+    `  - ${m.id}   for ${m.app}${pin.upstream ? ` ${pin.upstream}` : ''}   ${OS_NAME}: ${readyHere(m) ? 'ready, ' : 'not ready: '}${COMPAT[compatHere(m)]}${readyHere(m) || compatHere(m) === 'unverified' && !m.environments?.[OS] ? '' : ` (${String(m.environments?.[OS] || '').slice(0, 120)})`}`,
     `      ${String(m.benefit || '').replace(/\s+/g, ' ').slice(0, 160)}`,
     `      ref: ${refOf(m)}`,
     `      modjolt import ${refOf(m)}`,

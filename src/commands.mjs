@@ -481,7 +481,8 @@ export async function save(a, out) {
       out.next = 'tell the user this mod cannot be verified on this Mac in this project (no browser where someone else\'s code is or was); do not change the code or the checks because of it';
       return;
     }
-    out.next = own.length ? (existing ? 'fix the code (not the saved checks), then: modjolt save' : 'fix the code, or the check if it is the check that is wrong (allowed until the mod is saved), then: modjolt save') : 'change the code so both mods work, then: modjolt save';
+    out.next = (own.length ? (existing ? 'fix the code (not the saved checks), then: modjolt save' : 'fix the code, or the check if it is the check that is wrong (allowed until the mod is saved), then: modjolt save') : 'change the code so both mods work, then: modjolt save'
+      ) + '   (to give up this change instead: modjolt discard, which returns to the last verified state)';
     return;
   }
 

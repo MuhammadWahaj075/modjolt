@@ -767,3 +767,20 @@ test('import: someone else\'s build command is shown in the approval as the one 
   assert.doesNotMatch(r2.out, /build command set from/);
   assert.notEqual(cfgOf(c).commands.build, cmd);
 });
+
+test('F-C010: a failed save names modjolt discard; discard is in --help and in the unsaved-changes NEXT; discard restores the verified state', () => {
+  const p = project('discardnamed');
+  ok(p.run('new', 'bad', 'A change whose check must fail.'));
+  ok(p.run('check', 'add', 'nope', 'false'));
+  fs.appendFileSync(path.join(p.root, 'README.md'), 'broken\n');
+  const r = p.run('save');
+  assert.equal(r.code, 1);
+  assert.match(r.out, /NEXT:.*modjolt discard/s);
+  const u = p.run('undo');
+  assert.notEqual(u.code, 0);
+  assert.match(u.out + u.err, /modjolt discard/);
+  ok(p.run('discard'));
+  assert.equal(sh(p.root, 'git status --porcelain'), '');
+  const h = spawnSync(process.execPath, [BIN, '--help'], { encoding: 'utf8' });
+  assert.match(h.stdout, /^ {2}modjolt discard\s+drop the open mod's unsaved changes/m);
+});

@@ -1,7 +1,7 @@
 {
   "name": "modjolt",
   "displayName": "ModJolt",
-  "version": "0.4.0-rc.4-cand.8",
+  "version": "0.4.0-rc.4-cand.9",
   "description": "Keep a change your coding agent makes to an open-source app as a mod you can re-check, share, and carry onto the next release. Nothing in the mod runs until you approve it.",
   "author": {
     "name": "Amit Spitzer",

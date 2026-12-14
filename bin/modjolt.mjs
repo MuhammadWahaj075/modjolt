@@ -28,6 +28,7 @@ const HELP = `modjolt — the features you want in open-source apps you use, mad
   modjolt check add <name> "<command>"        add a check to the open mod   (--net, --timeout <s>)
   modjolt check [mod]                         run checks
   modjolt save                                prove the mod works, keep the others working, record it
+  modjolt discard                             drop the open mod's unsaved changes: back to the last verified state
   modjolt edit <mod>                          extend a mod
   modjolt remove <mod>                        take a mod out
   modjolt update [version]                    move to a new release, carrying every mod

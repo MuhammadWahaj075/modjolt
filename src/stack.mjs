@@ -97,7 +97,7 @@ export function requireClean(root) {
   if (isDirty(root)) {
     throw new ApexError(
       'There are unsaved changes in the app.',
-      'modjolt save <mod-name>   to keep them as a mod, or discard them, then run this again',
+      'modjolt save <mod-name>   to keep them as a mod, or: modjolt discard   to drop them (back to the last verified state), then run this again',
     );
   }
 }
