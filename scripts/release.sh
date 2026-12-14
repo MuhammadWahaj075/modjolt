@@ -8,6 +8,7 @@ VERSION=$(node -p 'require("./package.json").version')
 OUT="${1:-dist}"
 NAME="modjolt-$VERSION"
 [ -z "$(git status --porcelain)" ] || { echo "✗ uncommitted changes: commit first, so the archive is exactly a commit" >&2; exit 1; }
+sh scripts/gen-plugin.sh --check >&2 || exit 1
 COMMIT=$(git rev-parse HEAD)
 STAGE=$(mktemp -d)
 mkdir "$STAGE/$NAME"
@@ -16,7 +17,7 @@ for f in LICENSE NOTICE SECURITY.md CHANGELOG.md CONTRIBUTING.md; do
   if git cat-file -e "$COMMIT:$f" 2>/dev/null; then EXTRA="$EXTRA $f"; fi
 done
 # shellcheck disable=SC2086
-git archive "$COMMIT" bin src skill examples spec docs package.json README.md install.sh $EXTRA | tar -x -C "$STAGE/$NAME"
+git archive "$COMMIT" .claude-plugin skills commands bin src skill examples spec docs package.json README.md install.sh $EXTRA | tar -x -C "$STAGE/$NAME"
 printf '%s\n' "$COMMIT" > "$STAGE/$NAME/COMMIT"
 mkdir -p "$OUT"
 # the same commit gives the same bytes: fixed owner, order and times

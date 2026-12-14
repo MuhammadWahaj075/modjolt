@@ -14,6 +14,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ApexError, git, readJson, secs, writeJson } from './util.mjs';
 import { approvalOf } from './trust.mjs';
+import { userCommand } from './brand.mjs';
 import { adir, compilerNote, finalRun, hasThirdParty, headSha, installRun, isDirty, loadMod, profileFor, runInstallSteps, unreviewed } from './project.mjs';
 import { pickPython, pythonUnchanged, sealPython } from './pyseal.mjs';
 import { runStep } from './checks.mjs';
@@ -50,7 +51,7 @@ export async function activate(root, cfg, { note = () => {} } = {}) {
   const waiting = (cfg.order || []).filter((id) => unreviewed(root, loadMod(root, id)));
   if (waiting.length) {
     throw new ApexError(`Not made the copy in use: ${waiting.map((x) => `"${x}"`).join(', ')} ${waiting.length > 1 ? 'were' : 'was'} saved or repaired while code from someone else could change files in this folder, so ${waiting.length > 1 ? 'they' : 'it'} may hold more than was meant. A person checks the change once, then it runs.`,
-      `ask the user to run in their own terminal:  cd ${root} && modjolt approve ${waiting.join(' ')}`, 2);
+      `ask the user to run in their own terminal:  cd ${root} && ${userCommand()} approve ${waiting.join(' ')}`, 2);
   }
   const sha = headSha(root);
   const cur = activeState(root);

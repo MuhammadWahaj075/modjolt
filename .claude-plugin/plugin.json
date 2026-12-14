@@ -1,0 +1,20 @@
+{
+  "name": "modjolt",
+  "displayName": "ModJolt",
+  "version": "0.4.0-rc.4-cand.6",
+  "description": "Keep a change your coding agent makes to an open-source app as a mod you can re-check, share, and carry onto the next release. Nothing in the mod runs until you approve it.",
+  "author": {
+    "name": "Amit Spitzer",
+    "url": "https://github.com/modjolt"
+  },
+  "homepage": "https://github.com/modjolt/modjolt",
+  "repository": "https://github.com/modjolt/modjolt",
+  "license": "Apache-2.0",
+  "keywords": [
+    "vibe-modding",
+    "open-source",
+    "mods"
+  ],
+  "documentationUrl": "https://github.com/modjolt/modjolt/blob/main/docs/QUICKSTART.md",
+  "supportUrl": "https://github.com/modjolt/modjolt/issues/new/choose"
+}

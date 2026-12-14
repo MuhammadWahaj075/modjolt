@@ -19,7 +19,7 @@ import { SIMULATION, agentContext, approvalOf, approvedHash, overlayPlanApproved
 import { loadOp, requireClean, requireNoOp, stackCommits, startOp } from './stack.mjs';
 import { OUTPUT_NAMES, activeHome, noSandboxWhy, sandboxKind } from './sandbox.mjs';
 import { checkOverlaySpec, describePlan, describeSpec, effectiveOverlay, overlayFromSpec, overlaySpec, planOverlay, planSpec, previewWith, stableJson } from './overlay.mjs';
-import { BRAND, officialTag, releaseHome, releaseRepo } from './brand.mjs';
+import { BRAND, officialTag, releaseHome, releaseRepo, userCommand } from './brand.mjs';
 import { nodeVersion as checksNode } from './prefetch.mjs';
 
 const MAX_BYTES = 20 * 1024 * 1024;
@@ -884,7 +884,7 @@ export async function importCmd(a, out) {
       out.lines.push('  (to read its code first: add --preview to the same import)');
       // F-C004: the exact two commands, the approval naming the mod(s) as the line above does
       out.lines.push(`  after that approval, the same import finishes it:  cd ${root} && ${BRAND.command} import ${shq(src)}`);
-      out.next = `show the user what it touches (above) and ask them to run, in their own terminal (not through you):  cd ${root} && ${process.env.MODJOLT_INVOKE || process.env.APEX_INVOKE || BRAND.command} approve ${ids.join(' ')}   then you run: ${BRAND.command} import ${shq(src)}`;
+      out.next = `show the user what it touches (above) and ask them to run, in their own terminal (not through you):  cd ${root} && ${userCommand()} approve ${ids.join(' ')}   then you run: ${BRAND.command} import ${shq(src)}`;
       out.code = 2;
       return;
     }
@@ -1047,7 +1047,7 @@ export async function approve(a, out) {
   if (why) {
     throw new ApexError(
       `Approval has to come from the user at their own keyboard, and ${why}. ModJolt refuses approvals it can tell come from an agent: approve in your own terminal.`,
-      `ask the user to open their own terminal (not the agent's) and run:  cd ${root} && ${process.env.MODJOLT_INVOKE || process.env.APEX_INVOKE || BRAND.command} approve ${ids.join(' ')}`,
+      `ask the user to open their own terminal (not the agent's) and run:  cd ${root} && ${userCommand()} approve ${ids.join(' ')}`,
       2,
     );
   }

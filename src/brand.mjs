@@ -24,3 +24,7 @@ import { fileURLToPath } from 'node:url';
 const VERSION = (() => { try { return JSON.parse(fs.readFileSync(fileURLToPath(new URL('../package.json', import.meta.url)), 'utf8')).version || ''; } catch { return ''; } })();
 export const releaseRepo = () => BRAND.releaseRepo || '';
 export const officialTag = () => (/^\d+\.\d+\.\d+(-rc\.\d+)?$/.test(VERSION) ? `v${VERSION}` : '');
+
+/** The command a person types in their own terminal (an approval): the full path when the agent's
+ * `modjolt` is not on their PATH (a Claude Code plugin install sets MODJOLT_INVOKE in bin/modjolt). */
+export const userCommand = () => process.env.MODJOLT_INVOKE || process.env.APEX_INVOKE || BRAND.command;

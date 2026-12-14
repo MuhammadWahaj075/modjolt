@@ -10,6 +10,7 @@ import { ApexError, execLogged, git, listFiles, readJson, secs, sha256, tail, wr
 import { adir, apexHome, atState, isDirty, loadMod, modDir, patchFile, treeSha } from './project.mjs';
 import { buildOutputsFor, markUntrusted, noSandboxWhy, safeEnv, sandboxed, sandboxKind, taintedProject, unsandboxed, zoneDir } from './sandbox.mjs';
 import { blockedAdvice, blockedWrites, leftoversBefore, retryWatcher } from './blocked.mjs';
+import { userCommand } from './brand.mjs';
 import { approvedHash, overlayPlanApproved } from './trust.mjs';
 import { planSpec } from './overlay.mjs';
 import { LABEL as VM_LABEL, vmVerdictFor } from './vm.mjs';
@@ -125,9 +126,9 @@ export const thirdParty = (mod) => !!mod.origin && !mod.origin.firstParty;
  * was screened, and updates have re-based its code since: it is fetched again and approved fresh.
  */
 export function approveStep(root, id) {
-  if (fs.existsSync(path.join(adir(root), 'inbox', 'pending', id))) return `modjolt approve ${id}`;
+  if (fs.existsSync(path.join(adir(root), 'inbox', 'pending', id))) return `${userCommand()} approve ${id}`;
   const src = loadMod(root, id).origin?.source;
-  return src ? `modjolt import '${src}' --replace   (it then asks for approval: modjolt approve)` : `modjolt remove ${id}   (its source is unknown, so it cannot be approved again)`;
+  return src ? `modjolt import '${src}' --replace   (it then asks for approval: ${userCommand()} approve)` : `modjolt remove ${id}   (its source is unknown, so it cannot be approved again)`;
 }
 
 /** Why nothing of the app may run now (an unapproved mod is in it, or someone else's code and no sandbox), or null. */

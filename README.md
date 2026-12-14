@@ -195,7 +195,7 @@ Give me pyenv/pyenv with this exact mod: https://github.com/modjolt/pyenv-pyproj
 
 Your agent verifies and installs ModJolt, downloads pyenv v2.9.0 into a new folder, fetches this mod, and shows you what it changes. **You approve it yourself, in your own Terminal window.** Nothing in the mod runs before that. Then the checks run. With `PYENV_PYPROJECT=1`, `pyenv version` names the Python it picked from `pyproject.toml`. Without that variable, pyenv behaves as it does today. `.python-version` still wins.
 
-**Want a different mod?** Every mod's page has its own copy-paste request, pinned to that exact mod. Want only ModJolt? Use the [install-only request](docs/QUICKSTART.md#install-only). New to this? The [step-by-step first-time guide](docs/QUICKSTART.md) walks through every screen.
+**Using the [Claude Code plugin](#claude-code-plugin)?** Then ModJolt is already installed and the request skips that part. **Want a different mod?** Every mod's page has its own copy-paste request, pinned to that exact mod. Want only ModJolt? Use the [install-only request](docs/QUICKSTART.md#install-only). New to this? The [step-by-step first-time guide](docs/QUICKSTART.md) walks through every screen.
 
 <details>
 <summary><strong>What you need, and how long it takes</strong></summary>
@@ -217,11 +217,26 @@ Your agent verifies and installs ModJolt, downloads pyenv v2.9.0 into a new fold
 
 You don't need an existing mod or anyone's permission. Two steps in Claude Code, with the same setup as [above](#before-you-start).
 
-**1. Install ModJolt only.** The same release checks as the request above, without any app or mod:
+<a name="claude-code-plugin"></a>**1. Install the ModJolt plugin** (recommended). In Claude Code, type:
+
+```text
+/plugin install modjolt --marketplace modjolt/modjolt
+```
+
+That is the whole install: the plugin brings ModJolt's skill and its `modjolt` command. It needs Node.js 20 or newer and git; if Node.js is missing, Claude tells you what to install. From then on you just ask Claude, as in step 2. (Installed it earlier from `modjolt/plugin`? That also works; it is the older name.)
+
+<details>
+<summary><strong>CLI only / other agents (advanced)</strong></summary>
+
+<br>
+
+Without the plugin, for the `modjolt` command in your own terminal or for other agents: install from the release with its `install.sh`. In Claude Code, this request does it with the same release checks as the request above:
 
 ```text
 Install ModJolt from its official release https://github.com/modjolt/modjolt/releases/tag/v0.4.0-rc.3 and, before installing, verify the release and the downloaded file with gh (gh release verify v0.4.0-rc.2 -R modjolt/modjolt, then gh release verify-asset v0.4.0-rc.2 <the file> -R modjolt/modjolt) and check the file against the release's published SHA-256 file. Stop if any check fails. Don't change my shell profile; tell me if a PATH change is needed.
 ```
+
+</details>
 
 **2. Describe your feature**, in your own words:
 
@@ -247,7 +262,7 @@ Update my customized app to the new release, keep my mods, and keep my current w
 
 Each mod's checks run again on the new version. If a check fails, your agent can help repair the mod; if it can't be verified, your working version stays.
 
-<sub>The Excalidraw request was tested end to end on a Mac with an earlier release (with 0.4.0-rc.2 see *Which systems*), and the install-only request uses the same release checks. The requests to create, build on and update are examples to adapt in your own words, not tested scripts. If the app already has a setting or plugin that does what you want, use that instead. Not every app or change fits: ModJolt is a public preview, tested on the setup above.</sub>
+<sub>The Excalidraw request was tested end to end on a Mac with an earlier release (with 0.4.0-rc.2 see *Which systems*), and the CLI-only install request uses the same release checks. The requests to create, build on and update are examples to adapt in your own words, not tested scripts. If the app already has a setting or plugin that does what you want, use that instead. Not every app or change fits: ModJolt is a public preview, tested on the setup above.</sub>
 
 ## The catalog
 

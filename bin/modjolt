@@ -1,0 +1,31 @@
+#!/bin/sh
+# The modjolt command when ModJolt is installed as a Claude Code plugin (Claude Code puts the
+# plugin's bin/ on its PATH), or run from a checkout. It only starts bin/modjolt.mjs with Node,
+# after checking that Node is there and new enough.
+self=$0
+while [ -L "$self" ]; do
+  link=$(readlink "$self")
+  case $link in /*) self=$link ;; *) self=$(dirname "$self")/$link ;; esac
+done
+dir=$(cd "$(dirname "$self")" && pwd -P) || exit 2
+min=$(sed -n 's/.*"node": *">= *\([0-9][0-9]*\).*/\1/p' "$dir/../package.json" | head -n 1)
+min=${min:-20}
+have=$(node --version 2>/dev/null) || have=""
+major=$(printf '%s' "$have" | sed -n 's/^v\([0-9][0-9]*\)\..*/\1/p')
+if [ -z "$major" ] || [ "$major" -lt "$min" ]; then
+  case $(uname -s 2>/dev/null) in
+    Darwin) how="brew install node" ;;
+    *) how="install your distribution's nodejs package, or Node.js from https://nodejs.org" ;;
+  esac
+  echo "modjolt: needs Node.js $min or newer (${have:+found $have}${have:-node not found on PATH}): $how, then try again" >&2
+  exit 2
+fi
+# what the person types in their own terminal (approvals) names this very command
+if [ -z "${MODJOLT_INVOKE:-}" ]; then
+  case $dir in
+    *[!A-Za-z0-9_./-]*) MODJOLT_INVOKE="'$dir/modjolt'" ;;
+    *) MODJOLT_INVOKE="$dir/modjolt" ;;
+  esac
+  export MODJOLT_INVOKE
+fi
+exec node "$dir/modjolt.mjs" "$@"

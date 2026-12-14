@@ -19,12 +19,30 @@ const LEGACY_MARK = '<!-- apex-mods -->';
 const LEGACY_BLOCKS = [['<!-- apex-mods:start -->', '<!-- apex-mods:end -->']];
 const ours = (t) => t.includes(MARK) || t.includes(LEGACY_MARK);
 
+const realOr = (p) => { try { return fs.realpathSync(p); } catch { return path.resolve(p); } };
+
+/**
+ * This installation is a Claude Code plugin: its root holds the plugin manifest and lies in Claude
+ * Code's plugins folder (~/.claude/plugins/…, or CLAUDE_CONFIG_DIR/plugins/…), or is the
+ * CLAUDE_PLUGIN_ROOT Claude Code names. The plugin then brings the skill and puts bin/modjolt on
+ * Claude's PATH, and its folder is replaced on every update.
+ */
+export function pluginInstall(root = path.resolve(here, '..')) {
+  const r = realOr(root);
+  if (!fs.existsSync(path.join(r, '.claude-plugin', 'plugin.json'))) return false;
+  if (process.env.CLAUDE_PLUGIN_ROOT && realOr(process.env.CLAUDE_PLUGIN_ROOT) === r) return true;
+  const bases = [path.join(os.homedir(), '.claude'), process.env.CLAUDE_CONFIG_DIR].filter(Boolean).map(realOr);
+  return bases.some((b) => r.startsWith(path.join(b, 'plugins') + path.sep)) || /[\\/]\.claude[\\/]plugins[\\/]/.test(r);
+}
+
 /** How an agent should invoke this very installation. */
 export function apexCommand() {
+  // the plugin's bin/ is on Claude Code's PATH; its own folder changes with every update
+  if (pluginInstall()) return BRAND.command;
   const bin = path.resolve(here, '..', 'bin', 'modjolt.mjs');
   const onPath = run('/bin/sh', ['-c', `command -v ${BRAND.command}`]).out.trim();
   try {
-    if (onPath && fs.realpathSync(onPath) === fs.realpathSync(bin)) return BRAND.command;
+    if (onPath && [bin, path.join(path.dirname(bin), BRAND.command)].some((b) => fs.realpathSync(onPath) === realOr(b))) return BRAND.command;
     // the user-level installer's launcher: it always runs the installed current version
     if (onPath && fs.readFileSync(onPath, 'utf8').includes('made by the modjolt installer')) return BRAND.command;
   } catch { /* fall through */ }
@@ -74,6 +92,11 @@ export function writeProjectAgentFiles(root) {
   }
   for (const [rel, make] of Object.entries(PROJECT_FILES)) {
     const f = path.join(root, rel);
+    // with the plugin, Claude Code already has the skill: a second copy in the app folder is ours to take away
+    if (rel.startsWith('.claude/') && pluginInstall()) {
+      try { if (ours(fs.readFileSync(f, 'utf8'))) { fs.rmSync(f); pruneEmpty(root, f); } } catch { /* not there */ }
+      continue;
+    }
     if (fs.existsSync(f) && !ours(fs.readFileSync(f, 'utf8'))) continue; // the app's own file
     if (git(root, ['ls-files', '--error-unmatch', rel], { ok: true }).code === 0) continue;
     fs.mkdirSync(path.dirname(f), { recursive: true });
@@ -143,6 +166,11 @@ export async function setup(a, out) {
     const old = claudeSkill('apex-mods');
     try { if (ours(fs.readFileSync(old, 'utf8'))) { fs.rmSync(old); try { fs.rmdirSync(path.dirname(old)); } catch { /* not empty */ } done.push(`Claude Code   replaced the skill an earlier version installed (${old})`); } } catch { /* not there */ }
     const cur = fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : null;
+    if (pluginInstall()) {
+      // the plugin brings the skill; a copy an earlier setup wrote would make Claude see two
+      if (cur !== null && ours(cur)) { fs.rmSync(f); try { fs.rmdirSync(path.dirname(f)); } catch { /* not empty */ } done.push(`Claude Code   the ModJolt plugin brings the skill; removed the copy an earlier setup installed (${f})`); }
+      else done.push(`Claude Code   the ModJolt plugin brings the skill (nothing written to ${path.dirname(path.dirname(f))})${cur !== null ? `; ${f} was not made by ${BRAND.product} and was left alone` : ''}`);
+    } else
     // a skill of the same name that someone else wrote is never replaced
     if (cur !== null && !ours(cur)) { // only the mark says it is ours (every version wrote it)
       done.push(`Claude Code   ! ${f} exists and was not made by ${BRAND.product}; left alone (the guide: ${apexCommand()} guide)`);

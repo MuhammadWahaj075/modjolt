@@ -1,0 +1,15 @@
+{
+  "name": "modjolt",
+  "description": "Vibe modding: keep an agent's change to an everyday open-source app as a mod you can re-check, share, and update.",
+  "owner": {
+    "name": "Amit Spitzer",
+    "url": "https://github.com/modjolt"
+  },
+  "plugins": [
+    {
+      "name": "modjolt",
+      "source": "./",
+      "description": "Keep a change your coding agent makes to an open-source app as a mod you can re-check, share, and carry onto the next release. Nothing in the mod runs until you approve it."
+    }
+  ]
+}

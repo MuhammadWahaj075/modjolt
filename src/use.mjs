@@ -10,6 +10,7 @@ import { loadCfg, loadMod, requireRoot, saveCfg, treeSha, isDirty } from './proj
 import { approveStep, isApproved, modState, overlayPlansWaiting } from './checks.mjs';
 import { activate, activeLine, currentLink, deactivate } from './activate.mjs';
 import { taintedProject } from './sandbox.mjs';
+import { userCommand } from './brand.mjs';
 import { loadOp } from './stack.mjs';
 import { runChecks } from './checks.mjs';
 import { describePlan, installOverlay, installedVersion, overlayLine, planOverlay, recoverOverlay, removeOverlay, rootsOf } from './overlay.mjs';
@@ -324,7 +325,7 @@ async function useOverlay(root, cfg, a, out) {
   if (waiting.length) throw approvalNeeded(root, waiting);
   // and only with the file-by-file plan the person approved: a root, a strategy, an executable flag or the version changed since asks again
   const plans = overlayPlansWaiting(root, cfg);
-  if (plans.length) throw new ApexError(`The plan for writing ${plans.map((x) => `"${x.id}"`).join(', ')} into the user's own configuration is not the one the user approved (a root, a file's strategy, an executable flag or the version command was changed since, or it was never shown to them). Nothing was written.`, `ask the user to run, in their own terminal (not through you): cd ${root} && modjolt approve ${plans.map((x) => x.id).join(' ')}   (it shows the plan as it is now)   then: modjolt use --overlay`, 2);
+  if (plans.length) throw new ApexError(`The plan for writing ${plans.map((x) => `"${x.id}"`).join(', ')} into the user's own configuration is not the one the user approved (a root, a file's strategy, an executable flag or the version command was changed since, or it was never shown to them). Nothing was written.`, `ask the user to run, in their own terminal (not through you): cd ${root} && ${userCommand()} approve ${plans.map((x) => x.id).join(' ')}   (it shows the plan as it is now)   then: modjolt use --overlay`, 2);
   // verified on exactly this code: every check of every mod passes (remembered passes count; nothing is installed on a failure)
   const res = await runChecks(root, cfg, cfg.order);
   const bad = Object.entries(res).flatMap(([id, rs]) => rs.filter((r) => r.status !== 'pass').map((r) => `${id}/${r.name} (${r.status}${r.reason ? `: ${r.reason}` : ''})`));

@@ -11,7 +11,7 @@ This guide assumes you have never used git or ModJolt. You talk to Claude Code i
 - **Node.js 20, 22 or 24.** Check: in Terminal, `node --version`. If it is missing or older, install the LTS version from https://nodejs.org. Node 25 and newer are not supported in this preview: they no longer include Corepack, which some web apps (Excalidraw, for one) need. This guide's pyenv request does not need Corepack.
 - **git.** Check: `git --version`. If macOS offers to install the "command line developer tools", accept.
 - A few hundred MB free and a network connection for this request. A large web app is a different size: one Excalidraw journey used about 8.5 GB, and that mod does not finish on a Mac in this release. Chrome is only for those browser checks.
-- **The GitHub command-line tool, signed in to any free GitHub account**, to verify that the release came from `github.com/modjolt/modjolt` (GitHub only checks attestations for signed-in users, even on public repositories). In Terminal: `brew install gh` (or see https://cli.github.com), then `gh auth login` and follow the prompts. No access to ModJolt's repositories is needed.
+- **Only for the CLI-only install: the GitHub command-line tool, signed in to any free GitHub account**, to verify that the release came from `github.com/modjolt/modjolt` (GitHub only checks attestations for signed-in users, even on public repositories). In Terminal: `brew install gh` (or see https://cli.github.com), then `gh auth login` and follow the prompts. No access to ModJolt's repositories is needed.
 
 Plan on about a minute of machine time for this pyenv request, plus the time you spend reading the change. Measured on 2026-12-13 from a clean home on an Apple silicon Mac, internal disk: under half a minute to the approval prompt, then about 40 seconds of checks after you approve. An Excalidraw request is the long one (about 40 to 55 minutes on an external USB SSD in an earlier measurement) and, on a Mac, it stops after approval in this release.
 
@@ -25,11 +25,19 @@ In Terminal:
 mkdir -p ~/modjolt-trial && cd ~/modjolt-trial && claude
 ```
 
+Then install ModJolt as a Claude Code plugin (recommended; once per machine). Type in Claude Code:
+
+```text
+/plugin install modjolt --marketplace modjolt/modjolt
+```
+
+The plugin brings ModJolt's skill and its `modjolt` command; nothing else to set up. If Node.js is missing or too old, Claude says so and what to install. (`modjolt/plugin` also works; it is the older name.)
+
 ## 2. Paste the request
 
 Paste the request from the page of the mod you want (each mod's page has its own), or the one in the [README](../README.md#try-a-mod), and press Return. Claude Code asks your permission before it runs commands; read what it wants to run and allow it.
 
-It will:
+It will (with the plugin installed, it skips steps 1 and 2):
 
 1. download ModJolt from its official GitHub release, check GitHub's attestations for the release and the file, and check the file's SHA-256 against the value in the request (stop if any of them fails),
 2. install it for your user only (no password, nothing outside your home folder),
@@ -43,6 +51,8 @@ The mods are someone else's code. Nothing of them runs until **you** approve the
 ```bash
 cd ~/modjolt/pyenv && ~/.local/bin/modjolt approve pyproject
 ```
+
+(With the plugin, the command starts with the full path of the plugin's `modjolt`, because your own Terminal does not have it on its PATH. Paste it exactly as shown.)
 
 Open a **new** Terminal window (Terminal menu: Shell → New Window), paste that command there and press Return. It lists every file the mods change, every line they add and every command their checks run. Read it. If you are happy, type exactly what it asks you to type and press Return. If not, type anything else: nothing will have run.
 
@@ -80,7 +90,9 @@ Note where it stopped and what it said, in your own words. Do not send passwords
 
 ## Install only
 
-To install ModJolt without any mod, paste this into Claude Code:
+In Claude Code, the plugin is all you need: `/plugin install modjolt --marketplace modjolt/modjolt`, then ask Claude.
+
+**CLI only / other agents (advanced):** to install the `modjolt` command for your own terminal or for other agents, from the release with its `install.sh`, paste this into Claude Code:
 
 ```text
 Install ModJolt from its official release https://github.com/modjolt/modjolt/releases/tag/v0.4.0-rc.3 and, before installing, verify the release and the downloaded file with gh (gh release verify v0.4.0-rc.2 -R modjolt/modjolt, then gh release verify-asset v0.4.0-rc.2 <the file> -R modjolt/modjolt) and check the file against the release's published SHA-256 file. Stop if any check fails. Don't change my shell profile; tell me if a PATH change is needed.
