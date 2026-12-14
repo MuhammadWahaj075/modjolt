@@ -232,7 +232,7 @@ test('an export says which of the app\'s dependencies the mod changes, and that 
   assert.doesNotMatch(md, /with no install scripts/);
   // F-C002: a non-Node app whose recorded evidence still names a Node (the CLI's): the platform only, never that Node
   const rust = modReadme({ id: 'm', app: 'sharkdp/fd', files: ['src/main.rs'], requires: [], setup: { install: 'cargo build' }, evidence: { state: 'verified', on: { version: 'v10.5.2', node: '25.1.0', os: 'darwin-arm64', date: '2026-12-14' } } }, 'x', { node: undefined });
-  assert.match(rust, /\| macOS \| Native host\. Not checked on this exact code\. \| Code: v10\.5\.2, mod content `not recorded`\. Environment: macOS \(Apple silicon\), on the host\. Checks: not recorded\. Date: not recorded\. \|/, 'an older record: the platform only, its export date never shown as a check date');
+  assert.match(rust, /Check record: Code: v10\.5\.2, mod content `not recorded`\. Environment: not recorded\. Checks: not recorded\. Date: not recorded\./, 'an older record: no environment or result claimed, its export date never shown as a check date');
   assert.doesNotMatch(app(rust), /Node|2026-12-14/);
   assert.doesNotMatch(modReadme({ id: 'm', app: 'a/b', files: ['x.js'], requires: [], setup: { install: 'npm ci' }, evidence: { on: { os: 'linux-x64' } } }, 'x'), /Node \?/, 'no Node recorded: none invented');
   assert.doesNotMatch(modReadme({ id: 'm', app: 'a/b', files: ['x.go'], requires: [] }, 'x'), /Dependencies:/, 'none: nothing invented');

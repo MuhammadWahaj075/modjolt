@@ -24,7 +24,7 @@ import { agentContext, markPublishApprovalUsed, publishApproval, recordPublishAp
 import { adir, checkId, loadCfg, requireRoot } from './project.mjs';
 import { requireNoOp } from './stack.mjs';
 import { PUBLISHING, exportCmd, hashOfDir } from './share.mjs';
-import { anonymouslyPublic, ghRepoOf, hasMarkers, mergeReadme, unrelatedFiles } from './package.mjs';
+import { anonymouslyPublic, ghRepoOf, hasMarkers, mergeReadme, recordOf, statusBanner, unrelatedFiles } from './package.mjs';
 import { BRAND } from './brand.mjs';
 
 const NAME_RE = /^[A-Za-z0-9._-]{1,100}$/;
@@ -94,7 +94,7 @@ function planOf(root, cfg, id, a, acct, exp, remote = null) {
   const evidence = (readJson(path.join(exp, 'evidence.json'), {})?.approved || []).filter((e) => e?.approved === true && typeof e.file === 'string' && fs.existsSync(path.join(exp, e.file)))
     .map((e) => ({ path: e.file, size: fs.statSync(path.join(exp, e.file)).size, sha256: sha256(fs.readFileSync(path.join(exp, e.file))), alt: e.alt || '' }));
   const files = listFiles(exp).sort().map((f) => ({ f, sha: sha256(fs.readFileSync(path.join(exp, f))).slice(0, 16) }));
-  const plan = { owner: acct.login, ownerId: String(acct.id), name, visibility, topics, description, mod: id, hash: mod.hash, app, base: mod.base?.ref, author: mod.author || null, requires: mod.requires || [], licenseChecked: !!a['license-checked'], files, evidence, state: mod.evidence?.state || 'unknown', remoteHead: remote?.head || null, removes: remote?.head ? remoteFiles(path.join(path.dirname(exp), 'repo'), remote.head).filter((f) => !files.some((x) => x.f === f)) : [] };
+  const plan = { owner: acct.login, ownerId: String(acct.id), name, visibility, topics, description, mod: id, hash: mod.hash, app, base: mod.base?.ref, author: mod.author || null, requires: mod.requires || [], licenseChecked: !!a['license-checked'], files, evidence, state: recordOf(mod).status, checkedOn: recordOf(mod).exact ? { commit: recordOf(mod).commit, content: recordOf(mod).content, date: recordOf(mod).date } : null, remoteHead: remote?.head || null, removes: remote?.head ? remoteFiles(path.join(path.dirname(exp), 'repo'), remote.head).filter((f) => !files.some((x) => x.f === f)) : [] };
   plan.digest = sha256(JSON.stringify(plan));
   plan.id = plan.digest.slice(0, 12);
   return plan;
@@ -357,7 +357,8 @@ export async function publish(a, out) {
     if (plan.remoteHead) out.lines.push(`  on top of:   main at ${plan.remoteHead.slice(0, 12)} on GitHub; the creator's README text outside ModJolt's markers is kept`);
     if (plan.removes.length) out.lines.push(`  ! removes:   ${plan.removes.join(', ')} (on GitHub now, not part of the mod's package; keep a copy if they matter)`);
     out.lines.push(...exportLines.filter((l) => /^  page: |^  a published mod may already/.test(l)).map((l) => l.replace(/^  page: /, '  page:        ')));
-    if (!['verified', 'vm-verified'].includes(plan.state)) out.lines.push(`  ! the mod is NOT VERIFIED (${String(plan.state).toUpperCase()}); its page says so in its first lines.`);
+    // the same state as status, the page and the description (checks.mjs verification)
+    if (!['verified', 'vm-verified'].includes(plan.state)) out.lines.push(`  ! ${statusBanner(recordOf(readJson(path.join(exp, 'mod.json'), {}))).replace(/\*\*/g, '')} Its page says so under its title, and its checks table shows no pass it does not have.`);
     out.lines.push(`  then:        a second commit adds the mod's pinned link to its README; the link printed at the end is pinned to the first commit, so it never changes`);
     out.lines.push(...exportLines.filter((l) => /licen[cs]e|screened|builds on/.test(l)));
     if (block.length) {

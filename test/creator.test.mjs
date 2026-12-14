@@ -77,7 +77,8 @@ test('creator 1, 4, 6, 10: a local-only package without GitHub: page in the offi
   assert.match(nr.out, /Not checked on this exact code: the page says so/);
   const mdn = read(TMP, 'pkg-norecord', 'README.md');
   assert.match(mdn, /\*\*Not checked on this exact code\.\*\*/);
-  assert.match(mdn, /\| (macOS|Linux) \| Native host\. Not checked on this exact code\. \| Code: v1\.0 \(`[0-9a-f]{12}`\), mod content `[0-9a-f]{12}`\. Environment: [^|]+, on the host\. Checks: not checked on this exact code\. Date: not recorded\. \|/);
+  assert.match(mdn, /\| macOS \| Not recorded\. \| Not recorded\. \|\n\| Linux \| Not recorded\. \| Not recorded\. \|\n\nCheck record: Code: commit `[0-9a-f]{12}` \(from tag `v1\.0`\), mod content `[0-9a-f]{12}`\. Environment: not recorded\. Checks: not checked on this exact code\. Date: not recorded\./);
+  assert.doesNotMatch(mdn, /passed|proof:|guard:/, 'no saved pass is shown for code that was not checked (F-C014)');
   assert.equal(JSON.parse(read(TMP, 'pkg-norecord', 'mod.json')).evidence.on.date, undefined, 'never the export date');
   assert.match(JSON.parse(read(TMP, 'pkg-norecord', 'mod.json')).listing.description, /Not checked on this exact code\.$/);
   fs.renameSync(path.join(q.root, '.apex', 'cache.json.away'), path.join(q.root, '.apex', 'cache.json'));
@@ -109,7 +110,7 @@ test('creator 1, 4, 6, 10: a local-only package without GitHub: page in the offi
   assert.deepEqual(rec.checks.map((c) => [c.name, c.result]), [['double', 'pass'], ['count', 'pass']]);
   assert.equal(rec.env.where, 'host');
   assert.match(md, /\| \| Application runtime \| Check record \|/);
-  assert.match(md, /\| (macOS|Linux) \| Native\. The checks ran the app on the host\. \| Code: v1\.0 \(`[0-9a-f]{12}`\), mod content `[0-9a-f]{12}`\. Environment: [^|]+, on the host\. Checks: double passed, count passed\. Date: \d{4}-\d\d-\d\d\. ModJolt \S+ \|/);
+  assert.match(md, /\| (macOS|Linux) \| Native\. The checks ran the app on the host\. \| Code: commit `[0-9a-f]{12}` \(from tag `v1\.0`\), mod content `[0-9a-f]{12}`\. Environment: [^|]+, on the host\. Checks: double passed, count passed\. Date: \d{4}-\d\d-\d\d\. ModJolt \S+ \|/);
   assert.match(md, /\| (Linux|macOS) \| Not recorded\. \| Not recorded\. \|/);
   assert.match(md, /## Use\n\n\*\*1\.\*\* Once, in Claude Code:\n\n```text\n\/plugin install modjolt --marketplace modjolt\/modjolt\n```/);
   assert.match(md, /ModJolt is tested with Node\.js 20, 22 and 24\./);
@@ -245,7 +246,8 @@ test('creator 5, 10: a mod built on others lists them pinned and credited; an un
   const meta = JSON.parse(read(dest, 'mod.json'));
   assert.deepEqual(meta.requires.map((x) => [x.id, x.source, x.hash, x.author]), [['double', `https://github.com/ada/counter-double/tree/${'c'.repeat(40)}`, 'd'.repeat(64), 'Ada']]);
   const md = read(dest, 'README.md');
-  assert.match(md, /It needs \[`double`\]\(https:\/\/github\.com\/ada\/counter-double\/tree\/c{40}\) by Ada, pinned to `d{12}`/);
+  assert.match(md, /It needs \[`double`\]\(https:\/\/github\.com\/ada\/counter-double\/tree\/c{40}\) by Ada, at commit `c{40}` \(mod content `d{12}`\)/);
+  assert.doesNotMatch(md, /pinned to `d/, 'a content hash is never called a pin');
   assert.match(md, /- Builds on: \[`double`\]\(https:\/\/github\.com\/ada\/counter-double\/tree\/c{40}\) by Ada/);
   // reachable again: no warning
   fs.mkdirSync(path.join(API, 'repos', 'ada'), { recursive: true });
@@ -295,7 +297,8 @@ test('creator 7: a re-exported official mod links to the official original and i
   assert.match(md, /\*\*Sam\*\*\n\nA community mod\. Not reviewed by ModJolt\. Not endorsed by pyenv\.\n\nBased on the official ModJolt mod \[modjolt\/pyenv-pyproject\]\(https:\/\/github\.com\/modjolt\/pyenv-pyproject\/tree\/e{40}\/pyproject\) at `e{40}`\. This page and its package are not official\./);
   // an older record kept the export's date, not the check's: the page never presents it as a check date
   assert.match(md, /\*\*Not checked on this exact code \(no check record with its own date\)\.\*\*/);
-  assert.match(md, /\| macOS \| Native host\. Not checked on this exact code\. \| Code: v2\.9\.0 \(`f{12}`\), mod content `a{12}`\. Environment: macOS \(Apple silicon\), on the host\. Checks: not recorded\. Date: not recorded\. \|/);
+  assert.match(md, /\| macOS \| Not recorded\. \| Not recorded\. \|[\s\S]*Check record: Code: commit `f{12}` \(from tag `v2\.9\.0`\), mod content `a{12}`\. Environment: not recorded\. Checks: not recorded\. Date: not recorded\./);
+  assert.match(md, /\| `p` \| not checked on this exact code \|/, 'the saved proof list of an older record is not a result (F-C014)');
   assert.doesNotMatch(md, /2026-12-13/);
   assert.match(md, /\*\*2\.\*\* There is no link to paste\. The request appears when the mod is published\./, 'unpublished: no request, no pin of its own');
   assert.match(md, /- Upstream: \[pyenv\/pyenv\]\(https:\/\/github\.com\/pyenv\/pyenv\)/, 'no .git in the upstream link');

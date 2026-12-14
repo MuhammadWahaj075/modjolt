@@ -357,19 +357,56 @@ export function knownGreen(root, mod) {
 }
 
 /**
- * When every check of the mod last passed on exactly this code (the tree as it is now, with this mod and the
- * ones below it): { date, checks: [names] }, or null when that is not known (not run on this exact code).
- * The date is the check's own, never the date something is exported.
+ * THE state of a mod's verification, for every output that states it (status, export record, README, listing,
+ * publish plan): one place, so they cannot disagree (F-C014).
+ *   status: verified | vm-verified | not-checked | failed | not-verified | no-checks
+ *   exact:  a run of the checks on exactly the code here now is known (the results cache, keyed by tree)
+ *   checks: [{ name, role: proof|guard|unsettled|null, result: pass|fail|null }]: roles and results only for a run on
+ *           exactly this code; otherwise null, and the saved proof history is carried apart (history), never as a result
+ *   date:   that run's own date (never an export's), or null
  */
-export function exactCheck(root, mod) {
-  if (!mod.checks.length || isDirty(root)) return null;
-  const tree = treeSha(root);
-  const cache = readJson(cacheFile(root), {});
-  const lock = checksHash(root, mod);
-  const hits = mod.checks.map((c) => cache[cacheKey(tree, mod, c, lock, root)]);
-  if (hits.some((h) => !h || !h.at)) return null;
-  return { date: new Date(Math.max(...hits.map((h) => h.at))).toISOString().slice(0, 10), checks: mod.checks.map((c) => c.name) };
+export function verification(root, mod) {
+  const st = modState(root, mod);
+  const history = { state: st.state, proven: st.names.vmProven ? [...new Set([...st.names.proven, ...st.names.vmProven])] : st.names.proven, guards: st.names.vmGuards ? [...new Set([...st.names.guards, ...st.names.vmGuards])] : st.names.guards };
+  const roleOf = (n) => (history.proven.includes(n) ? 'proof' : history.guards.includes(n) ? 'guard' : 'unsettled');
+  const host = { os: process.platform, arch: process.arch, where: 'host' };
+  if (!mod.checks.length) return { status: 'no-checks', state: st.state, exact: false, date: null, env: null, checks: [], history, st };
+  // a VM verdict holds only for exactly the code here now (vmVerdictFor is keyed by it)
+  if (st.state === 'vm-verified') {
+    return { status: 'vm-verified', state: st.state, exact: true, date: st.vm?.at ? String(st.vm.at).slice(0, 10) : null, env: { os: 'linux', arch: 'arm64', where: 'linux-vm', osVersion: 'Debian 13' },
+      checks: mod.checks.map((c) => ({ name: c.name, role: roleOf(c.name), result: 'pass' })), history, st };
+  }
+  // the newest result of each check on exactly this tree: a pass, a clear failure, or none
+  let results = mod.checks.map(() => null);
+  let ats = [];
+  if (!isDirty(root)) {
+    const tree = treeSha(root);
+    const cache = readJson(cacheFile(root), {});
+    const lock = checksHash(root, mod);
+    results = mod.checks.map((c) => {
+      const k = cacheKey(tree, mod, c, lock, root);
+      const p = cache[k]?.at || 0;
+      const f = cache[`F:${k}`]?.at || 0;
+      if (!p && !f) return null;
+      ats.push(Math.max(p, f));
+      return f > p ? 'fail' : 'pass';
+    });
+  }
+  const failed = results.includes('fail');
+  const exact = failed || results.every((r) => r === 'pass');
+  if (!exact) ats = [];
+  const date = ats.length ? new Date(Math.max(...ats)).toISOString().slice(0, 10) : null;
+  let status;
+  if (failed) status = 'failed';
+  else if (['partly', 'incomplete', 'unverified', 'broken'].includes(st.state)) status = 'not-verified';
+  else if (!exact) status = 'not-checked';
+  else status = 'verified';
+  const checks = mod.checks.map((c, i) => (exact ? { name: c.name, role: roleOf(c.name), result: results[i] } : { name: c.name, role: null, result: null }));
+  return { status, state: st.state, exact, date, env: exact ? host : null, checks, history, st };
 }
+
+/** The word status shows for a verification: the saved proof history's word only when it holds for this code. */
+export const statusWord = (v) => (v.status === 'failed' ? 'FAILED' : v.status === 'not-checked' ? 'NOT CHECKED' : stateWord(v.st));
 
 export const failures = (results) =>
   Object.entries(results).flatMap(([id, list]) => list.filter((r) => r.status !== 'pass').map((r) => ({ id, ...r })));

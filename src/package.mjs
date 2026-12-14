@@ -48,28 +48,58 @@ const NOT_VERIFIED_WHY = {
 };
 export const notVerifiedWhy = (s) => NOT_VERIFIED_WHY[s] || `its record says ${String(s || 'nothing').toUpperCase()}`;
 
-/** The record as a mod.json carries it (evidence.record), or one built from an older mod.json's fields. */
+/**
+ * The record as a mod.json carries it (evidence.record), with its status: the one state every part of a page reads
+ * (checks.mjs verification). An older record (0.4.0-rc.5-cand.3 and before, or none) never held a run on exactly
+ * its code apart from the saved proof history: it is "not checked on this exact code" (or not verified), and its
+ * checks have no results.
+ */
 export function recordOf(meta) {
   const ev = meta.evidence || {};
-  if (ev.record) return ev.record;
+  const vSt = (s) => (['partly', 'incomplete', 'unverified', 'broken'].includes(s) ? 'not-verified' : null);
+  if (ev.record?.status) return { ...ev.record, state: ev.record.state || ev.state };
+  if (ev.record) {
+    const r = ev.record;
+    const exact = !!r.exact && Array.isArray(r.checks);
+    return { ...r, exact, checks: exact ? r.checks : null, env: exact ? r.env : null, state: ev.state, status: vSt(ev.state) || (exact ? (r.checks.every((c) => c.result === 'pass') ? (ev.state === 'vm-verified' ? 'vm-verified' : 'verified') : 'failed') : 'not-checked') };
+  }
   const on = ev.on || {};
-  const vm = on.platform === 'linux-vm';
-  // an older record (0.4.0-rc.4 and before) never stored the check's own date apart from the export's: not recorded
   return { ref: on.version || meta.base?.ref || null, commit: on.commit || meta.base?.sha || null, content: meta.hash || null,
-    env: on.os ? { os: vm ? 'linux' : String(on.os).split('-')[0], arch: vm ? 'arm64' : String(on.os).split('-')[1], where: vm ? 'linux-vm' : 'host', osVersion: on.osVersion } : null,
-    checks: null, date: null, exact: false, legacy: true };
+    // where it was exported is not where (or whether) its checks ran: no environment is claimed for such a record
+    env: null, checks: null, date: null, exact: false, legacy: true, state: ev.state, status: (meta.checks || []).length ? vSt(ev.state) || 'not-checked' : 'no-checks' };
+}
+
+/** The one line under the title for a state that is not a pass on exactly this code (null for one that is). */
+export function statusBanner(rec) {
+  switch (rec.status) {
+    case 'verified': case 'vm-verified': return null;
+    case 'failed': return `**Failed on this exact code:** ${(rec.checks || []).filter((c) => c.result === 'fail').map((c) => `\`${c.name}\``).join(', ')}${rec.date ? ` (${rec.date})` : ''}.`;
+    case 'not-verified': return `**Not verified:** ${notVerifiedWhy(rec.state)}.`;
+    case 'no-checks': return '**No checks.** Nothing about its behaviour was checked.';
+    default: return `**Not checked on this exact code${rec.legacy ? ' (no check record with its own date)' : ''}.**`;
+  }
+}
+
+/** What one check shows, from the record alone: a result only for a run on exactly this code. */
+export function checkShows(rec, name) {
+  const c = rec.exact ? (rec.checks || []).find((x) => x.name === name) : null;
+  if (!c || !c.result) return 'not checked on this exact code';
+  if (c.result === 'fail') return 'failed on this exact code';
+  if (c.role === 'proof') return 'proof: failed without the mod, passed with it';
+  if (c.role === 'guard') return 'guard: passed with and without the mod';
+  return 'passed; not settled (no clear answer without the mod)';
 }
 
 const NR = 'not recorded';
-/** The four fields as a sentence each: Code (exact content), Environment, Checks and results, Date (the check's own). */
+/** The four fields as a sentence each: Code (the commit first), Environment, Checks and results, Date (the check's own). */
 export function recordText(rec, meta) {
-  const code = rec.ref || rec.commit || rec.content
-    ? `${rec.ref || NR}${rec.commit ? ` (\`${String(rec.commit).slice(0, 12)}\`)` : ''}, mod content \`${rec.content ? String(rec.content).slice(0, 12) : NR}\``
+  const code = rec.commit || rec.ref || rec.content
+    ? `${rec.commit ? `commit \`${String(rec.commit).slice(0, 12)}\`${rec.ref && !/^[0-9a-f]{7,40}$/.test(rec.ref) ? ` (from ${rec.refKind || (/^v?\d/.test(rec.ref) ? 'tag' : 'branch')} \`${rec.ref}\`)` : ''}` : `${rec.ref || NR}`}, mod content \`${rec.content ? String(rec.content).slice(0, 12) : NR}\``
     : NR;
   const env = rec.env ? `${systemName({ os: `${rec.env.os}-${rec.env.arch}`, osVersion: rec.env.osVersion }) || NR}, ${rec.env.where === 'linux-vm' ? "inside ModJolt's Linux VM on a Mac" : 'on the host'}` : NR;
   let checks;
   if (!rec.exact) checks = rec.legacy ? NR : 'not checked on this exact code';
-  else checks = (rec.checks || []).map((c) => `${c.name} ${c.result === 'pass' ? 'passed' : c.result}`).join(', ') || NR;
+  else checks = (rec.checks || []).map((c) => `${c.name} ${c.result === 'pass' ? 'passed' : c.result === 'fail' ? 'FAILED' : NR}`).join(', ') || NR;
   const by = meta?.madeWith && rec.exact ? ` ${BRAND.product} ${meta.madeWith}.` : '';
   return `Code: ${code}. Environment: ${env}. Checks: ${checks}. Date: ${rec.exact && rec.date ? rec.date : NR}.${by}`;
 }
@@ -115,8 +145,10 @@ export function listing(meta, { language = null, kind = null } = {}) {
     .map(topicOf).filter((t, i, all) => t && all.indexOf(t) === i).slice(0, 20);
   const rec = recordOf(meta);
   let runtime;
-  if (!verifiedState(meta.evidence?.state)) runtime = `Not verified: ${notVerifiedWhy(meta.evidence?.state)}.`;
-  else if (!rec.exact) runtime = 'Not checked on this exact code.';
+  if (rec.status === 'failed') runtime = 'Its checks failed on this exact code.';
+  else if (rec.status === 'not-verified') runtime = `Not verified: ${notVerifiedWhy(rec.state)}.`;
+  else if (rec.status === 'no-checks') runtime = 'No checks.';
+  else if (rec.status === 'not-checked' || !rec.exact) runtime = 'Not checked on this exact code.';
   else if (rec.env?.where === 'linux-vm') runtime = "Checked in ModJolt's Linux VM on a Mac; not a native Mac check.";
   else if (rec.env?.os === 'darwin') runtime = 'Runs on macOS. Linux not recorded.';
   else if (rec.env?.os === 'linux') runtime = 'Runs on Linux. macOS not recorded.';

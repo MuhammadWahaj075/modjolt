@@ -14,7 +14,7 @@ import {
   DEPENDENCY_FILE, ID_RE, adir, apexHome, checkId, findRoot, loadCfg, loadMod, modDir, ownContentHash, readIntent, requireRoot, saveCfg, saveMod, unreviewed,
 } from './project.mjs';
 import { byName, catalogMods, describe as describeCatalogMod, refOf as refOfCatalog } from './catalog.mjs';
-import { approveStep, exactCheck, isApproved, lockedChanges, modState, overlayPlansWaiting, proofOf, unsettledLines } from './checks.mjs';
+import { approveStep, isApproved, verification, lockedChanges, modState, overlayPlansWaiting, proofOf, unsettledLines } from './checks.mjs';
 import { IMAGE as VM_IMAGE, LABEL as VM_LABEL, vmReady } from './vm.mjs';
 import { SIMULATION, agentContext, approvalOf, approvedHash, overlayPlanApproved, recordApprovals, recordOverlayPlanApprovals } from './trust.mjs';
 import { loadOp, requireClean, requireNoOp, stackCommits, startOp } from './stack.mjs';
@@ -23,7 +23,7 @@ import { checkOverlaySpec, describePlan, describeSpec, effectiveOverlay, overlay
 import { BRAND, releaseHome, userCommand } from './brand.mjs';
 import { nodeVersion as checksNode } from './prefetch.mjs';
 import {
-  COMMUNITY, FOOTER, INSTALL, anonymouslyPublic, appLanguage, ghRepoOf, listing, mergeReadme, modKind, notVerifiedWhy, recordOf, recordText, requestTail, GENERATED_START, GENERATED_END, testedNode, unmark, unrelatedFiles, upstreamLink, upstreamName, verifiedState,
+  COMMUNITY, FOOTER, INSTALL, anonymouslyPublic, appLanguage, checkShows, ghRepoOf, listing, statusBanner, mergeReadme, modKind, notVerifiedWhy, recordOf, recordText, requestTail, GENERATED_START, GENERATED_END, testedNode, unmark, unrelatedFiles, upstreamLink, upstreamName, verifiedState,
 } from './package.mjs';
 
 const MAX_BYTES = 20 * 1024 * 1024;
@@ -78,19 +78,20 @@ function exportable(root, cfg, id, { author, title } = {}) {
     const src = publicSource(parent ? parent.origin?.source : r.source);
     return { id: rid, ...(parent ? { hash: pinOf(root, rid) } : r.hash ? { hash: r.hash } : {}), ...(src ? { source: src } : {}), ...(parent?.author ? { author: parent.author } : {}) };
   });
-  const st = modState(root, mod);
+  // THE verification state (checks.mjs): the record, the README, the listing and the plan all read it alone
+  const v = verification(root, mod);
+  const st = v.st;
   // a Node version only for a Node app, and then the Node its checks run with (the one on PATH), not the CLI's (F-C002)
   const nodeApp = fs.existsSync(path.join(root, 'package.json')) || /\b(npm|npx|pnpm|yarn|corepack|bun)\b/.test(cfg.commands?.install || '');
   const baseSha = git(root, ['rev-parse', cfg.base.ref ? `${cfg.base.ref}^{commit}` : 'HEAD'], { ok: true }).out.trim() || cfg.base.sha;
-  // the check record: exact content (filled in with the content hash once written), environment, checks with
-  // their results, and the check's own date; never the date of this export
-  const vmRun = st.state === 'vm-verified';
-  const exact = vmRun ? (st.vm?.at ? { date: String(st.vm.at).slice(0, 10), checks: [...(st.names.vmProven || []), ...(st.names.vmGuards || [])] } : null) : exactCheck(root, mod);
+  // the check record: exact content (the commit, and the content hash once written), environment, checks with
+  // their results and the check's own date; never the date of this export. Roles and results only for a run on
+  // exactly this code; the saved proof history is never shown as a result (F-C014).
   const record = {
-    ref: cfg.base.ref || null, commit: baseSha || null, content: null,
-    env: vmRun ? { os: 'linux', arch: 'arm64', where: 'linux-vm', osVersion: 'Debian 13' } : { os: process.platform, arch: process.arch, where: 'host', ...(osVersion() ? { osVersion: osVersion() } : {}) },
-    checks: exact ? mod.checks.map((c) => ({ name: c.name, result: 'pass', role: st.names.proven.includes(c.name) || st.names.vmProven?.includes(c.name) ? 'proof' : 'guard' })) : null,
-    date: exact ? exact.date : null, exact: !!exact,
+    status: v.status, state: v.state, ref: cfg.base.ref || null, commit: baseSha || null, content: null,
+    ...(cfg.base.ref ? { refKind: git(root, ['rev-parse', '-q', '--verify', `refs/tags/${cfg.base.ref}`], { ok: true }).code === 0 ? 'tag' : 'branch' } : {}),
+    env: v.env ? { ...v.env, ...(v.env.where === 'host' && osVersion() ? { osVersion: osVersion() } : {}) } : null,
+    checks: v.checks, date: v.date, exact: v.exact,
   };
   return {
     apexMod: FORMAT, minEngine: '0.1.0', madeWith: ENGINE,
@@ -103,7 +104,8 @@ function exportable(root, cfg, id, { author, title } = {}) {
     guards: mod.checks.filter((c) => proofOf(root, mod, c.name) === 'guard').map((c) => c.name),
     // what the author saw; whoever imports re-runs every check before the mod is used
     evidence: {
-      state: st.state, proven: st.state === 'vm-verified' ? st.names.vmProven : st.names.proven, guards: st.state === 'vm-verified' ? st.names.vmGuards : st.names.guards,
+      // proven and guards only as results of a run on exactly this code; the history is not a result
+      state: st.state, proven: v.exact && !['failed'].includes(v.status) ? v.checks.filter((c) => c.role === 'proof').map((c) => c.name) : [], guards: v.exact && v.status !== 'failed' ? v.checks.filter((c) => c.role === 'guard').map((c) => c.name) : [],
       // verified in ModJolt's Linux VM on a Mac: says so, with the image and browser, never as macOS
       on: { version: cfg.base.ref, commit: baseSha, os: st.state === 'vm-verified' ? 'linux-arm64 (ModJolt\'s Linux VM on a Mac)' : `${process.platform}-${process.arch}`, ...(st.state === 'vm-verified' || !osVersion() ? {} : { osVersion: osVersion() }), ...(nodeApp ? { node: st.state === 'vm-verified' ? st.vm?.node : checksNode() } : {}), ...(record.date ? { date: record.date } : {}),
         ...(st.state === 'vm-verified' ? { platform: 'linux-vm', image: VM_IMAGE, chromium: st.vm.chromium } : {}) },
@@ -219,7 +221,8 @@ export function modReadme(meta, intent, { url, review: flags = [], license, evid
   const ev = meta.evidence || {};
   const rec = recordOf(meta);
   const ref = meta.base?.ref || '';
-  const verified = verifiedState(ev.state);
+  // everything below reads the record alone (checks.mjs verification, F-C014)
+  const passed = rec.status === 'verified' || rec.status === 'vm-verified';
   const author = meta.author ? String(meta.author).replace(/[\r\n*_`[\]<>]/g, ' ').trim() : '';
   const cell = (s) => String(s).replace(/\|/g, '\\|').replace(/\n/g, ' ');
   const pin = (String(url || '').match(/\/tree\/([0-9a-f]{40})(?:\/|$)/) || [])[1];
@@ -230,8 +233,8 @@ export function modReadme(meta, intent, { url, review: flags = [], license, evid
   const onThisMachine = local && !url && !publishing;
   P.push(onThisMachine ? `A mod on this machine. Not published. Not reviewed by ${BRAND.product}.` : `${COMMUNITY} Not endorsed by ${appName}.`);
   if (basedOn) P.push('', `Based on the official ${BRAND.product} mod [${basedOn.repo}](${basedOn.url}) at \`${basedOn.pin}\`. This page and its package are not official.`);
-  if (!verified) P.push('', `**Not verified:** ${notVerifiedWhy(ev.state)}.`);
-  else if (!rec.exact) P.push('', `**Not checked on this exact code${rec.legacy ? ' (no check record with its own date)' : ''}.**`);
+  const banner = statusBanner(rec);
+  if (banner) P.push('', banner);
   P.push('');
   // the intent, in the creator's own words
   const said = unmark(intent).trim().slice(0, 2000).split('\n').map((l) => l.trimEnd());
@@ -239,6 +242,8 @@ export function modReadme(meta, intent, { url, review: flags = [], license, evid
   // evidence: only what the author selected and the package carries; nothing invented, no broken picture
   if (!evidence.length) P.push('No evidence has been approved.', '');
   for (const e of evidence) {
+    // evidence of other content than this: said so, never under a headline about this content (F-C014)
+    if (e.content && meta.hash && e.content !== meta.hash) { P.push(`Earlier evidence, from mod content \`${String(e.content).slice(0, 12)}\`, not this content: \`${e.path}\` (not shown).`, ''); continue; }
     const of = `mod content \`${String(e.content || '').slice(0, 12) || 'not recorded'}\`, ${e.date || 'date not recorded'}`;
     if (/\.(png|jpe?g|gif|webp)$/i.test(e.path)) P.push(`![${cell(e.alt || 'Picture of this mod').replace(/[[\]]/g, '')}](${e.path})`, '', `_${cell(e.alt || 'Picture')} (${of})._`, '');
     else P.push(`${e.alt || 'Terminal transcript'} (${of}):`, '', '```text', ...String(e.text || '').trimEnd().split('\n').slice(0, 80), '```', '');
@@ -263,19 +268,23 @@ export function modReadme(meta, intent, { url, review: flags = [], license, evid
   for (const [k, n] of [['darwin', 'macOS'], ['linux', 'Linux']]) {
     let runtime = 'Not recorded.';
     let check = 'Not recorded.';
-    if (hostOs === k) { runtime = verified && rec.exact ? 'Native. The checks ran the app on the host.' : 'Native host. Not checked on this exact code.'; check = recCell; }
+    if (hostOs === k) { runtime = passed ? 'Native. The checks ran the app on the host.' : rec.status === 'failed' ? 'Native host. Its checks failed on this exact code.' : rec.status === 'not-verified' ? 'Native host. The checks pass, but the change is not proven.' : 'Native host. Not checked on this exact code.'; check = recCell; }
     if (vm && k === 'linux') { runtime = "Debian 13 inside ModJolt's Linux VM on a Mac. A VM is not hardware and not a desktop session."; check = recCell; }
     if (vm && k === 'darwin') check = "Not recorded on macOS itself. The checks ran inside ModJolt's Linux VM (see Linux).";
     rows.push(`| ${n} | ${cell(runtime)} | ${cell(check)} |`);
   }
   P.push('## Where it runs, and what was checked', '', '| | Application runtime | Check record |', '|---|---|---|', ...rows, '');
+  // no run on exactly this code: no system has a record; what is known about the code is said once, below
+  if (!rec.env) P.push(`Check record: ${recCell}`, '');
   P.push(`${BRAND.product} has not reviewed this mod. The author's own verification is not assumed: ${BRAND.product} runs every check again on your machine when you import it.${nodeApp && ev.on?.node ? ` The checks ran with Node ${ev.on.node}.` : ''}`, '');
 
   // What it does and does not do
-  const parents = (meta.requires || []).map((r) => `${r.source ? `[\`${r.id}\`](${r.source})` : `\`${r.id}\``}${r.author ? ` by ${r.author}` : ''}${r.hash ? `, pinned to \`${r.hash.slice(0, 12)}\`` : ''}${r.source ? '' : ' (no public address: whoever imports needs it too)'}`);
-  P.push('## What it does and does not do', '', `It changes these files of ${appShown}${ref ? ` ${ref}` : ''}${meta.base?.sha ? ` (\`${meta.base.sha.slice(0, 12)}\`)` : ''}:`, '', ...(meta.files || []).slice(0, 30).map((f) => `- \`${f}\``), ...((meta.files || []).length > 30 ? ['- …'] : []), '');
+  // a parent by its commit (the immutable reference people can open), its content hash only beside it
+  const commitOf = (u) => (String(u || '').match(/\/tree\/([0-9a-f]{40})(?:\/|$)/) || [])[1];
+  const parents = (meta.requires || []).map((r) => `${r.source ? `[\`${r.id}\`](${r.source})` : `\`${r.id}\``}${r.author ? ` by ${r.author}` : ''}${commitOf(r.source) ? `, at commit \`${commitOf(r.source)}\`` : ''}${r.hash ? ` (mod content \`${r.hash.slice(0, 12)}\`)` : ''}${r.source ? '' : ' (no public address: whoever imports needs it too)'}`);
+  P.push('## What it does and does not do', '', `It changes these files of ${appShown}${meta.base?.sha ? ` at commit \`${meta.base.sha.slice(0, 12)}\`${ref ? ` (from ${rec.refKind || (/^v?\d/.test(ref) ? 'tag' : 'branch')} \`${ref}\`)` : ''}` : ref ? ` ${ref}` : ''}:`, '', ...(meta.files || []).slice(0, 30).map((f) => `- \`${f}\``), ...((meta.files || []).length > 30 ? ['- …'] : []), '');
   if (parents.length) P.push(`It needs ${parents.join('; ')}: each is fetched at exactly that version and checked again with this mod. This mod is not a substitute for it.`, '');
-  const kind = (n) => (ev.proven?.includes(n) ? 'proof: failed without the mod, passed with it' : ev.guards?.includes(n) ? 'guard: passed with and without the mod' : 'not settled: no clear answer without the mod');
+  const kind = (n) => checkShows(rec, n);
   P.push('| Check | What it shows | Command |', '|---|---|---|', ...(meta.checks || []).map((c) => `| \`${c.name}\` | ${kind(c.name)} | \`${cell(String(c.run || '').replace(/`/g, "'").slice(0, 120))}${String(c.run || '').length > 120 ? '…' : ''}\` |`), '');
   const pkgFiles = (meta.files || []).filter((f) => DEPENDENCY_FILE.test(f));
   const deps = [added.length && `adds ${added.slice(0, 12).map((d) => `\`${d}\``).join(', ')}${added.length > 12 ? ', …' : ''}`, pkgFiles.length && `changes the app's dependencies: ${pkgFiles.map((f) => `\`${f}\``).join(', ')} (installed by the isolated download)`].filter(Boolean).join('; ');
@@ -324,7 +333,7 @@ export function selectEvidence(root, id, file, { alt = '', kind = null, name = n
   const sel = readJson(selectionFile(root, id), { files: [] });
   sel.note = SELECTION_NOTE;
   sel.files = (sel.files || []).filter((e) => e.path !== base);
-  sel.files.push({ path: base, alt: String(alt).replace(/[\r\n]/g, ' ').slice(0, 200), ...(kind ? { kind } : {}), approved: true, content: hashOfDir(modDir(root, id)), date: new Date().toISOString().slice(0, 10) });
+  sel.files.push({ path: base, alt: String(alt).replace(/[\r\n]/g, ' ').slice(0, 200), ...(kind ? { kind } : {}), approved: true, content: hashOfDir(modDir(root, id)), date: (() => { const v = verification(root, loadMod(root, id)); return v.exact ? v.date : null; })() });
   writeJson(selectionFile(root, id), sel);
   return base;
 }
@@ -424,7 +433,7 @@ export function packageFromFolder(src, dest, { url, footer = true, language = nu
   const intent = fs.existsSync(path.join(dest, 'intent.md')) ? fs.readFileSync(path.join(dest, 'intent.md'), 'utf8') : meta.title || '';
   // evidence: files of the folder the caller selects, for the record the folder carries (its own content hash)
   const stage = fs.mkdtempSync(path.join(os.tmpdir(), 'modjolt-ev-'));
-  const picked = evidence.map((e) => { fs.copyFileSync(path.join(src, e.file), path.join(stage, path.basename(e.file))); return { path: path.basename(e.file), alt: e.alt, content: meta.hash, date: recordOf(meta).date }; });
+  const picked = evidence.map((e) => { fs.copyFileSync(path.join(src, e.file), path.join(stage, path.basename(e.file))); return { path: path.basename(e.file), alt: e.alt, content: e.content || meta.hash, date: recordOf(meta).date }; });
   const ev = packEvidence(dest, picked, stage);
   fs.rmSync(stage, { recursive: true, force: true });
   fs.writeFileSync(path.join(dest, 'README.md'), modReadme(meta, intent, { url, review: review(v), license, evidence: ev, footer, basedOn }));
@@ -585,7 +594,7 @@ export async function exportCmd(a, out) {
   if (made) {
     const ev = made.evidence || {};
     const rec = recordOf(made);
-    out.lines.push(`  page: README.md, by ${made.author || 'an unnamed author (add --author "<name>")'}; ${/^[\w.-]+\/[\w.-]+$/.test(String(made.app || '')) || opts.publishing ? 'a community mod' : 'a mod on this machine (its app has no public address)'}, not reviewed by ${BRAND.product}. ${!verifiedState(ev.state) ? `Not verified: ${notVerifiedWhy(ev.state)}.` : rec.exact ? `Check record: ${recordText(rec, made)}` : `Not checked on this exact code: the page says so (run ${BRAND.command} check ${id}, then export again, for a dated check record).`}`);
+    out.lines.push(`  page: README.md, by ${made.author || 'an unnamed author (add --author "<name>")'}; ${/^[\w.-]+\/[\w.-]+$/.test(String(made.app || '')) || opts.publishing ? 'a community mod' : 'a mod on this machine (its app has no public address)'}, not reviewed by ${BRAND.product}. ${rec.status === 'verified' || rec.status === 'vm-verified' ? `Check record: ${recordText(rec, made)}` : rec.status === 'not-checked' ? `Not checked on this exact code: the page says so, and shows no check result (run ${BRAND.command} check ${id}, then export again, for a dated check record).` : `${statusBanner(rec).replace(/\*\*/g, '')} The page says so.`}`);
     out.lines.push(`  evidence on the page: ${made.evidenceFiles.length ? made.evidenceFiles.map((e) => `${e.path} (${e.size} bytes, sha256 ${e.sha256.slice(0, 16)}…)`).join(', ') : `none ("No evidence has been approved."; ${BRAND.command} check ${id} --transcript, or ${BRAND.command} evidence add ${id} <picture> --alt "<what it shows>", selects some)`}.`);
     for (const f of made.staleEvidence) out.lines.push(`  ! the selected evidence ${f} is of an earlier version of the mod, so it is left out; select it again if it still shows this one.`);
     if (readmeHow === 'merged') out.lines.push('  README.md: only ModJolt\'s marked sections were made again; your own text around them was kept.');
@@ -596,7 +605,7 @@ export async function exportCmd(a, out) {
     for (const m of similarPublished(cfg, loadMod(root, id), made, fs.existsSync(path.join(modDir(root, id), 'intent.md')) ? fs.readFileSync(path.join(modDir(root, id), 'intent.md'), 'utf8') : '').slice(0, 3)) out.lines.push(`  a published mod may already do this: ${refOfCatalog(m)} (${String(m.benefit || '').replace(/\s+/g, ' ').slice(0, 120)})`);
   }
   out.lines.push(`  Nothing has been published. README.md in the export is a ready page for GitHub; ${opts.url ? 'its request carries the link given with --url' : `${BRAND.command} publish ${all ? '<mod>' : id} adds the request with its pinned link`}.`);
-  out.lines.push(`  anyone can add it to their own copy of ${cfg.app} (modjolt get ${cfg.app} ${cfg.base.ref}) with: modjolt import ${shown}   (a folder, a .tgz, or a git URL that contains it)`);
+  out.lines.push(`  anyone can add it to their own copy of ${cfg.app} (modjolt get ${cfg.app} ${cfg.base.sha || cfg.base.ref}: the commit, which a branch name is not) with: modjolt import ${shown}   (a folder, a .tgz, or a git URL that contains it)`);
   if (all) out.lines.push(`  a whole set-up on a new machine: modjolt get ${cfg.app} ${cfg.base.ref}   then, inside the folder it prints: modjolt import <this export>   (it carries how you install, test and start the app)`);
   out.next = 'tell the user where the export is';
 }
