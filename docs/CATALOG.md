@@ -1,10 +1,10 @@
 # The ModJolt catalog
 
-33 official mods for 24 open-source apps. Each one answers a real request from that app's community, is verified on the exact app version shown (its check fails on the stock app and passes with the mod), and has a copy-paste install request on its own page.
+34 official mods for 25 open-source apps. Each one answers a real request from that app's community, is verified on the exact app version shown (its check fails on the stock app and passes with the mod), and has a copy-paste install request on its own page.
 
 Official mods are published by ModJolt; they are not made or endorsed by the apps' projects, and verification is not a security review. Community mods live in their authors' own repositories: [browse by topic](https://github.com/search?q=topic%3Amodjolt-mod+is%3Apublic+fork%3Atrue+-user%3Amodjolt&type=repositories).
 
-**19 of 33 mods are ready to use today**: someone else can install and verify them with ModJolt 0.4.0-rc.3 on macOS (some through ModJolt's opt-in Linux VM), or on Linux as verified in our VM. The other 14 are published with their checks and evidence, but are **waiting** for a verified way to install them; they don't count as ready until they have one.
+**20 of 34 mods are ready to use today**: someone else can install and verify them with ModJolt 0.4.0-rc.3 on macOS (some through ModJolt's opt-in Linux VM), or on Linux as verified in our VM. The other 14 are published with their checks and evidence, but are **waiting** for a verified way to install them; they don't count as ready until they have one.
 
 **Excalidraw** &nbsp;<sub>[excalidraw/excalidraw](https://github.com/excalidraw/excalidraw) · 5 mods</sub>
 
@@ -68,6 +68,12 @@ Official mods are published by ModJolt; they are not made or endorsed by the app
 | Mod | What you get | Verified on | macOS / Linux | Ready | Requested in |
 |---|---|---|---|---|---|
 | [crows-foot](https://github.com/modjolt/drawdb-crows-foot) | Crow's foot notation for relationships in drawDB (View > Crow's foot notation). | v1.9.0 | no / known issue | waiting | [drawdb#301](https://github.com/drawdb-io/drawdb/issues/301), [drawdb#142](https://github.com/drawdb-io/drawdb/issues/142) |
+
+**fd** &nbsp;<sub>[sharkdp/fd](https://github.com/sharkdp/fd) · 1 mod</sub>
+
+| Mod | What you get | Verified on | macOS / Linux | Ready | Requested in |
+|---|---|---|---|---|---|
+| [config-file](https://github.com/modjolt/fd-config-file) | fd reads default options from a config file named by FD_CONFIG_PATH (opt-in); the command line wins and --no-config skips it. | v10.5.2 | yes / not yet | **ready** | [fd#362](https://github.com/sharkdp/fd/issues/362) |
 
 **Flame** &nbsp;<sub>[pawelmalak/flame](https://github.com/pawelmalak/flame) · 1 mod</sub>
 
