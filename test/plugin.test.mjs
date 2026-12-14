@@ -120,3 +120,14 @@ test('setup from a plugin install writes no skill, removes the copy an earlier s
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.match(fs.readFileSync(path.join(other, '.claude', 'skills', 'modjolt', 'SKILL.md'), 'utf8'), /^---\nname: modjolt/);
 });
+
+test('a CLI install next to the Claude Code plugin writes no second skill', async () => {
+  const { claudeHasPlugin } = await import('../src/agents.mjs');
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'mj-cfg-'));
+  assert.equal(claudeHasPlugin(d), false);
+  fs.mkdirSync(path.join(d, 'plugins'), { recursive: true });
+  fs.writeFileSync(path.join(d, 'plugins', 'installed_plugins.json'), JSON.stringify({ version: 2, plugins: { 'other@x': [] } }));
+  assert.equal(claudeHasPlugin(d), false);
+  fs.writeFileSync(path.join(d, 'plugins', 'installed_plugins.json'), JSON.stringify({ version: 2, plugins: { 'modjolt@modjolt': [{}] } }));
+  assert.equal(claudeHasPlugin(d), true);
+});

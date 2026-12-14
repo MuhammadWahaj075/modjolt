@@ -35,6 +35,14 @@ export function pluginInstall(root = path.resolve(here, '..')) {
   return bases.some((b) => r.startsWith(path.join(b, 'plugins') + path.sep)) || /[\\/]\.claude[\\/]plugins[\\/]/.test(r);
 }
 
+/** Claude Code already has the ModJolt plugin installed (CLI installed separately): the plugin brings the skill. */
+export function claudeHasPlugin(cfg = process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude')) {
+  try {
+    const j = JSON.parse(fs.readFileSync(path.join(cfg, 'plugins', 'installed_plugins.json'), 'utf8'));
+    return Object.keys(j.plugins || {}).some((k) => /^modjolt@/.test(k));
+  } catch { return false; }
+}
+
 /** How an agent should invoke this very installation. */
 export function apexCommand() {
   // the plugin's bin/ is on Claude Code's PATH; its own folder changes with every update
@@ -166,7 +174,7 @@ export async function setup(a, out) {
     const old = claudeSkill('apex-mods');
     try { if (ours(fs.readFileSync(old, 'utf8'))) { fs.rmSync(old); try { fs.rmdirSync(path.dirname(old)); } catch { /* not empty */ } done.push(`Claude Code   replaced the skill an earlier version installed (${old})`); } } catch { /* not there */ }
     const cur = fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : null;
-    if (pluginInstall()) {
+    if (pluginInstall() || claudeHasPlugin()) {
       // the plugin brings the skill; a copy an earlier setup wrote would make Claude see two
       if (cur !== null && ours(cur)) { fs.rmSync(f); try { fs.rmdirSync(path.dirname(f)); } catch { /* not empty */ } done.push(`Claude Code   the ModJolt plugin brings the skill; removed the copy an earlier setup installed (${f})`); }
       else done.push(`Claude Code   the ModJolt plugin brings the skill (nothing written to ${path.dirname(path.dirname(f))})${cur !== null ? `; ${f} was not made by ${BRAND.product} and was left alone` : ''}`);
