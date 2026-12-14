@@ -23,7 +23,10 @@ test('manifests: plugin.json carries the package version; the marketplace serves
   assert.equal(p.repository, 'https://github.com/modjolt/modjolt');
   const m = JSON.parse(fs.readFileSync(path.join(REPO, '.claude-plugin', 'marketplace.json'), 'utf8'));
   assert.equal(m.name, 'modjolt');
-  assert.deepEqual(m.plugins.map((x) => [x.name, x.source]), [['modjolt', './']]);
+  // the repository root while developing; on main after a release, this repository pinned to the release commit
+  assert.deepEqual(m.plugins.map((x) => x.name), ['modjolt']);
+  const src = m.plugins[0].source;
+  assert.ok(src === './' || (src.source === 'github' && src.repo === 'modjolt/modjolt' && /^[0-9a-f]{40}$/.test(src.sha)), JSON.stringify(src));
   assert.ok(fs.existsSync(path.join(REPO, 'commands', 'try-pyenv.md')));
 });
 

@@ -194,7 +194,8 @@ test('publish: plan, the user\'s yes, a pinned link; an interrupted push continu
   const clone = path.join(TMP, 'alice-clone');
   sh(TMP, `git clone -q https://github.com/alice/counter-double.git ${clone}`);
   const readme = fs.readFileSync(path.join(clone, 'README.md'), 'utf8');
-  assert.ok(readme.includes(`the exact mod at ${link} and nothing else`), readme);
+  assert.ok(readme.includes(`this exact mod: ${link} and nothing else`), readme);
+  assert.ok(readme.includes(`pinned to commit \`${link.split("/tree/")[1]}\``), readme);
   assert.equal(sh(clone, 'git log --format=%ae').trim().split('\n').filter((e) => e !== '1001+alice@users.noreply.github.com').length, 0);
   assert.equal(sh(clone, 'git log --format=%an').trim().split('\n')[0], 'Alice');
   // running the same command again changes nothing
@@ -434,4 +435,72 @@ test('rc.21 gate: only the user\'s own yes in a terminal, for exactly this plan,
   assert.notEqual(link.code, 0, link.out);
   assert.match(link.out, /contains a link/);
   fs.rmSync(path.join(p.root, '.apex', 'mods', 'double', 'linked'));
+});
+
+test('creator: the plan carries the package\'s page, description and topics; any change to them needs a new yes; an update adds commits and never moves a pin; unrelated files and a parent nobody can fetch stop it by name', () => {
+  const p = project('fay');
+  addDouble(p);
+  // 2. without a GitHub login: the export still works; publish stops with the user's own next step and asks for nothing
+  signIn(null);
+  ok(p.run('export', 'double', path.join(TMP, 'fay-local')));
+  const nologin = p.run('publish', 'double');
+  assert.equal(nologin.code, 2, nologin.out);
+  assert.match(nologin.out, /Not signed in to GitHub[\s\S]*ask the user to run in their own terminal: gh auth login/);
+  assert.doesNotMatch(nologin.out, /password|token:/i);
+  signIn('fay');
+  // 3. the plan shows the page it publishes; the yes covers the files (README included), description and topics
+  const plan = ok(p.run('publish', 'double'));
+  assert.match(plan.out, /description: A --double flag prints twice the count: a community ModJolt mod for an app v1\.0, verified by its author on /);
+  assert.match(plan.out, /page:\s+README\.md, a community mod by fay; verified by the author on /, 'no --author: their GitHub login');
+  assert.match(plan.out, /files:\s+LICENSE, README\.md, UPSTREAM-LICENSE, intent\.md, mod\.json, patch\.diff/);
+  const id = planId(plan.out);
+  const noFooter = ok(p.run('publish', 'double', '--no-footer'));
+  assert.notEqual(planId(noFooter.out), id, 'a README-only change is another plan');
+  assert.equal(planId(ok(p.run('publish', 'double')).out), id);
+  yes(p.home, p.root, 'double');
+  const wrong = p.run('publish', 'double', '--no-footer', '--confirm', id);
+  assert.equal(wrong.code, 2, wrong.out);
+  assert.match(wrong.out, /is not the plan now/);
+  const first = ok(p.run('publish', 'double', '--confirm', id));
+  const link1 = (first.out.match(/published "double": (\S+)/) || [])[1];
+  const pin1 = link1.split('/tree/')[1];
+  // 8. an update to the same repository: new commits on top, the first pin still resolves to the first content
+  ok(p.run('edit', 'double'));
+  ok(p.run('check', 'add', 'count', 'test "$(sh app --count)" = "3"'));
+  ok(p.run('save', 'double', '--reason', 'adds a guard only'));
+  const plan2 = ok(p.run('publish', 'double'));
+  assert.match(plan2.out, /updates github\.com\/fay\/counter-double, which ModJolt created for this mod/);
+  yes(p.home, p.root, 'double');
+  const second = ok(p.run('publish', 'double', '--confirm', planId(plan2.out)));
+  const pin2 = (second.out.match(/published "double": \S+\/tree\/([0-9a-f]{40})/) || [])[1];
+  assert.ok(pin2 && pin2 !== pin1, second.out);
+  const clone = path.join(TMP, 'fay-clone');
+  sh(TMP, `git clone -q https://github.com/fay/counter-double.git ${clone}`);
+  assert.equal(sh(clone, 'git rev-list --count HEAD').trim(), '4', 'two commits per publication, nothing rewritten');
+  sh(clone, `git merge-base --is-ancestor ${pin1} ${pin2}`);
+  assert.ok(fs.readFileSync(path.join(clone, 'README.md'), 'utf8').includes(`this exact mod: https://github.com/fay/counter-double/tree/${pin2} and nothing else`));
+  assert.doesNotMatch(sh(clone, `git show ${pin1}:mod.json`), /"count"/, 'the old pin still gives the old mod');
+  assert.match(sh(clone, `git show ${pin2}:mod.json`), /"count"/);
+  assert.equal(sh(clone, `git diff --name-only ${pin2} HEAD`).trim(), 'README.md', 'after the pin only the page changed');
+  // 11. a file that is not part of the mod stops the plan, by name
+  const stray = path.join(p.root, '.apex', 'mods', 'double', 'notes.txt');
+  fs.writeFileSync(stray, 'private notes\n');
+  const blocked = p.run('publish', 'double');
+  assert.equal(blocked.code, 2, blocked.out);
+  assert.match(blocked.out, /! notes\.txt is not part of the mod/);
+  fs.rmSync(stray);
+  // 11. a secret stops it with the exact file and line
+  fs.writeFileSync(path.join(p.root, '.apex', 'mods', 'double', '.env'), 'X=1\n');
+  const secret = p.run('publish', 'double');
+  assert.equal(secret.code, 2, secret.out);
+  assert.match(secret.out, /Not published: the export was refused[\s\S]*an environment file \(\.env\): \.env:1/);
+  fs.rmSync(path.join(p.root, '.apex', 'mods', 'double', '.env'));
+  // 5. a parent nobody else can fetch: refused, naming it
+  ok(p.run('new', 'triple', 'A --triple flag prints nine.', '--on', 'double'));
+  ok(p.run('check', 'add', 'triple', 'test "$(sh app --triple)" = "9"'));
+  fs.writeFileSync(path.join(p.root, 'app'), fs.readFileSync(path.join(p.root, 'app'), 'utf8').replace('if [ "$1" = "--double" ]', 'if [ "$1" = "--triple" ]; then echo 9; exit; fi\nif [ "$1" = "--double" ]'));
+  ok(p.run('save'));
+  const parent = p.run('publish', 'triple');
+  assert.equal(parent.code, 2, parent.out);
+  assert.match(parent.out, /it builds on "double", which has no public address: nobody else could install it\. Publish "double" first/);
 });

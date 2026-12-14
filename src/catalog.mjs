@@ -51,11 +51,21 @@ export function readyHere(m) {
   return !!m.readyToUse && ['native', 'vm', 'verified'].includes(compatHere(m));
 }
 
+/** A catalog environment note, whole when it is short; else cut at the last sentence that fits (never mid-word). */
+export function envNote(s, max = 320) {
+  const t = String(s || '').replace(/\s+/g, ' ').trim();
+  if (t.length <= max) return t;
+  const head = t.slice(0, max);
+  const stop = Math.max(head.lastIndexOf('. '), head.lastIndexOf('; '));
+  if (stop > 60) return `${head.slice(0, stop + 1)} …`;
+  return `${head.slice(0, head.lastIndexOf(' ') > 0 ? head.lastIndexOf(' ') : max)} …`;
+}
+
 /** Short lines describing one catalog mod: what it is, the app version, readiness here, and the import. */
 export function describe(m) {
   const pin = pinOf(m);
   return [
-    `  - ${m.id}   for ${m.app}${pin.upstream ? ` ${pin.upstream}` : ''}   ${OS_NAME}: ${readyHere(m) ? 'ready, ' : 'not ready: '}${COMPAT[compatHere(m)]}${readyHere(m) || compatHere(m) === 'unverified' && !m.environments?.[OS] ? '' : ` (${String(m.environments?.[OS] || '').slice(0, 120)})`}`,
+    `  - ${m.id}   for ${m.app}${pin.upstream ? ` ${pin.upstream}` : ''}   ${OS_NAME}: ${readyHere(m) ? 'ready, ' : 'not ready: '}${COMPAT[compatHere(m)]}${readyHere(m) || compatHere(m) === 'unverified' && !m.environments?.[OS] ? '' : ` (${envNote(m.environments?.[OS])})`}`,
     `      ${String(m.benefit || '').replace(/\s+/g, ' ').slice(0, 160)}`,
     `      ref: ${refOf(m)}`,
     `      modjolt import ${refOf(m)}`,

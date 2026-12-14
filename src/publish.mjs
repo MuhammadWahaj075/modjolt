@@ -24,9 +24,9 @@ import { agentContext, markPublishApprovalUsed, publishApproval, recordPublishAp
 import { adir, checkId, loadCfg, requireRoot } from './project.mjs';
 import { requireNoOp } from './stack.mjs';
 import { exportCmd, hashOfDir } from './share.mjs';
+import { anonymouslyPublic, ghRepoOf, unrelatedFiles } from './package.mjs';
 import { BRAND } from './brand.mjs';
 
-const API = () => process.env.MODJOLT_GITHUB_API || 'https://api.github.com';
 const NAME_RE = /^[A-Za-z0-9._-]{1,100}$/;
 const slug = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50);
 
@@ -58,17 +58,7 @@ function account() {
   return { login, id, canCreate };
 }
 
-/** Whether anyone (no credentials) can read owner/name: true, false, or null when it cannot be told now. */
-export function anonymouslyPublic(owner, name) {
-  const r = run('curl', ['-sS', '--max-time', '15', '--proto', /^file:/.test(API()) ? '=file' : '=https', '-H', 'Accept: application/vnd.github+json', '-H', 'User-Agent: modjolt', '-w', '\n%{http_code}', `${API()}/repos/${owner}/${name}`]);
-  if (/^file:/.test(API())) return r.code === 0 ? (() => { try { return JSON.parse(r.out.slice(0, r.out.lastIndexOf('\n'))).private !== true; } catch { return false; } })() : false;
-  const status = Number(r.out.slice(r.out.lastIndexOf('\n') + 1)) || 0;
-  if (status === 200) { try { return JSON.parse(r.out.slice(0, r.out.lastIndexOf('\n'))).private !== true; } catch { return null; } }
-  if (status === 404) return false;
-  return null;
-}
-
-const ghRepoOf = (url) => (String(url || '').match(/^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+?)(?:\.git)?(?:\/|$)/) || []).slice(1);
+export { anonymouslyPublic };
 const pubDir = (root, id) => path.join(adir(root), 'publish', id);
 
 function ignorePublishFolder(root) {
@@ -77,11 +67,11 @@ function ignorePublishFolder(root) {
 }
 
 /** Export the mod into `dest` through the normal export (same screen, same refusals). */
-async function exportInto(id, dest, { author, title, url }) {
+async function exportInto(id, dest, { author, title, url, footer = true, ownLicense }) {
   // always a fresh folder: a file the mod no longer has must never be published from an earlier export
   fs.rmSync(dest, { recursive: true, force: true });
   const sub = { lines: [], next: null, code: 0 };
-  await exportCmd({ _: [id, dest], ...(author ? { author } : {}), ...(title ? { title } : {}), ...(url ? { url } : {}) }, sub);
+  await exportCmd({ _: [id, dest], ...(author ? { author } : {}), ...(title ? { title } : {}), ...(url ? { url } : {}), ...(footer ? {} : { 'no-footer': true }), ...(ownLicense ? { 'own-license': ownLicense } : {}) }, sub);
   if (sub.code !== 0) {
     const e = new ApexError(`Not published: the export was refused.\n${sub.lines.join('\n')}`, sub.next || 'fix the mod, then ask again', 2);
     throw e;
@@ -96,19 +86,21 @@ function planOf(root, cfg, id, a, acct, exp) {
   const name = typeof a.repo === 'string' ? a.repo : `${slug(app.split('/').pop() || 'app')}-${id}`;
   if (!NAME_RE.test(name) || /^\.+$/.test(name)) throw new ApexError(`"${name}" cannot be a GitHub repository name.`, `${BRAND.command} publish ${id} --repo <letters, digits, . _ ->`);
   const visibility = a.private ? 'private' : 'public';
-  // a private app's name never goes into public topics
-  const topics = [BRAND.topic, BRAND.formatTopic, ...(publicApp ? [`${slug(app.split('/').pop())}-mod`] : [])];
-  const description = `${String(mod.title || id).slice(0, 120)} (a ${BRAND.product} mod for ${publicApp ? app : 'an app'} ${mod.base?.ref || ''})`.replace(/\s+\)/, ')');
+  // the package's suggested listing (PUBLICATION-CHECKLIST.md); a private app's name never goes into public topics
+  const topics = Array.isArray(mod.listing?.topics) ? mod.listing.topics : [BRAND.topic, BRAND.formatTopic, ...(publicApp ? [`${slug(app.split('/').pop())}-mod`] : [])];
+  const description = typeof mod.listing?.description === 'string' ? mod.listing.description : `${String(mod.title || id).slice(0, 120)} (a ${BRAND.product} mod for ${publicApp ? app : 'an app'} ${mod.base?.ref || ''})`.replace(/\s+\)/, ')');
   const files = listFiles(exp).sort().map((f) => ({ f, sha: sha256(fs.readFileSync(path.join(exp, f))).slice(0, 16) }));
-  const plan = { owner: acct.login, ownerId: String(acct.id), name, visibility, topics, description, mod: id, hash: mod.hash, app, base: mod.base?.ref, author: mod.author || null, requires: mod.requires || [], licenseChecked: !!a['license-checked'], files };
+  const plan = { owner: acct.login, ownerId: String(acct.id), name, visibility, topics, description, mod: id, hash: mod.hash, app, base: mod.base?.ref, author: mod.author || null, requires: mod.requires || [], licenseChecked: !!a['license-checked'], files, state: mod.evidence?.state || 'unknown' };
   plan.digest = sha256(JSON.stringify(plan));
   plan.id = plan.digest.slice(0, 12);
   return plan;
 }
 
 /** Problems that stop a publication before anything is sent: parents others cannot fetch, a missing licence. */
-function blockers(root, plan, exportLines) {
+function blockers(root, plan, exportLines, exp) {
   const out = [];
+  // only the mod and its page are published: anything else in the folder is refused by name
+  for (const f of exp ? unrelatedFiles(exp) : []) out.push(`${f} is not part of the mod (a mod is its mod.json, intent.md, patch, checks/, images/ and its page). Take it out of .apex/mods/${plan.mod}/, then ask again.`);
   for (const r of plan.requires) {
     if (!r.source) { out.push(`it builds on "${r.id}", which has no public address: nobody else could install it. Publish "${r.id}" first (${BRAND.command} publish ${r.id}), then this one.`); continue; }
     const [o, n] = ghRepoOf(r.source);
@@ -152,9 +144,9 @@ function isolatedEnv(plan, acct) {
 const GIT_ID = (plan, acct) => ['-c', `user.name=${plan.author || acct.login}`, '-c', `user.email=${acct.id}+${acct.login}@users.noreply.github.com`, '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=/dev/null'];
 const PUSH = ['-c', 'credential.helper=', '-c', 'credential.helper=!gh auth git-credential'];
 
-const PLAN_ARGS = ['repo', 'private', 'author', 'title', 'license-checked'];
+const PLAN_ARGS = ['repo', 'private', 'author', 'title', 'license-checked', 'no-footer', 'own-license'];
 const pickArgs = (a) => Object.fromEntries(PLAN_ARGS.filter((k) => a[k] !== undefined).map((k) => [k, a[k]]));
-const argText = (id, a) => `${id}${typeof a.repo === 'string' ? ` --repo ${a.repo}` : ''}${a.private ? ' --private' : ''}${typeof a.author === 'string' ? ` --author "${a.author}"` : ''}${typeof a.title === 'string' ? ` --title "${a.title}"` : ''}${a['license-checked'] ? ' --license-checked' : ''}`;
+const argText = (id, a) => `${id}${typeof a.repo === 'string' ? ` --repo ${a.repo}` : ''}${a.private ? ' --private' : ''}${typeof a.author === 'string' ? ` --author "${a.author}"` : ''}${typeof a.title === 'string' ? ` --title "${a.title}"` : ''}${a['license-checked'] ? ' --license-checked' : ''}${a['no-footer'] ? ' --no-footer' : ''}${typeof a['own-license'] === 'string' ? ` --own-license "${a['own-license']}"` : ''}`;
 const fileList = (d) => listFiles(d).sort().map((f) => ({ f, sha: sha256(fs.readFileSync(path.join(d, f))).slice(0, 16) }));
 
 /** The mod exported afresh and the plan for it, exactly as it would be published now. */
@@ -164,16 +156,19 @@ async function prepare(a) {
   const cfg = loadCfg(root);
   const id = checkId(a._[0] || '');
   if (!cfg.order.includes(id)) throw new ApexError(`"${id}" is not a saved mod.`, `${BRAND.command} status`);
-  const author = typeof a.author === 'string' ? a.author.slice(0, 100) : undefined;
-  const title = typeof a.title === 'string' ? a.title.slice(0, 120) : undefined;
   const acct = account();
+  // the page names its author: the name the user gave, else their GitHub login (someone else's mod keeps its own)
+  const author = typeof a.author === 'string' ? a.author.slice(0, 100) : acct.login;
+  const title = typeof a.title === 'string' ? a.title.slice(0, 120) : undefined;
+  const footer = !a['no-footer'];
+  const ownLicense = typeof a['own-license'] === 'string' ? a['own-license'] : undefined;
   const dir = pubDir(root, id);
   fs.mkdirSync(dir, { recursive: true });
   ignorePublishFolder(root);
   const exp = path.join(dir, 'export');
-  const exportLines = await exportInto(id, exp, { author, title });
+  const exportLines = await exportInto(id, exp, { author, title, footer, ownLicense });
   const plan = planOf(root, cfg, id, a, acct, exp);
-  return { root, cfg, id, author, title, acct, dir, exp, exportLines, plan };
+  return { root, cfg, id, author, title, footer, ownLicense, acct, dir, exp, exportLines, plan };
 }
 
 /**
@@ -197,7 +192,7 @@ export async function approvePublish(a, out) {
   const p = await prepare({ _: [id], ...saved.args });
   const { plan, acct, exp } = p;
   if (plan.id !== saved.plan.id) throw new ApexError(`The plan for "${id}" changed since your agent prepared it (the mod, the GitHub account, or the files are different now). Nothing was approved.`, `ask your agent to prepare the plan again (${BRAND.command} publish ${argText(id, saved.args)})`, 2);
-  const block = blockers(root, plan, p.exportLines).filter((b) => !(plan.licenseChecked && /licence/.test(b)));
+  const block = blockers(root, plan, p.exportLines, exp).filter((b) => !(plan.licenseChecked && /licence/.test(b)));
   if (block.length) throw new ApexError(`This plan cannot be published as it is: ${block[0]} Nothing was approved.`, 'tell your agent', 2);
   const say = (t = '') => console.log(printable(t));
   say(`Publishing "${id}" sends exactly the following to GitHub. Read it: once public, it can be copied and cannot be taken back.`);
@@ -230,7 +225,7 @@ export async function approvePublish(a, out) {
 }
 
 export async function publish(a, out) {
-  const { root, id, author, title, acct, dir, exp, exportLines, plan } = await prepare(a);
+  const { root, id, author, title, footer, ownLicense, acct, dir, exp, exportLines, plan } = await prepare(a);
   const stateFile = path.join(dir, 'state.json');
   let state = readJson(stateFile, {});
   // a record of a publication to another repository (another name or account) is kept aside, never reused
@@ -252,7 +247,7 @@ export async function publish(a, out) {
     return null;
   };
   if (!a.confirm) {
-    const block = blockers(root, plan, exportLines).filter((b) => !(plan.licenseChecked && /licence/.test(b)));
+    const block = blockers(root, plan, exportLines, exp).filter((b) => !(plan.licenseChecked && /licence/.test(b)));
     if (acct.canCreate === 'no') block.push(`the GitHub login (${acct.login}) cannot create repositories with its current permissions. Ask the user to run in their own terminal: gh auth refresh -s ${plan.visibility === 'public' ? 'public_repo' : 'repo'}`);
     const vis = visibilityProblem();
     if (vis) block.push(vis);
@@ -264,6 +259,8 @@ export async function publish(a, out) {
     out.lines.push(`  topics:      ${plan.topics.join(', ')}${plan.visibility === 'private' ? '   (a private repository is not found by anyone else)' : ''}`);
     out.lines.push(`  author:      ${plan.author || plan.owner}; commits as ${plan.author || plan.owner} <${acct.id}+${acct.login}@users.noreply.github.com> (no personal email)`);
     out.lines.push(`  files:       ${plan.files.map((x) => x.f).join(', ')}`);
+    out.lines.push(...exportLines.filter((l) => /^  page: |^  evidence on the page: |^  a published mod may already/.test(l)).map((l) => l.replace(/^  page: /, '  page:        ').replace(/^  evidence on the page: /, '  evidence:    ')));
+    if (!['verified', 'vm-verified'].includes(plan.state)) out.lines.push(`  ! the mod is NOT VERIFIED (${String(plan.state).toUpperCase()}); its page says so in its first lines.`);
     out.lines.push(`  then:        a second commit adds the mod's pinned link to its README; the link printed at the end is pinned to the first commit, so it never changes`);
     out.lines.push(...exportLines.filter((l) => /licen[cs]e|screened|builds on/.test(l)));
     if (block.length) {
@@ -299,7 +296,7 @@ export async function publish(a, out) {
   if (!yes.ok) {
     throw new ApexError(`Not published: ${yes.why}. Nothing was sent.`, `ask the user to approve it in their own terminal (not through you):  cd ${root} && ${process.env.MODJOLT_INVOKE || process.env.APEX_INVOKE || BRAND.command} approve --publish ${id}   (after: ${BRAND.command} publish ${argText(id, a)})`, 2);
   }
-  const block = blockers(root, plan, exportLines).filter((b) => !(plan.licenseChecked && /licence/.test(b)));
+  const block = blockers(root, plan, exportLines, exp).filter((b) => !(plan.licenseChecked && /licence/.test(b)));
   if (block.length) throw new ApexError(`Not published: ${block[0]}`, 'nothing was sent; tell the user', 2);
   const vis = visibilityProblem();
   if (vis) throw new ApexError(`Not published: ${vis}`, 'nothing was sent; show the user this and ask what they want', 2);
@@ -354,7 +351,8 @@ export async function publish(a, out) {
     for (const f of fs.readdirSync(from)) fs.cpSync(path.join(from, f), path.join(repo, f), { recursive: true });
   };
   const push = () => {
-    const p = git(repo, [...PUSH, 'push', '-q', remote, 'main'], { ok: true });
+    // git never asks for a password: the user's own gh login, or nothing
+    const p = git(repo, [...PUSH, 'push', '-q', remote, 'main'], { ok: true, env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } });
     if (p.code !== 0) throw new ApexError(`Not finished: pushing to github.com/${full} failed: ${p.err.trim().split('\n').pop()}`, `the repository exists and is ModJolt's for this mod; run the same command again to continue: ${BRAND.command} publish ${id} --confirm ${plan.id}`, 2);
   };
   if (!state.pinned) {
@@ -368,7 +366,7 @@ export async function publish(a, out) {
   // 3. the README's request names the pinned link (the mod's content is unchanged: same hash)
   if (!state.readme) {
     const exp2 = path.join(dir, 'export-linked');
-    await exportInto(id, exp2, { author, title, url: pinnedUrl });
+    await exportInto(id, exp2, { author, title, url: pinnedUrl, footer, ownLicense });
     const now = listFiles(exp2).sort().map((f) => ({ f, sha: sha256(fs.readFileSync(path.join(exp2, f))).slice(0, 16) }));
     const key = (xs) => JSON.stringify(xs.filter((x) => x.f !== 'README.md'));
     if (hashOfDir(exp2) !== plan.hash || key(now) !== key(plan.files) || !now.some((x) => x.f === 'README.md') !== !plan.files.some((x) => x.f === 'README.md')) throw new ApexError('Not finished: the files to publish are no longer exactly the ones in the plan the user approved.', `show the user the new plan: ${BRAND.command} publish ${id}`, 2);

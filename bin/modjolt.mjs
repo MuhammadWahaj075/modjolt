@@ -38,7 +38,7 @@ const HELP = `modjolt — the features you want in open-source apps you use, mad
   modjolt use [--link [folder] | --overlay [--preview] | --note "…" | --off]   make this copy the app the user really runs
                                               (--overlay: a config overlay's files, into the user's own folder)
   modjolt test [--accept --reason "…"]        the app's own tests: only failures your mods introduce
-  modjolt export <mod> | --all [folder] [--tar]   share (default folder: ~/modjolt/exports)
+  modjolt export <mod> | --all [folder] [--tar]   share: a ready package with its page (default folder: ~/modjolt/exports)
   modjolt publish <mod> [--repo name] [--private]   share it from the user's own GitHub: shows the plan; --confirm <plan> publishes it
   modjolt approve --publish <mod>             the user's own yes to that exact publication plan (their terminal)
   modjolt import <folder | .tgz | git url | example> [--preview]   add someone's mod (inspected, isolated); --preview: look only, nothing runs
@@ -54,8 +54,8 @@ const HELP = `modjolt — the features you want in open-source apps you use, mad
 
 Agents: read "modjolt guide" once before the first command. Every command ends with a NEXT: line. Add --json for machine output.`;
 
-const VALUE_FLAGS = new Set(['dir', 'ref', 'on', 'mod', 'reason', 'timeout', 'to', 'note', 'as', 'author', 'url', 'app', 'title', 'repo', 'confirm', 'publish', 'into', 'format', 'match', 'for']);
-const FLAGS = new Set([...VALUE_FLAGS, 'json', 'net', 'all', 'tar', 'accept', 'fresh', 'remote', 'help', 'h', 'keep-install', 'link', 'overlay', 'pin', 'off', 'replace', 'preview', 'private', 'license-checked', 'executable', 'file']);
+const VALUE_FLAGS = new Set(['dir', 'ref', 'on', 'mod', 'reason', 'timeout', 'to', 'note', 'as', 'author', 'url', 'app', 'title', 'repo', 'confirm', 'publish', 'into', 'format', 'match', 'for', 'own-license']);
+const FLAGS = new Set([...VALUE_FLAGS, 'json', 'net', 'all', 'tar', 'accept', 'fresh', 'remote', 'help', 'h', 'keep-install', 'link', 'overlay', 'pin', 'off', 'replace', 'preview', 'private', 'license-checked', 'executable', 'file', 'no-footer', 'transcript']);
 
 function parse(argv) {
   const a = { _: [] };

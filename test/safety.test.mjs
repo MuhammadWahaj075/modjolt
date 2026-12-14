@@ -106,26 +106,22 @@ test('export: a GitHub-ready folder with a pinned identity, evidence, credit and
   assert.equal(meta.evidence.state, 'verified');
   assert.deepEqual(meta.evidence.proven, ['double']);
   const readme = fs.readFileSync(path.join(dest, 'README.md'), 'utf8');
-  assert.match(readme, /Paste this into your AI agent/);
-  // one request, complete for a first-time visitor: this exact mod, ModJolt only from the official release
-  // (named by the tool that made the export, not by the author), checked with GitHub's attestations first
+  assert.match(readme, /\*\*2\.\*\* Paste this into Claude Code:/);
+  // one request, the same wording as the catalog's pages: this exact mod, ModJolt from its Claude Code plugin,
+  // no release version or hash, and the person's own approval before any third-party code runs
   const request = readme.split('```text')[1].split('```')[0];
-  assert.match(request, /the exact mod at https:\/\/github\.com\/ada\/counter-mods\/tree\/abc\/double and nothing else/);
-  const version = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
-  // a release names its own tag; a candidate build (0.4.0-rc.4-cand.1) is no official release, so it names none
-  const official = /^\d+\.\d+\.\d+(-rc\.\d+)?$/.test(version);
-  assert.ok(request.includes(`https://github.com/modjolt/modjolt/releases${official ? `/tag/v${version}` : ' '}`), request);
-  assert.match(request, official ? /gh release verify v\S+ -R modjolt\/modjolt, then gh release verify-asset/ : /gh release verify <tag> -R modjolt\/modjolt, then gh release verify-asset/);
-  assert.match(request, /stop for my own approval before any third-party code runs/);
-  assert.match(request, /Stop if any verification fails/);
-  assert.equal(readme.split('```text').length, 3, 'exactly one request to get it (the other block is "make it yours")');
+  assert.match(request, /^\nGive me local:counter with this exact mod: https:\/\/github\.com\/ada\/counter-mods\/tree\/abc\/double and nothing else\. Use ModJolt from its Claude Code plugin; if ModJolt is not installed, stop and ask me to run \/plugin install modjolt --marketplace modjolt\/modjolt first\./);
+  assert.doesNotMatch(request, /[0-9a-f]{64}|releases\/tag|modjolt\/plugin|0\.\d+\.\d+/, 'no release, version or hash in the request');
+  assert.match(request, /stop for my own approval before any third-party code runs\. Then open the working app\./);
+  assert.equal(readme.split('```text').length, 2, 'exactly one request to get it');
+  assert.match(readme, /Community mod by Ada\./);
   assert.match(r.out, /not a GitHub link pinned to a commit/, 'a link that is not pinned is named as such');
   // without a link there is no request at all, never a placeholder to paste
   const bare = path.join(TMP, 'export-out-nolink');
   ok(p.run('export', 'double', '--to', bare));
   const r2 = fs.readFileSync(path.join(bare, 'README.md'), 'utf8');
-  assert.doesNotMatch(r2.split('## What changes')[0], /```text/);
-  assert.match(r2, /No link to this mod has been added yet/);
+  assert.doesNotMatch(r2, /```text\nGive me/);
+  assert.match(r2, /there is nothing to paste yet/);
   assert.match(readme, /Upstream: .*MIT/);
   assert.doesNotMatch(JSON.stringify(meta), new RegExp(TMP.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), 'no local path travels in mod.json');
 });

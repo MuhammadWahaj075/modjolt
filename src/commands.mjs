@@ -3,6 +3,7 @@ import os from 'node:os';
 import { BRAND } from './brand.mjs';
 import { approvalOf } from './trust.mjs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { ApexError, git, listFiles, readJson, run, secs, sha256, writeJson } from './util.mjs';
 import {
   LIVE, adir, apexHome, checkId, guessCommands, headSha, installIfChanged, installedNow, isDirty, loadCfg, loadMod,
@@ -10,6 +11,8 @@ import {
   CLEAN,
 } from './project.mjs';
 import { useState } from './use.mjs';
+import { hashOfDir, transcriptFile } from './share.mjs';
+import { cleanTranscript } from './package.mjs';
 import { configOverlay } from './overlay.mjs';
 import {
   approveStep, BROWSER_REFUSED_NOTE, browserRefused, checkLeftovers, checksChanged, executionBlocked, describeFailure, describeFailures, failures, isApproved, knownGreen, lockedChanges, modState, relock, rememberPasses, resultsAt, runChecks, stateWord, unsettledLines,
@@ -302,8 +305,10 @@ export async function check(a, out) {
   const blocked = executionBlocked(root, { ...cfg, order: all });
   if (blocked) throw needsApproval(root, blocked);
   const t0 = Date.now();
-  const results = await runChecks(root, { ...cfg, order: all.filter((i) => i !== cfg.open || cfg.order.includes(i)) }, ids, { useCache: !a.fresh });
+  // a transcript for the mod's page is of a real run, never of remembered results
+  const results = await runChecks(root, { ...cfg, order: all.filter((i) => i !== cfg.open || cfg.order.includes(i)) }, ids, { useCache: !a.fresh && !a.transcript });
   printResults(results, out);
+  if (a.transcript) writeTranscript(root, cfg, sub, results, out);
   const bad = failures(results);
   const total = Object.values(results).flat().length;
   // a build that failed, or a check stopped without an answer, says nothing about the behaviour: never "as expected"
@@ -348,6 +353,33 @@ export async function check(a, out) {
     if (lines.length && !bad.length) out.next = `modjolt save ${id}   (proves only what is missing)`;
   }
 }
+
+/**
+ * modjolt check <mod> --transcript: the terminal transcript of this run, for the mod's page, kept beside the mod
+ * (.apex/evidence/<mod>/transcript.txt, never inside the mod) and only when every check of the mod passed. It names
+ * this content's hash, so an export uses it only while the mod is exactly what was run.
+ */
+function writeTranscript(root, cfg, sub, results, out) {
+  const id = sub ? checkId(sub) : null;
+  const list = id ? results[id] || [] : [];
+  if (!id || !list.length) { out.lines.push('  no transcript: name the mod, which needs at least one check (modjolt check <mod> --transcript)'); return; }
+  if (list.some((r) => r.status !== 'pass')) { out.lines.push(`  no transcript: not every check of "${id}" passed, and a page only shows checks passing`); return; }
+  const date = new Date().toISOString().slice(0, 10);
+  const mod = loadMod(root, id);
+  const L = [`$ ${BRAND.command} check ${id}`, ...list.map((r) => `  ✓ ${r.name}  ${secs(r.ms)}`), `✓ ${list.length} green, 0 not  (${BRAND.product} ${ENGINE_VERSION}, ${process.platform}-${process.arch}, ${date})`];
+  for (const r of list) {
+    const c = mod.checks.find((x) => x.name === r.name);
+    let tail = '';
+    try { tail = fs.readFileSync(r.log, 'utf8').trim().split('\n').slice(-12).join('\n'); } catch { /* no output */ }
+    L.push('', `--- ${r.name}: ${String(c?.run || '').slice(0, 200)}`, tail || '(no output: the command exited 0)');
+  }
+  const f = transcriptFile(root, id);
+  fs.mkdirSync(path.dirname(f), { recursive: true });
+  fs.writeFileSync(f, `# modjolt-transcript ${hashOfDir(modDir(root, id))} ${date}\n${cleanTranscript(L.join('\n'), root)}\n`);
+  out.lines.push(`  transcript saved for "${id}"'s page (${path.relative(root, f)}); ${BRAND.command} export ${id} shows it while the mod stays as it is now`);
+}
+
+const ENGINE_VERSION = readJson(fileURLToPath(new URL('../package.json', import.meta.url)), {}).version || '?';
 
 // the line that best says why: the first that looks like an error, else the last line with words in it
 const lastLine = (log) => {
