@@ -1,19 +1,17 @@
 <!-- ModJolt public landing page, built around one Claude Code journey: brand and what ModJolt does; install once (the plugin); then just ask (use an existing mod, with the VERIFIED_INSTALL pyenv request verified on macOS 2026-12-13, or make your own); the FEATURED_MODS gallery; use, combine, share, maintain; the CATALOG; early access (what is and isn't verified); trust; docs. FEATURED_MODS and CATALOG are generated from the catalog (render-catalog.py). Install text names no version or hash: the plugin is pinned to the release by its marketplace (scripts/check-release-docs.mjs enforces this); the CLI-only install lives in docs/QUICKSTART.md#install-only. Do not put a browser-check mod in VERIFIED_INSTALL until a Mac can finish it. docs/brand images are made by positioning.py from real verification screenshots. -->
 <p align="center">
-  <img src="docs/brand/landing/hero.png" alt="ModJolt, vibe modding. Make the feature. Keep the change. Don't rebuild it. Make it yours. Shown: real screenshots of Uptime Kuma, Swagger UI and drawDB, each with a ModJolt mod." width="100%">
+  <img src="docs/brand/landing/launch-hero.png" alt="ModJolt: Make the feature. Keep the change. Real examples: Excalidraw adjustable arrowheads (Mac requires Linux VM), npm-check-updates changelog links, and Uptime Kuma ping charts (Linux only)." width="100%">
 </p>
 
-Imagine game modding, but for the open-source software you use every day.
+**Game modding, but for the open-source apps you use every day.**
 
-Claude Code makes software easy to change. ModJolt makes those changes reusable, verifiable and shareable.
+Claude Code writes the change. ModJolt turns it into a reusable mod with behavior checks and version pins, so you can install, combine, share and maintain your customizations.
 
-**Use** — Discover features your favorite apps are missing.
+[Use a mod](#try-it) · [Create your own](#make-your-own) · [Share a mod](#share-your-mod) · [Explore the catalog](#the-catalog)
 
-**Create** — Turn your ideas into reusable mods.
+Open source · Local-first · No ModJolt account · [Platforms](docs/PLATFORMS.md) · [Security](SECURITY.md)
 
-**Share** — Your ideas. Your mods. Your community.
-
-<p align="center"><sub>Open source · Local-first · No ModJolt account · Public preview for Claude Code on macOS (Apple silicon) and Linux (verified in a Debian VM) · <a href="docs/QUICKSTART.md">Step by step</a> · <a href="SECURITY.md">Security</a></sub></p>
+**Early access.** Help us test the real-world Claude Code experience. [See what has been verified](#early-access) · [Tell us what works or breaks](#tried-it-tell-us-two-minutes-optional).
 
 <a name="before-you-start"></a><a name="claude-code-plugin"></a>
 
@@ -59,9 +57,19 @@ then verify the feature and show me the working app.
 
 Claude makes the change and the checks for it, and ModJolt verifies it: a check counts only when it **fails without the change and passes with it**. Time depends mostly on the app being installed and built; a large web app like Excalidraw took about an hour the first time ([evidence](docs/EVIDENCE.md)). If the app already has a setting or plugin that does what you want, use that instead.
 
-<p align="center"><img src="docs/brand/landing/make-it.png" alt="Make it yours: create the features you want in software you already love. Make it shareable: install, combine, remix and share reusable features. Make it last: verify your mods and maintain them as the app evolves." width="720"></p>
+<a name="share-your-mod"></a>
 
-<p align="center"><img src="docs/brand/landing/a-mod-is.png" alt="A mod equals: what it should do (intent.md, for example: crow's foot notation as a View menu setting, off by default), plus the code change (patch.diff, the edit to the app's source on its own), plus checks (checks folder: drive the real app, fail without the mod and pass with it), plus what it was built on (mod.json: drawDB v1.9.0, the exact commit and any mods it builds on)." width="100%"></p>
+### Share a mod
+
+Made a customization you want others to use? Ask Claude:
+
+```text
+Use ModJolt to prepare this mod for sharing. Show me the publication plan and stop for my own approval.
+```
+
+Keep it as a local export, or publish it under your own GitHub account after reviewing the exact content. Other people can discover public mods and import a pinned version. Community mods are independent, not endorsed by ModJolt. A real community publication through ModJolt is still an early-access test journey.
+
+**Your feature. Your repository. Your choice to share.**
 
 <a name="explore-the-mods"></a><a name="real-requests-working-solutions"></a>
 
