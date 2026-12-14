@@ -8,9 +8,9 @@ In these runs the person's approval of the imported mod was not given (only a pe
 **builds only**: install, build and checks work; a later step is known not to.
 **not supported**: refused (fails closed, nothing runs) or never tried.
 
-## Support matrix (current release 0.4.0-rc.4)
+## Support matrix (current release 0.4.0-rc.5)
 
-The system rows below were last measured end to end with 0.4.0-rc.2; neither rc.3 nor rc.4 changed what a system needs. Since then: rc.3 added the opt-in Linux VM on a Mac (its row's browser column), and rc.4 added a compiler to that VM's base image and installs from a lock file in a subfolder. Per-mod results, including the Linux VM on a Mac, are in the [catalog](CATALOG.md).
+The system rows below were last measured end to end with 0.4.0-rc.2; none of rc.3, rc.4 or rc.5 changed what a system needs (rc.5 changed only how mods are exported and published). Since then: rc.3 added the opt-in Linux VM on a Mac (its row's browser column), and rc.4 added a compiler to that VM's base image and installs from a lock file in a subfolder. Per-mod results, including the Linux VM on a Mac, are in the [catalog](CATALOG.md).
 
 **Real Mac** means run on the maintainers' own Mac (not a VM). **VM-verified** means run in a virtual machine (Lima; Omarchy in QEMU) by the maintainers: never on that system's real hardware, never with a graphical desktop session, never by a user. A person's approval was never given in these runs (only a person can): approvals in the test suite are the tests' simulated ones, and the end-to-end runs stop where a person would approve, then exercise the same code and checks as the user's own mod in a copy marked as having run someone else's code (the isolated path). The test counts of the release commit on each system are in the release notes.
 

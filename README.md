@@ -103,6 +103,7 @@ Where a caption says **Linux VM**, the app runs in ModJolt's Linux VM, not as a 
     <td width="50%" valign="top">
       <a href="https://github.com/modjolt/excalidraw-arrowhead-size"><img src="docs/catalog/cards/arrowhead-size.jpg" alt="Screenshot: Excalidraw with the arrowhead-size mod. Make arrowheads smaller or larger, per arrow." width="100%"></a><br>
       <strong>Excalidraw</strong><br>
+      Small / Medium / Large arrowheads per arrow, from the properties panel; Medium is stock; saved in the drawing.<br>
       <a href="https://github.com/modjolt/excalidraw-arrowhead-size"><strong>Get the mod →</strong></a><br>
       <sub>v0.18.1 · On a Mac: inside ModJolt's Linux VM, not a native app · Linux: runs, checked in a Debian VM, not hardware · asked for in <a href="https://github.com/excalidraw/excalidraw/issues/6712">excalidraw#6712</a></sub>
     </td>
@@ -125,6 +126,7 @@ Where a caption says **Linux VM**, the app runs in ModJolt's Linux VM, not as a 
     <td width="50%" valign="top">
       <a href="https://github.com/modjolt/excalidraw-corner-radius"><img src="docs/catalog/cards/corner-roundness.jpg" alt="Screenshot: Excalidraw with the corner-roundness mod. Choose how round each rectangle's corners are." width="100%"></a><br>
       <strong>Excalidraw</strong><br>
+      Small, medium or large corner radius for round rectangles, per rectangle.<br>
       <a href="https://github.com/modjolt/excalidraw-corner-radius"><strong>Get the mod →</strong></a><br>
       <sub>v0.18.1 · On a Mac: inside ModJolt's Linux VM, not a native app · Linux: runs, checked in a Debian VM, not hardware · asked for in <a href="https://github.com/excalidraw/excalidraw/issues/3600">excalidraw#3600</a></sub>
     </td>

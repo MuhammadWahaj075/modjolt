@@ -1632,11 +1632,15 @@
   }
  ],
  "featured": [
-  "status-ping-chart",
-  "tensor-heatmap",
-  "zstd",
   "delay",
-  "oauth-scopes",
-  "crows-foot"
+  "changelog-links",
+  "arrowhead-size",
+  "base58",
+  "collapsible-groups",
+  "corner-roundness",
+  "status-ping-chart",
+  "brotli",
+  "export-image",
+  "svg"
  ]
 }
