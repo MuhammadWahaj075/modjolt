@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Catalog (2026-12-14): four mods that were not installable were archived and removed from the catalog: attack-navigator-start-view, hollama-edit-reply, it-tools-uuid-v6-v7 and drawdb-crows-foot. Their repositories stay public and read-only, and their pinned commits still resolve. The catalog bundled inside the released 0.4.0-rc.5 is unchanged and still lists them, marked not ready, so `modjolt find` on 0.4.0-rc.5 can still show them; the next release ships the 30-mod catalog.
+
 ## 0.4.0-rc.5 (2026-12-14)
 
 The creator release: `modjolt export` and `modjolt publish` make a complete community mod package (README in the published standard, the check record, selected evidence in the approved plan, licences and attribution, suggested description and topics), and one verification state for the exact code feeds status, the page, the record, the listing and the publish plan (F-C013, F-C014). Built from candidate 0.4.0-rc.5-cand.4 (independently accepted) with only the version and the landing-page docs changed. Tested with Node.js 20, 22 and 24.

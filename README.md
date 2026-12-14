@@ -172,7 +172,7 @@ Where a caption says **Linux VM**, the app runs in ModJolt's Linux VM, not as a 
 
 *Real screenshots of each mod running in its app, taken during the mod's verification run.*
 
-**[See all 34 mods for 25 apps ↓](#the-catalog)**
+**[See all 30 mods for 21 apps ↓](#the-catalog)**
 <!-- FEATURED_MODS:END -->
 
 <a name="keep-it"></a><a name="ai-made-software-easy-to-change-keeping-those-changes-is-the-hard-part"></a>
@@ -195,7 +195,7 @@ Where a caption says **Linux VM**, the app runs in ModJolt's Linux VM, not as a 
 ## The catalog
 
 <!-- CATALOG:BEGIN -->
-**20 of 34 mods are ready to use today**: someone else can install and check them with ModJolt 0.4.0-rc.5, natively on macOS, in ModJolt's opt-in Linux VM on a Mac, or on Linux as checked in our Debian VM. The other 14 are published with their checks and evidence, but are **waiting** for a checked way to install them; they don't count as ready until they have one.
+**20 of 30 mods are ready to use today**: someone else can install and check them with ModJolt 0.4.0-rc.5, natively on macOS, in ModJolt's opt-in Linux VM on a Mac, or on Linux as checked in our Debian VM. The other 10 are published with their checks and evidence, but are **waiting** for a checked way to install them; they don't count as ready until they have one.
 
 | App | Mod | What you get | Verified on | On a Mac | On Linux | Ready |
 |---|---|---|---|---|---|---|
@@ -211,18 +211,14 @@ Where a caption says **Linux VM**, the app runs in ModJolt's Linux VM, not as a 
 | **[CyberChef](https://github.com/gchq/CyberChef)** | [brotli](https://github.com/modjolt/cyberchef-brotli) | Brotli Compress and Brotli Decompress operations in CyberChef, lazily loaded. | v11.7.0 | not a Mac install | runs; checked in a Debian VM | **ready**: Linux |
 |  | [zstd](https://github.com/modjolt/cyberchef-zstd) | Zstd Compress and Decompress operations in CyberChef, with Detect File Type and Magic support. | v11.7.0 | not a Mac install | not checked yet | waiting |
 |  | [svg](https://github.com/modjolt/cyberchef-svg-render) | Render Image shows SVG safely (as an image, no scripts run), with an optional background. | v11.7.0 | not a Mac install | runs; checked in a Debian VM | **ready**: Linux |
-| **[ATT&CK Navigator](https://github.com/mitre-attack/attack-navigator)** | [start-view](https://github.com/modjolt/attack-navigator-start-view) | Choose ATT&CK Navigator's matrix layout from the link or config.json, and its starting theme from config.json. | v5.3.2 | not a Mac install | not checked yet | waiting |
 | **[ChartDB](https://github.com/chartdb/chartdb)** | [comments-on-diagram](https://github.com/modjolt/chartdb-table-comments) | Table and column comments written on the ChartDB diagram (and in image exports). | v1.21.0 | not a Mac install | not checked yet | waiting |
 | **[commitizen](https://github.com/commitizen/cz-cli)** | [hook-first](https://github.com/modjolt/cz-cli-hook-first) | Run the git pre-commit hook before the commitizen prompt, so a failing hook doesn't discard your message. | v6.1.0 | not checked yet | runs; checked in a Debian VM | **ready**: Linux |
 | **[cryptii](https://github.com/cryptii/cryptii)** | [base58](https://github.com/modjolt/cryptii-base58) | Base58 and Base58Check encoding in cryptii, with Bitcoin, Flickr, Ripple or custom alphabets. | v4.0.11 | inside ModJolt's Linux VM | runs; checked in a Debian VM | **ready**: Mac via Linux VM, Linux |
 | **[Docusaurus](https://github.com/facebook/docusaurus)** | [code-wrap-default](https://github.com/modjolt/docusaurus-code-wrap-default) | A site-wide option to wrap Docusaurus code blocks by default, keeping the per-block toggle. | v3.10.2 | not a Mac install | not checked yet | waiting |
-| **[drawDB](https://github.com/drawdb-io/drawdb)** | [crows-foot](https://github.com/modjolt/drawdb-crows-foot) | Crow's foot notation for relationships in drawDB (View > Crow's foot notation). | v1.9.0 | not a Mac install | known issue | waiting |
 | **[fd](https://github.com/sharkdp/fd)** | [config-file](https://github.com/modjolt/fd-config-file) | fd reads default options from a config file named by FD_CONFIG_PATH (opt-in); the command line wins and --no-config skips it. | v10.5.2 | runs natively | not checked yet | **ready**: Mac |
 | **[Flame](https://github.com/pawelmalak/flame)** | [simple-icons](https://github.com/modjolt/flame-simple-icons) | Brand icons from Simple Icons (si:github) for Flame apps and bookmarks, drawn like its Material Design icons. | v2.4.0 | not a Mac install | not checked yet | waiting |
 | **[GraphQL Voyager](https://github.com/APIs-guru/graphql-voyager)** | [export-image](https://github.com/modjolt/graphql-voyager-export-image) | Export GraphQL Voyager's schema graph as a self-contained SVG or a PNG at 1x/2x/4x. | v2.1.0 | not a Mac install | runs; checked in a Debian VM | **ready**: Linux |
-| **[Hollama](https://github.com/fmaclen/hollama)** | [edit-reply](https://github.com/modjolt/hollama-edit-reply) | Edit an assistant reply in Hollama, so later turns use the corrected text instead of the wrong answer. | 0.39.0 | not a Mac install | not checked yet | waiting |
 | **[Homer](https://github.com/homer-dashboard/homer)** | [collapsible-groups](https://github.com/modjolt/homer-collapsible-groups) | Collapsible service groups in the Homer dashboard, remembered per group; collapsed: true in config. | v26.12.1 | inside ModJolt's Linux VM | runs; checked in a Debian VM | **ready**: Mac via Linux VM, Linux |
-| **[IT Tools](https://github.com/CorentinTh/it-tools)** | [uuid-v6-v7](https://github.com/modjolt/it-tools-uuid-v6-v7) | UUID v6 and v7 (RFC 9562) in the IT Tools UUID generator, in creation order. | v2024.10.22-7ca5933 | not a Mac install | not checked yet | waiting |
 | **[json-server](https://github.com/typicode/json-server)** | [delay](https://github.com/modjolt/json-server-delay) | A `--delay` option (in milliseconds) for json-server v1, removed upstream, to test front ends against a slow API. | v1.0.0-beta.15 | runs natively | runs; checked in a Debian VM | **ready**: Mac, Linux |
 | **[Mermaid](https://github.com/mermaid-js/mermaid)** | [er-not-null](https://github.com/modjolt/mermaid-er-not-null) | An NN (NOT NULL) attribute key in Mermaid erDiagram, alongside PK, FK and UK. | mermaid@12.4.1 | not a Mac install | not checked yet | waiting |
 | **[mermaid-cli](https://github.com/mermaid-js/mermaid-cli)** | [watch](https://github.com/modjolt/mermaid-cli-watch) | mmdc --watch: re-render a Mermaid diagram every time the input file is saved. | 12.2.0 | inside ModJolt's Linux VM | runs; checked in a Debian VM | **ready**: Mac via Linux VM, Linux |

@@ -1,10 +1,10 @@
 # The ModJolt catalog
 
-34 official mods for 25 open-source apps. Each one answers a real request from that app's community, is verified on the exact app version shown (its check fails on the stock app and passes with the mod), and has a copy-paste install request on its own page.
+30 official mods for 21 open-source apps. Each one answers a real request from that app's community, is verified on the exact app version shown (its check fails on the stock app and passes with the mod), and has a copy-paste install request on its own page.
 
 Official mods are published by ModJolt; they are not made or endorsed by the apps' projects, and verification is not a security review. Community mods live in their authors' own repositories: [browse by topic](https://github.com/search?q=topic%3Amodjolt-mod+is%3Apublic+fork%3Atrue+-user%3Amodjolt&type=repositories).
 
-**20 of 34 mods are ready to use today**: someone else can install and check them with ModJolt 0.4.0-rc.5, natively on macOS, in ModJolt's opt-in Linux VM on a Mac, or on Linux as checked in our Debian VM. The other 14 are published with their checks and evidence, but are **waiting** for a checked way to install them; they don't count as ready until they have one.
+**20 of 30 mods are ready to use today**: someone else can install and check them with ModJolt 0.4.0-rc.5, natively on macOS, in ModJolt's opt-in Linux VM on a Mac, or on Linux as checked in our Debian VM. The other 10 are published with their checks and evidence, but are **waiting** for a checked way to install them; they don't count as ready until they have one.
 
 **Excalidraw** &nbsp;<sub>[excalidraw/excalidraw](https://github.com/excalidraw/excalidraw) · 5 mods</sub>
 
@@ -33,12 +33,6 @@ Official mods are published by ModJolt; they are not made or endorsed by the app
 | [zstd](https://github.com/modjolt/cyberchef-zstd) | Zstd Compress and Decompress operations in CyberChef, with Detect File Type and Magic support. | v11.7.0 | not a Mac install | not checked yet | waiting | [CyberChef#1470](https://github.com/gchq/CyberChef/issues/1470) |
 | [svg](https://github.com/modjolt/cyberchef-svg-render) | Render Image shows SVG safely (as an image, no scripts run), with an optional background. | v11.7.0 | not a Mac install | runs; checked in a Debian VM | **ready**: Linux | [CyberChef#1393](https://github.com/gchq/CyberChef/issues/1393) |
 
-**ATT&CK Navigator** &nbsp;<sub>[mitre-attack/attack-navigator](https://github.com/mitre-attack/attack-navigator) · 1 mod</sub>
-
-| Mod | What you get | Verified on | On a Mac | On Linux | Ready | Requested in |
-|---|---|---|---|---|---|---|
-| [start-view](https://github.com/modjolt/attack-navigator-start-view) | Choose ATT&CK Navigator's matrix layout from the link or config.json, and its starting theme from config.json. | v5.3.2 | not a Mac install | not checked yet | waiting | [attack-navigator#346](https://github.com/mitre-attack/attack-navigator/issues/346), [attack-navigator#418](https://github.com/mitre-attack/attack-navigator/issues/418) |
-
 **ChartDB** &nbsp;<sub>[chartdb/chartdb](https://github.com/chartdb/chartdb) · 1 mod</sub>
 
 | Mod | What you get | Verified on | On a Mac | On Linux | Ready | Requested in |
@@ -63,12 +57,6 @@ Official mods are published by ModJolt; they are not made or endorsed by the app
 |---|---|---|---|---|---|---|
 | [code-wrap-default](https://github.com/modjolt/docusaurus-code-wrap-default) | A site-wide option to wrap Docusaurus code blocks by default, keeping the per-block toggle. | v3.10.2 | not a Mac install | not checked yet | waiting | [docusaurus#7875](https://github.com/facebook/docusaurus/issues/7875) |
 
-**drawDB** &nbsp;<sub>[drawdb-io/drawdb](https://github.com/drawdb-io/drawdb) · 1 mod</sub>
-
-| Mod | What you get | Verified on | On a Mac | On Linux | Ready | Requested in |
-|---|---|---|---|---|---|---|
-| [crows-foot](https://github.com/modjolt/drawdb-crows-foot) | Crow's foot notation for relationships in drawDB (View > Crow's foot notation). | v1.9.0 | not a Mac install | known issue | waiting | [drawdb#301](https://github.com/drawdb-io/drawdb/issues/301), [drawdb#142](https://github.com/drawdb-io/drawdb/issues/142) |
-
 **fd** &nbsp;<sub>[sharkdp/fd](https://github.com/sharkdp/fd) · 1 mod</sub>
 
 | Mod | What you get | Verified on | On a Mac | On Linux | Ready | Requested in |
@@ -87,23 +75,11 @@ Official mods are published by ModJolt; they are not made or endorsed by the app
 |---|---|---|---|---|---|---|
 | [export-image](https://github.com/modjolt/graphql-voyager-export-image) | Export GraphQL Voyager's schema graph as a self-contained SVG or a PNG at 1x/2x/4x. | v2.1.0 | not a Mac install | runs; checked in a Debian VM | **ready**: Linux | [graphql-voyager#62](https://github.com/APIs-guru/graphql-voyager/issues/62) |
 
-**Hollama** &nbsp;<sub>[fmaclen/hollama](https://github.com/fmaclen/hollama) · 1 mod</sub>
-
-| Mod | What you get | Verified on | On a Mac | On Linux | Ready | Requested in |
-|---|---|---|---|---|---|---|
-| [edit-reply](https://github.com/modjolt/hollama-edit-reply) | Edit an assistant reply in Hollama, so later turns use the corrected text instead of the wrong answer. | 0.39.0 | not a Mac install | not checked yet | waiting | [hollama#328](https://github.com/fmaclen/hollama/issues/328) |
-
 **Homer** &nbsp;<sub>[homer-dashboard/homer](https://github.com/homer-dashboard/homer) · 1 mod</sub>
 
 | Mod | What you get | Verified on | On a Mac | On Linux | Ready | Requested in |
 |---|---|---|---|---|---|---|
 | [collapsible-groups](https://github.com/modjolt/homer-collapsible-groups) | Collapsible service groups in the Homer dashboard, remembered per group; collapsed: true in config. | v26.12.1 | inside ModJolt's Linux VM | runs; checked in a Debian VM | **ready**: Mac via Linux VM, Linux | [homer#161](https://github.com/homer-dashboard/homer/issues/161) |
-
-**IT Tools** &nbsp;<sub>[CorentinTh/it-tools](https://github.com/CorentinTh/it-tools) · 1 mod</sub>
-
-| Mod | What you get | Verified on | On a Mac | On Linux | Ready | Requested in |
-|---|---|---|---|---|---|---|
-| [uuid-v6-v7](https://github.com/modjolt/it-tools-uuid-v6-v7) | UUID v6 and v7 (RFC 9562) in the IT Tools UUID generator, in creation order. | v2024.10.22-7ca5933 | not a Mac install | not checked yet | waiting | [it-tools#1654](https://github.com/CorentinTh/it-tools/issues/1654) |
 
 **json-server** &nbsp;<sub>[typicode/json-server](https://github.com/typicode/json-server) · 1 mod</sub>
 

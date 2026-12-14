@@ -1,6 +1,6 @@
 {
  "format": 1,
- "updated": "2026-12-13",
+ "updated": "2026-12-14",
  "note": "Inventory of official ModJolt catalog mods. 'verified' entries name the exact upstream version and date a real activation passed; nothing here is claimed for other versions.",
  "mods": [
   {
@@ -293,98 +293,6 @@
    "compat": {
     "macos": "vm",
     "linux": "verified"
-   }
-  },
-  {
-   "id": "uuid-v6-v7",
-   "repo": "modjolt/it-tools-uuid-v6-v7",
-   "path": "uuid-v6-v7",
-   "status": "published",
-   "app": "CorentinTh/it-tools",
-   "benefit": "UUID v6 and v7 (RFC 9562) in the IT Tools UUID generator, in creation order.",
-   "requests": [
-    "https://github.com/CorentinTh/it-tools/issues/1654"
-   ],
-   "pins": [
-    {
-     "commit": "a9c4d6e353bd3a5d09e4fcf291a205ac0ed37595",
-     "upstream": "v2024.10.22-7ca5933",
-     "verified": "2026-12-12",
-     "supported": true
-    }
-   ],
-   "requires": [],
-   "license": {
-    "upstream": "GPL-3.0",
-    "ownFiles": "MIT (code change GPL-3.0)"
-   },
-   "topics": [
-    "vibe-modding",
-    "modjolt-mod",
-    "it-tools-mod"
-   ],
-   "maintenance": {
-    "lastChecked": "2026-12-13",
-    "touchedFiles": 3,
-    "risk": "low: upstream has not released since 2024-10; watch PR #1869; pass the tag explicitly (2.x tags sort above date tags)"
-   },
-   "evidence": "cold: modjolt-cold/mod-it-tools-uuid-v6-v7",
-   "environments": {
-    "macos": "not supported natively on macOS: its checks need a browser, which ModJolt runs for someone else's mods only on Linux; not yet verified in ModJolt's opt-in Linux VM on a Mac",
-    "linux": "not yet verified on Linux: the vite build ran out of JavaScript heap in the 8 GB Debian 13 VM (lab limit)",
-    "buildNote": "Node.js 22. pnpm: on macOS use pnpm 10 or 11 (pnpm 12 cannot install isolated). Builds the app before its checks."
-   },
-   "readyToUse": false,
-   "compat": {
-    "macos": "unsupported",
-    "linux": "unverified"
-   }
-  },
-  {
-   "id": "crows-foot",
-   "repo": "modjolt/drawdb-crows-foot",
-   "path": "crows-foot",
-   "status": "published",
-   "app": "drawdb-io/drawdb",
-   "benefit": "Crow's foot notation for relationships in drawDB (View > Crow's foot notation).",
-   "requests": [
-    "https://github.com/drawdb-io/drawdb/issues/301",
-    "https://github.com/drawdb-io/drawdb/issues/142"
-   ],
-   "pins": [
-    {
-     "commit": "deb16131578d499e7aed98a25b26c1ec64984182",
-     "upstream": "v1.9.0",
-     "upstreamCommit": "a249c7fb730c",
-     "verified": "2026-12-13",
-     "supported": true
-    }
-   ],
-   "requires": [],
-   "license": {
-    "upstream": "AGPL-3.0",
-    "ownFiles": "MIT (code change AGPL-3.0)"
-   },
-   "topics": [
-    "vibe-modding",
-    "modjolt-mod",
-    "drawdb-mod"
-   ],
-   "maintenance": {
-    "lastChecked": "2026-12-13",
-    "touchedFiles": 4,
-    "risk": "low-medium: drawDB releases monthly; watch PR #334"
-   },
-   "evidence": "cold: ModJoltCold/modjolt-cold/mod-drawdb-crows-foot",
-   "environments": {
-    "macos": "not supported natively on macOS: its checks need a browser, which ModJolt runs for someone else's mods only on Linux; not yet verified in ModJolt's opt-in Linux VM on a Mac",
-    "linux": "known issue: its guard compares drawing coordinates recorded on a Mac, so it fails on stock drawDB in a Debian 13 VM (fonts differ)",
-    "buildNote": "Node.js 22. Builds the app before its checks."
-   },
-   "readyToUse": false,
-   "compat": {
-    "macos": "unsupported",
-    "linux": "known-issue"
    }
   },
   {
@@ -998,54 +906,6 @@
    }
   },
   {
-   "id": "start-view",
-   "repo": "modjolt/attack-navigator-start-view",
-   "path": "start-view",
-   "status": "published",
-   "app": "mitre-attack/attack-navigator",
-   "benefit": "Choose ATT&CK Navigator's matrix layout from the link or config.json, and its starting theme from config.json.",
-   "requests": [
-    "https://github.com/mitre-attack/attack-navigator/issues/346",
-    "https://github.com/mitre-attack/attack-navigator/issues/418"
-   ],
-   "pins": [
-    {
-     "commit": "126427d95b21facfc9499618f195eb03f8fe1a12",
-     "upstream": "v5.3.2",
-     "verified": "2026-12-13",
-     "supported": true,
-     "node": "22"
-    }
-   ],
-   "requires": [],
-   "license": {
-    "upstream": "Apache-2.0",
-    "ownFiles": "MIT"
-   },
-   "topics": [
-    "vibe-modding",
-    "modjolt-mod",
-    "attack-navigator-mod"
-   ],
-   "maintenance": {
-    "lastChecked": "2026-12-13",
-    "touchedFiles": 7,
-    "risk": "low: main touched none of the changed files"
-   },
-   "community": "replied once: R21 (#346 only)",
-   "evidence": "cold: ModJoltCold/modjolt-cold/mod-attack-navigator-start-view",
-   "environments": {
-    "macos": "not supported natively on macOS: its checks need a browser, which ModJolt runs for someone else's mods only on Linux; not yet verified in ModJolt's opt-in Linux VM on a Mac",
-    "linux": "not yet verified on Linux: its dependencies install in nav-app/; 0.4.0-rc.4 adds subfolder installs (`npm ci --prefix nav-app`), not yet re-verified for this mod",
-    "buildNote": "Node.js 22. Builds the app before its checks."
-   },
-   "readyToUse": false,
-   "compat": {
-    "macos": "unsupported",
-    "linux": "unverified"
-   }
-  },
-  {
    "id": "export-image",
    "repo": "modjolt/graphql-voyager-export-image",
    "path": "export-image",
@@ -1196,53 +1056,6 @@
    "compat": {
     "macos": "vm",
     "linux": "verified"
-   }
-  },
-  {
-   "id": "edit-reply",
-   "repo": "modjolt/hollama-edit-reply",
-   "path": "edit-reply",
-   "status": "published",
-   "app": "fmaclen/hollama",
-   "benefit": "Edit an assistant reply in Hollama, so later turns use the corrected text instead of the wrong answer.",
-   "requests": [
-    "https://github.com/fmaclen/hollama/issues/328"
-   ],
-   "pins": [
-    {
-     "commit": "331a23a736ca3b1b45ab614f2955270582ff4c9a",
-     "upstream": "0.39.0",
-     "verified": "2026-12-13",
-     "supported": true,
-     "node": "24"
-    }
-   ],
-   "requires": [],
-   "license": {
-    "upstream": "MIT",
-    "ownFiles": "MIT"
-   },
-   "topics": [
-    "vibe-modding",
-    "modjolt-mod",
-    "hollama-mod"
-   ],
-   "maintenance": {
-    "lastChecked": "2026-12-13",
-    "touchedFiles": 2,
-    "risk": "medium: active app, Svelte 5 components"
-   },
-   "community": "replied once: R25",
-   "evidence": "cold: ModJoltCold/modjolt-cold/mod-hollama-edit-reply",
-   "environments": {
-    "macos": "not supported natively on macOS: its checks need a browser, which ModJolt runs for someone else's mods only on Linux; not yet verified in ModJolt's opt-in Linux VM on a Mac",
-    "linux": "not yet verified on Linux: an earlier release's isolated install refused its recorded install command (npm ci plus a Paraglide warm-up)",
-    "buildNote": "Node.js 24 (the app refuses Node 22). Builds the app before its checks. E45 on every system: the isolated build is refused because Paraglide writes a package.json outside the build output."
-   },
-   "readyToUse": false,
-   "compat": {
-    "macos": "unsupported",
-    "linux": "unverified"
    }
   },
   {
