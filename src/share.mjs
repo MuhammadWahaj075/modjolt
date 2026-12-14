@@ -718,9 +718,10 @@ export async function importCmd(a, out) {
     return;
   }
   // a catalog mod by name (its id or its repository): said, and then the pinned address is used everywhere
-  if (!fs.existsSync(a._[0]) && !/^[a-z+]+:\/\//.test(a._[0]) && !bundledExamples().includes(path.basename(a._[0])) && byName(a._[0])) {
+  // (also a catalog repository's bare address: the catalog's pinned commit, not whatever its branch holds today)
+  if (!fs.existsSync(a._[0]) && (!/^[a-z+]+:\/\//.test(a._[0]) || /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/?$/.test(a._[0])) && !bundledExamples().includes(path.basename(a._[0])) && byName(a._[0])) {
     const ref = catalogRef(a._[0]);
-    out.lines.push(`"${a._[0]}" is the catalog mod ${byName(a._[0]).id} (${byName(a._[0]).repo}): ${ref}`);
+    out.lines.push(`"${a._[0]}" is the catalog mod ${byName(a._[0]).id} (${byName(a._[0]).repo}); its pinned address: ${ref}`);
     a._[0] = ref;
   }
   if (!findRoot() && a._[0] && !fs.existsSync(a._[0]) && bundledExamples().includes(path.basename(a._[0]))) a._[0] = path.join(BUNDLED, path.basename(a._[0]));

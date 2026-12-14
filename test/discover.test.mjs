@@ -83,9 +83,11 @@ test('import with no argument lists the published mods with pinned refs, not the
 
 test('import <catalog name> uses the catalog\'s pinned address', () => {
   const r = mj(TMP, ['import', 'fd-config-file']);
-  assert.ok(r.out.includes(`"fd-config-file" is the catalog mod config-file`) || r.out.includes('0d329d16b89a003c6cc9065f20d5a593281bf5ea'), r.out);
+  assert.ok(r.out.includes(`"fd-config-file" is the catalog mod config-file (modjolt/fd-config-file); its pinned address`) || r.out.includes('0d329d16b89a003c6cc9065f20d5a593281bf5ea'), r.out);
   assert.ok(r.out.includes('https://github.com/modjolt/fd-config-file'), r.out);
-  assert.doesNotMatch(r.out, /not a copy of sharkdp\/fd/);
+  assert.doesNotMatch(r.out, /not a copy of sharkdp\/fd/);  // the repository's bare address: the catalog's pinned commit, not whatever its branch holds today
+  const bare = mj(TMP, ['import', 'https://github.com/modjolt/fd-config-file']);
+  assert.ok(bare.out.includes(`its pinned address: ${FD}`), bare.out);
 });
 
 function modRepo(name, folders) {
@@ -132,10 +134,14 @@ test('get: reached from import, NEXT imports that mod; plain get offers find bef
   assert.equal(g.code, 0, g.out);
   assert.ok(g.next.includes(`modjolt import ${ref}`), g.next);
   assert.doesNotMatch(g.next, /modjolt new/);
+  // the next command, install, still leads to that import (F-C006 after install)
+  const i = mj(path.join(TMP, 'c1'), ['install']);
+  assert.ok(i.next.includes(`modjolt import ${ref}`), i.out);
   assert.ok(!fs.existsSync(path.join(TMP, 'c1', '.cursor')), 'no Cursor rule without Cursor');
   assert.ok(fs.existsSync(path.join(TMP, 'c1', 'AGENTS.md')));
   assert.doesNotMatch(g.out, /\.cursor\//);
   const p = mj(TMP, ['get', UP, '--ref', 'v1.0', '--dir', path.join(TMP, 'c2')]);
+  assert.match(mj(path.join(TMP, 'c2'), ['install']).next, /to use a published mod: modjolt find/);
   assert.match(p.next, /to use a published mod: modjolt find "<what they want>" \(or modjolt import <its ref>\); to make a new change: modjolt new/);
   // a Cursor user (~/.cursor) gets the rule
   const cursorHome = path.join(TMP, 'cursor-home');

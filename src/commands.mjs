@@ -142,6 +142,7 @@ export async function get(a, out) {
   git(dir, ['checkout', '-q', '-B', LIVE, base.sha]);
   const cfg = createProject(dir, { remote: 'origin', url: t.url, app: t.app, base });
   const notes = lastNotes;
+  if (forRef) { fs.mkdirSync(path.dirname(FOR_FILE(dir)), { recursive: true }); fs.writeFileSync(FOR_FILE(dir), `${forRef}\n`); }
   out.lines.push(`✓ ${t.app} is ready at ${dir}   (version ${base.ref}, ${secs(Date.now() - t0)})`);
   { const rs = releases(dir); if (rs.length > 1) out.lines.push(`  releases, newest first: ${rs.join(', ')}   (another one: modjolt update <version>, before the first mod)`); }
   if (t.about) out.lines.push(`  found by name: ${t.app}  ${t.about}. If the user meant another app: delete that folder and run modjolt get <owner/repo>.`);
@@ -782,10 +783,18 @@ export async function config(a, out) {
   out.next = key === 'install' ? 'modjolt install' : key === 'test' ? 'modjolt test' : key === 'run' ? 'tell the user this is how they start their copy' : 'modjolt check   (the build runs before the checks)';
 }
 
+// the mod this copy was fetched for (get --for), else both ways forward: a published mod or a new change
+const FOR_FILE = (root) => path.join(adir(root), 'tmp', 'import-next');
+const firstStep = (root) => {
+  let ref = '';
+  try { ref = fs.readFileSync(FOR_FILE(root), 'utf8').trim(); } catch { /* none */ }
+  return ref ? `modjolt import ${ref}` : 'to use a published mod: modjolt find "<what they want>" (or modjolt import <its ref>); to make a new change: modjolt new <mod-name> "<what they asked for>"';
+};
+
 export async function install(a, out) {
   const root = requireRoot();
   const cfg = loadCfg(root);
-  const nextStep = loadOp(root) ? 'modjolt continue' : cfg.order.length ? 'modjolt check' : 'for each change the user wants: modjolt new <mod-name> "<what they asked for>"';
+  const nextStep = loadOp(root) ? 'modjolt continue' : cfg.order.length ? 'modjolt check' : firstStep(root);
   if (!cfg.commands.install) {
     out.lines.push('Nothing to install: no install command is recorded for this app. If it does need dependencies: modjolt config install "<command>"');
     out.next = nextStep;
@@ -803,7 +812,7 @@ export async function install(a, out) {
   for (const l of r.prefetched || []) out.lines.push(`    prefetched ${l.name} ${l.version}${l.for ? ` (for ${l.for.join(', ')})` : ''}: ${l.status}; hash source: ${l.source}`);
   if (r.dropped?.length) out.lines.push(`  ! left out: optional ${r.dropped.join(', ')}, whose install script failed (npm does the same); the app runs without ${r.dropped.length > 1 ? 'them' : 'it'}.`);
   if (r.restored?.length) out.lines.push(`  the install rewrote ${r.restored.join(', ')}; put back as the app ships it, so it does not end up inside a mod.`);
-  out.next = loadOp(root) ? 'modjolt continue' : cfg.order.length ? 'modjolt check' : 'for each change the user wants: modjolt new <mod-name> "<what they asked for>"';
+  out.next = nextStep;
 }
 
 export { lockHash, readJson, writeJson };
