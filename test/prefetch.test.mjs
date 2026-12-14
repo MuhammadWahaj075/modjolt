@@ -323,3 +323,63 @@ test('F-E009: offline scripts step: an optional dependency whose script fails is
   assert.equal(project.installRun(root, root, { order: [] }, 'npm ci').steps.at(-1).dropOptional, root);
   assert.equal(project.installRun(root, root, { order: [] }, 'pnpm install --frozen-lockfile').steps.at(-1).dropOptional, null);
 });
+
+test('F-E002: a lock file in a subfolder: `npm ci --prefix <dir>` runs the same isolated steps on that folder; the path stays in the app; several installs only if each is plain; switching states keeps node_modules', async () => {
+  const root = fs.mkdtempSync(path.join(TMP, 'subdir-'));
+  const lock = JSON.stringify({ name: 'client', lockfileVersion: 3, packages: { '': { name: 'client' } } });
+  sh(root, `git init -q && mkdir client other && echo '{"name":"app"}' > package.json && echo '{"lockfileVersion":3,"packages":{}}' > package-lock.json && echo '{"name":"client"}' > client/package.json && echo '{"name":"other"}' > other/package.json`);
+  fs.writeFileSync(path.join(root, 'client', 'package-lock.json'), lock);
+  fs.writeFileSync(path.join(root, '.git', 'info', 'exclude'), '.apex\n');
+  sh(root, `git add -A && ${G} commit -qm stock`);
+  const s = project.splitInstall(root, 'npm ci --prefix client');
+  assert.deepEqual(s, { fetch: 'npm ci --prefix client --ignore-scripts', scripts: 'npm rebuild --prefix client', pm: 'npm', dir: 'client' });
+  assert.equal(project.splitInstall(root, 'npm ci --no-audit --prefix=client/').fetch, 'npm ci --no-audit --prefix client --ignore-scripts');
+  assert.equal(project.splitInstall(root, 'npm install --prefix client').fetch, 'npm ci --prefix client --ignore-scripts', 'lock file only');
+  // outside the app, through a link, not a folder with a package.json and a lock file: refused, nothing run
+  for (const [cmd, why] of [['npm ci --prefix ../x', /plain relative path/], ['npm ci --prefix client/../..', /plain relative path/], ['npm ci --prefix nope', /not in the app/], ['npm ci --prefix other', /no package-lock\.json/], ['npm ci --prefix client/node_modules', /plain relative path/]]) assert.match(project.splitInstall(root, cmd).refused, why, cmd);
+  assert.equal(project.splitInstall(root, 'npm ci --prefix /tmp'), null);
+  assert.equal(project.splitInstall(root, 'npm ci --prefix client --registry=http://x'), null);
+  fs.symlinkSync(path.join(root, 'client'), path.join(root, 'link'));
+  assert.match(project.splitInstall(root, 'npm ci --prefix link').refused, /link/);
+  const outside = fs.mkdtempSync(path.join(TMP, 'out-'));
+  fs.writeFileSync(path.join(outside, 'package.json'), '{}'); fs.writeFileSync(path.join(outside, 'package-lock.json'), lock);
+  fs.symlinkSync(outside, path.join(root, 'away'));
+  assert.match(project.splitInstall(root, 'npm ci --prefix away').refused, /outside the app/);
+  fs.rmSync(path.join(root, 'link')); fs.rmSync(path.join(root, 'away'));
+  // the dependency files of the subfolder count for "did the dependencies change"
+  fs.mkdirSync(path.join(root, '.apex'), { recursive: true });
+  fs.writeFileSync(path.join(root, '.apex', 'apex.json'), JSON.stringify({ commands: { install: 'npm ci && npm ci --prefix client' } }));
+  const h1 = project.lockHash(root);
+  fs.writeFileSync(path.join(root, 'client', 'package-lock.json'), lock.replace('client"}', 'client", "version": "2.0.0"}'));
+  assert.notEqual(project.lockHash(root), h1);
+  sh(root, `git checkout -q -- client`);
+  // switching to another state (the unmodified app, for the checks) keeps a node_modules no .gitignore names
+  fs.mkdirSync(path.join(root, 'client', 'node_modules', 'x'), { recursive: true });
+  fs.mkdirSync(path.join(root, 'node_modules', 'y'), { recursive: true });
+  fs.writeFileSync(path.join(root, 'stray.txt'), 'x');
+  const stock = sh(root, 'git rev-parse HEAD').trim();
+  sh(root, `git checkout -q -b live && echo m > m.txt && git add m.txt && ${G} commit -qm mod`);
+  await project.atState(root, stock, async () => assert.ok(!fs.existsSync(path.join(root, 'm.txt'))));
+  assert.ok(fs.existsSync(path.join(root, 'client', 'node_modules', 'x')) && fs.existsSync(path.join(root, 'node_modules', 'y')), 'dependencies kept');
+  assert.ok(!fs.existsSync(path.join(root, 'stray.txt')), 'other untracked files still cleaned');
+  if (NO_SANDBOX) return;
+  // with someone else's code: each install its own download, prefetch and scripts steps, on its own folder
+  sb.markUntrusted(root);
+  const how = project.installRun(root, root, { order: [] }, 'npm ci && npm ci --prefix client');
+  assert.deepEqual(how.steps.map((x) => x.label.replace(/ \(.*\)/, '')), ['download', 'prefetch', 'install scripts', 'download in client/', 'prefetch in client/', 'install scripts in client/']);
+  assert.deepEqual(how.steps.filter((x) => 'dropOptional' in x).map((x) => x.dropOptional), [root, path.join(root, 'client')]);
+  assert.match(how.steps[3].argv.join(' '), /npm ci --prefix client --ignore-scripts/);
+  for (const bad of ['npm ci && curl x', 'npm ci && npm ci --prefix ../x', 'npm ci && go mod download', 'cd client && npm ci']) assert.throws(() => project.installRun(root, root, { order: [] }, bad), /Dependencies were not installed/, bad);
+  // the subfolder's scripts step really runs there, offline: a package's install script in client/node_modules
+  if (spawnSync('npm', ['--version']).status !== 0) return;
+  const d = path.join(root, 'client', 'node_modules', 'thing');
+  fs.mkdirSync(d, { recursive: true });
+  fs.writeFileSync(path.join(d, 'package.json'), JSON.stringify({ name: 'thing', version: '1.0.0', scripts: { install: 'node -e "require(\'fs\').writeFileSync(\'../../built.txt\', \'ok\')"' } }));
+  fs.writeFileSync(path.join(root, 'client', 'package.json'), JSON.stringify({ name: 'client', dependencies: { thing: '1.0.0' } }));
+  const one = project.installRun(root, root, { order: [] }, 'npm ci --prefix client');
+  const log = path.join(root, '.apex', 'logs', 'install.log');
+  fs.mkdirSync(path.dirname(log), { recursive: true });
+  const r = await project.runInstallSteps({ steps: [one.steps[2]] }, { cwd: root, timeoutMs: 120000, logFile: log });
+  assert.equal(r.code, 0, fs.readFileSync(log, 'utf8'));
+  assert.equal(fs.readFileSync(path.join(root, 'client', 'built.txt'), 'utf8'), 'ok');
+});

@@ -149,7 +149,11 @@ export function addedDeps(root, cfg, id) {
   return out;
 }
 
-export function modReadme(meta, intent, { url, review: flags = [], license, images = [], deps: added = [] } = {}) {
+export function modReadme(meta, intent, { url, review: flags = [], license, images = [], deps: added = [], node } = {}) {
+  // Node, npm and install-script text only for an app that has them (a pure shell app has none: F-E007)
+  const install = typeof meta.setup?.install === 'string' ? meta.setup.install : '';
+  const nodeApp = node ?? (/\b(npm|npx|pnpm|yarn|corepack|bun)\b/.test(install) || (meta.files || []).some((f) => /(^|\/)package\.json$/.test(f)));
+  const installs = !!install || nodeApp || (meta.files || []).some((f) => DEPENDENCY_FILE.test(f));
   const app = String(meta.app || '').replace(/^https:\/\/github\.com\//, '');
   const upstream = meta.upstream || `https://github.com/${app}`;
   const ev = meta.evidence || {};
@@ -186,7 +190,7 @@ export function modReadme(meta, intent, { url, review: flags = [], license, imag
   L.push('## Compatibility and verification', '', '| Field | Value |', '|---|---|');
   L.push(`| Upstream source | ${upstream} |`);
   L.push(`| Base / mod version | ${ref}${meta.base?.sha ? ` (\`${meta.base.sha.slice(0, 12)}\`)` : ''} / mod \`${String(meta.hash || '').slice(0, 12)}\` |`);
-  L.push(`| Last tested | ${ev.state === 'vm-verified' ? `${VM_LABEL}: browser checks in Debian 13 (${String(ev.on?.chromium || 'Chromium').slice(0, 80)}), not on macOS` : String(ev.state || 'unknown').toUpperCase()} on ${ev.on?.version || ref} · ${ev.on?.os || '?'} · Node ${ev.on?.node || '?'} · ${ev.on?.date || '?'} |`);
+  L.push(`| Last tested | ${ev.state === 'vm-verified' ? `${VM_LABEL}: browser checks in Debian 13 (${String(ev.on?.chromium || 'Chromium').slice(0, 80)}), not on macOS` : String(ev.state || 'unknown').toUpperCase()} on ${ev.on?.version || ref} · ${ev.on?.os || '?'}${nodeApp ? ` · Node ${ev.on?.node || '?'}` : ''} · ${ev.on?.date || '?'} |`);
   L.push(`| Behavioral checks | ${checks} |`);
   L.push(`| Application regression coverage | ${ev.appTests ? ev.appTests : `not run by the author (your agent can run ${app}'s own tests: \`${BRAND.command} test\`)`} |`);
   const roots = Array.isArray(meta.overlay?.roots) ? meta.overlay.roots : null;
@@ -194,7 +198,7 @@ export function modReadme(meta, intent, { url, review: flags = [], license, imag
   L.push(roots
     ? `| Runtime | a config overlay: \`${BRAND.command} use --overlay\` writes the files it changes (${roots.map((r) => `\`${r.from}${r.kind === 'dir' ? '/' : ''}\` into your \`${r.to}${r.kind === 'dir' ? '/' : ''}\``).join(', ')}), only after you approve the file-by-file plan and only while the installed version is the one it was verified on${meta.overlay.version ? ` (\`${meta.overlay.version}\`)` : ''}; \`${BRAND.command} use --off\` puts every file back as it was${execs.length ? `. Executable config: ${execs.join(', ')}` : ''} |`
     : `| Runtime | \`${BRAND.command} use --link\` gives you a command that runs the last verified copy |`);
-  L.push(`| Permissions and trust | Someone else's code. Nothing of it runs before your own approval. Its checks, dependency install and build then run in the operating system's sandbox (macOS: sandbox-exec; Linux: bubblewrap): your home folder, other projects and drives closed, writes only inside the app copy, no network (the dependency download alone reaches package registries, and runs no scripts; the dependencies' install scripts, the app's own lifecycle scripts such as \`prepare\`, and builds then run sandboxed without network and without the git repository). The app then runs with your own rights |`);
+  L.push(`| Permissions and trust | Someone else's code. Nothing of it runs before your own approval. Its checks${installs ? ', dependency install' : ''} and build then run in the operating system's sandbox (macOS: sandbox-exec; Linux: bubblewrap): your home folder, other projects and drives closed, writes only inside the app copy, no network (${nodeApp ? "the dependency download alone reaches package registries, and runs no scripts; the dependencies' install scripts, the app's own lifecycle scripts such as \`prepare\`, and builds then run" : installs ? 'the dependency download alone reaches package hosts, pinned by the lock file, and runs nothing; the rest of the install and builds then run' : 'builds run'} sandboxed without network and without the git repository). The app then runs with your own rights |`);
   L.push(`| Dependencies | ${deps} |`, '');
   L.push('Author-reported evidence; your agent runs every check again on your copy before the mod is used. A passing check proves the behaviour it tests, not that the code is safe or bug-free. This is not a security certification.', '');
   L.push('## Make it yours', '', '```text');
@@ -225,7 +229,7 @@ function writeMod(root, cfg, id, dest, opts) {
   const images = fs.existsSync(imgDir) ? fs.readdirSync(imgDir).filter((f) => /^(before|after)[^/]*\.(png|jpe?g|gif|webp)$/i.test(f)).sort((x, y) => (/^before/i.test(x) ? -1 : 1) - (/^before/i.test(y) ? -1 : 1)).map((f) => `images/${f}`) : [];
   let deps = [];
   try { deps = addedDeps(root, cfg, id); } catch { /* the mod's commit is not on this branch: the files say it */ }
-  fs.writeFileSync(path.join(dest, 'README.md'), modReadme(meta, intent, { url: opts.url, review: review(v), license, images, deps }));
+  fs.writeFileSync(path.join(dest, 'README.md'), modReadme(meta, intent, { url: opts.url, review: review(v), license, images, deps, node: fs.existsSync(path.join(root, 'package.json')) || undefined }));
   return meta;
 }
 

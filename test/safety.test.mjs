@@ -951,6 +951,12 @@ test('a start command with "$APEX_BUILD/…" in quotes, or the copy\'s full path
   // the copy in use is in a folder with a space in its name (as ~/Library/Application Support is): it still runs
   assert.match(l2, /MODJOLT_T='[^']* [^']*'/);
   assert.doesNotMatch(l2, /current\/tree\/\.apex/, 'no doubled path');
+  // F-E006: a start command that begins with a setting (VAR=… "…") runs, through env, with the setting
+  ok(p.run('config', 'run', `MJ_GREET="hi there" sh -c 'echo "$MJ_GREET" "$0"' ${p.root}/app`));
+  ok(p.run('use', '--link', bin, '--as', 'qenv'));
+  const l3 = fs.readFileSync(path.join(bin, 'qenv'), 'utf8');
+  assert.match(l3, /exec env MJ_GREET="hi there" sh /);
+  assert.match(sh(TMP, path.join(bin, 'qenv')), /^hi there .*current\/tree\/app\n/);
 });
 
 test('app-test failures are told apart: a changed snapshot, an assertion, an error the code throws', async () => {

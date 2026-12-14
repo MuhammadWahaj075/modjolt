@@ -96,7 +96,8 @@ function launcher(root, cfg, file, cmd) {
   const tree = path.join(cur, 'tree');
   const run = rewriteRun(cmd, root);
   const anywhere = run.includes('${MODJOLT_T}') && !/&&|;|\|/.test(run);
-  const body = anywhere ? `exec ${run} "$@"` : `cd "$MODJOLT_T" && ${run} "$@"`;
+  // `exec VAR=1 prog` is not a command sh can run (exit 127): a run command that starts with settings goes through env (F-E006)
+  const body = anywhere ? `exec ${/^[A-Za-z_][A-Za-z0-9_]*=/.test(run) ? 'env ' : ''}${run} "$@"` : `cd "$MODJOLT_T" && ${run} "$@"`;
   return `#!/bin/sh\n${MARK}: runs the customised copy of ${cfg.app} in ${root}\n# it runs the last finished, verified state (${SAFE}), never a copy ModJolt is still checking\n# remove with: modjolt use --off   (inside that folder)\nMODJOLT_T=${shq(tree)}\nMODJOLT_B=${shq(path.join(cur, 'build'))}\nif [ ! -d "$MODJOLT_T" ]; then\n  echo "modjolt: no finished copy of ${cfg.app} is ready to run; inside ${root} run: modjolt use --link" >&2\n  exit 1\nfi\nif [ -f ${shq(path.join(cur, 'SIMULATED'))} ] && [ "$MODJOLT_OPERATOR_SIMULATION" != 1 ]; then\n  echo "modjolt: this copy of ${cfg.app} was approved only in a test simulation, not by you; inside ${root} run: modjolt approve" >&2\n  exit 1\nfi\n${body}\n`;
 }
 

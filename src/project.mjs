@@ -141,7 +141,12 @@ const LOCKFILES = [
 
 export function lockHash(root) {
   // and the files a python-lock install command names (requirements/prod.txt, say)
-  const named = parseLockCommand(readJson(path.join(adir(root), 'apex.json'), {})?.commands?.install || '')?.files || [];
+  const inst = readJson(path.join(adir(root), 'apex.json'), {})?.commands?.install || '';
+  const named = parseLockCommand(inst)?.files || [];
+  // and the dependency files of a subfolder an npm install names (`npm ci --prefix client`, F-E002)
+  for (const m of inst.matchAll(/(?:^|\s)--prefix(?:=|\s+)([\w.-]+(?:\/[\w.-]+)*)/g)) {
+    if (!m[1].split('/').includes('..')) named.push(...['package.json', 'package-lock.json', 'npm-shrinkwrap.json'].map((f) => `${m[1]}/${f}`));
+  }
   const have = [...new Set([...LOCKFILES, ...named])].filter((f) => fs.existsSync(path.join(root, f)));
   if (!have.length) return '';
   return git(root, ['hash-object', '--', ...have]).out.trim().split('\n').join('.');
@@ -534,6 +539,22 @@ function pythonLockSplit(root, cmd, opts = {}) {
   return { fetch: step('fetch'), scripts: step('offline'), pm: lock.kind };
 }
 
+const NPM_LIKE = ['npm', 'pnpm', 'yarn'];
+
+/** Why a subfolder named by an install command (`--prefix <dir>`) cannot be installed into, or '' when it can:
+ *  relative, inside the app (no `..`, no link out of it), an existing folder with a package.json. */
+export function subdirProblem(root, dir) {
+  const segs = dir.split('/');
+  if (path.isAbsolute(dir) || segs.some((s) => s === '..' || s === '.' || s === '' || /^(\.git|\.apex|node_modules)$/.test(s))) return `the install folder "${dir}" must be a plain relative path inside the app (no "..", ".git", ".apex" or node_modules)`;
+  let realRoot, real;
+  try { realRoot = fs.realpathSync(root); real = fs.realpathSync(path.join(root, dir)); } catch { return `the install folder "${dir}" is not in the app`; }
+  if (!real.startsWith(realRoot + path.sep) || !fs.statSync(real).isDirectory()) return `the install folder "${dir}" leads outside the app or is not a folder`;
+  if (real !== path.join(realRoot, dir)) return `the install folder "${dir}" goes through a link`;
+  try { if (fs.lstatSync(path.join(real, 'node_modules')).isSymbolicLink()) return `${dir}/node_modules is a link`; } catch { /* none yet */ }
+  if (!fs.existsSync(path.join(real, 'package.json'))) return `the install folder "${dir}" has no package.json`;
+  return '';
+}
+
 /**
  * A dependency install with someone else's code in the app, in two isolated steps:
  *   1. download: the lock file's exact versions (checked against the lock file's hashes), with https
@@ -561,6 +582,17 @@ export function splitInstall(root, cmd, opts = {}) {
   }
   // someone else's code: only the lock file's exact versions (no fallback to an unpinned install)
   if (/^npm ci \|\| npm install --no-package-lock$/.test(c)) return { fetch: 'npm ci --ignore-scripts', scripts: 'npm rebuild', pm: 'npm' };
+  // a lock file in a subfolder of the app (F-E002): `npm ci --prefix <dir>`, the same two steps on that folder's lock file
+  const pre = c.match(/^npm (ci|install)((?: --[\w-]+)*) --prefix(?:=| )([\w.-]+(?:\/[\w.-]+)*)\/?((?: --[\w-]+)*)$/);
+  if (pre) {
+    const dir = pre[3];
+    const why = subdirProblem(root, dir);
+    if (why) return { refused: why };
+    if (!['package-lock.json', 'npm-shrinkwrap.json'].some((f) => fs.existsSync(path.join(root, dir, f)))) return { refused: `${dir}/ has no package-lock.json, so the exact versions to download are not pinned` };
+    const flags = pre[1] === 'ci' ? `${pre[2]}${pre[4]}` : '';
+    return { fetch: `npm ci${flags} --prefix ${dir} --ignore-scripts`, scripts: `npm rebuild --prefix ${dir}`, pm: 'npm', dir };
+  }
+  if (/(^|\s)--prefix\b/.test(c)) return null;
   // an app with no dependencies at all has nothing to download and needs no lock file
   const pkg = readJson(path.join(root, 'package.json'), null);
   const none = pkg && !['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies'].some((k) => pkg[k] && Object.keys(pkg[k]).length);
@@ -811,30 +843,39 @@ export function installRun(project, where, cfg, cmd, opts = {}) {
     if (risky.length) throw new ApexError(`Dependencies were not installed: someone else's mod brings ${risky.slice(0, 3).join('; ')}. Code from such a source can run while dependencies are downloaded, so an isolated install cannot be promised for it. Nothing ran.`, 'remove the mod: modjolt remove <mod>   (or ask its author to use registry versions)', 2);
     const planted = plantedConfig(app);
     if (planted.length) throw new ApexError(`Dependencies were not installed: package-manager configuration that git does not track is in the app (${planted.slice(0, 3).join(', ')}). It may have been left by code that ran here. Nothing ran.`, `look at it, remove it if you did not put it there, then: modjolt install`, 2);
-    const split = splitInstall(app, cmd, { ...opts, stage: path.join(where, '.apex', 'tmp', 'pylock') });
-    if (split?.refused) throw new ApexError(`Dependencies were not installed: with someone else's code in this app now or before, ModJolt installs only in its two isolated steps, and ${split.refused}. Nothing ran.`, 'fix that (or remove the mod), then: modjolt install', 2);
+    // several installs (the app's top folder and a subfolder, say) joined by &&: each one a plain accepted
+    // npm, pnpm or Yarn lock-file command, each run in its own two isolated steps (F-E002)
+    const parts = cmd.trim().split(/\s+&&\s+/);
+    const stage = path.join(where, '.apex', 'tmp', 'pylock');
+    let splits = parts.map((p) => splitInstall(app, p, { ...opts, stage }));
+    if (parts.length > 1 && splits.some((s) => !s || (!s.refused && !NPM_LIKE.includes(s.pm)))) splits = [null];
+    const refused = splits.find((s) => s?.refused);
+    if (refused) throw new ApexError(`Dependencies were not installed: with someone else's code in this app now or before, ModJolt installs only in its two isolated steps, and ${refused.refused}. Nothing ran.`, 'fix that (or remove the mod), then: modjolt install', 2);
     // a Python app installed by pip or uv directly: nothing pins and hashes what they would fetch, and
     // building a source package or running setup.py runs its code while it downloads
-    if (!split && /(^|\s|&&\s*)(uv (sync|pip|venv)|\S*pip3? install|python3? -m (venv|pip)|poetry install|pdm (install|sync))\b/.test(cmd)) throw new ApexError(`Dependencies were not installed: with someone else's code in this app now or before, a Python app is installed only from a lock that pins and hashes every package (uv.lock, poetry.lock, pdm.lock, pylock.toml or requirements with --hash; wheels downloaded without running anything, the rest built without network), never by pip, Poetry or PDM themselves: ${cmd}. Nothing ran.`, 'an app with a uv.lock: modjolt config install "UV_PROJECT_ENVIRONMENT=.apex/venv uv sync --frozen"; with poetry.lock, pdm.lock, pylock.toml or hashed requirements: modjolt config install "python-lock <file>"   then: modjolt install   (or remove the mod)', 2);
-    if (!split) throw new ApexError(`Dependencies were not installed: with someone else's code in this app now or before, ModJolt installs only with ${SUPPORTED}, in its two isolated steps (a download that runs no code, then the rest without network), and this install command is not one of those: ${cmd}. Nothing ran.`, 'set one of those install commands: modjolt config install "<command>"   then: modjolt install   (or remove the mod)', 2);
+    if (splits.includes(null) && /(^|\s|&&\s*)(uv (sync|pip|venv)|\S*pip3? install|python3? -m (venv|pip)|poetry install|pdm (install|sync))\b/.test(cmd)) throw new ApexError(`Dependencies were not installed: with someone else's code in this app now or before, a Python app is installed only from a lock that pins and hashes every package (uv.lock, poetry.lock, pdm.lock, pylock.toml or requirements with --hash; wheels downloaded without running anything, the rest built without network), never by pip, Poetry or PDM themselves: ${cmd}. Nothing ran.`, 'an app with a uv.lock: modjolt config install "UV_PROJECT_ENVIRONMENT=.apex/venv uv sync --frozen"; with poetry.lock, pdm.lock, pylock.toml or hashed requirements: modjolt config install "python-lock <file>"   then: modjolt install   (or remove the mod)', 2);
+    if (splits.includes(null)) throw new ApexError(`Dependencies were not installed: with someone else's code in this app now or before, ModJolt installs only with ${SUPPORTED}, in its two isolated steps (a download that runs no code, then the rest without network), and this install command is not one of those: ${cmd}. Nothing ran.`, 'set one of those install commands: modjolt config install "<command>"   then: modjolt install   (or remove the mod)', 2);
     markUntrusted(project);
-    const npmLike = ['npm', 'pnpm', 'yarn'].includes(split.pm);
-    const scripts = { label: npmLike ? 'install scripts (no network)' : `offline step (${split.pm}: no network)`, argv: sandboxed(split.scripts, { root: where, net: false, install: true }), env: safeEnv(), dropOptional: split.pm === 'npm' ? app : null };
-    const how = { steps: [
+    const how = { steps: [] };
+    for (const split of splits) {
+      const npmLike = NPM_LIKE.includes(split.pm);
+      const dir = split.dir ? path.join(app, split.dir) : app;
+      const at = split.dir ? ` in ${split.dir}/` : '';
+      const scripts = { label: `${npmLike ? 'install scripts (no network)' : `offline step (${split.pm}: no network)`}${at}`, argv: sandboxed(split.scripts, { root: where, net: false, install: true }), env: safeEnv(), dropOptional: split.pm === 'npm' ? dir : null };
       // a network failure is retried once, in the same isolated step and the same zone (what the first try
       // already downloaded and checked against the lock file is kept; nothing from any other zone is used)
-      { label: npmLike ? 'download (https to package registries, no install scripts)' : `download (${split.pm}: https to package hosts, pinned by the lock file, nothing built or run)`, argv: sandboxed(split.fetch, { root: where, net: 'fetch', install: true }), env: safeEnv(), retryOnNetwork: true },
-      scripts,
-    ] };
-    // npm, pnpm, Yarn: between the two, ModJolt itself fetches what its reviewed table names, checked against pinned
-    // sha256s, read-only to the scripts step, which keeps no network (prefetch.mjs; docs/SECURITY.md "Prefetch")
-    if (npmLike) how.steps.splice(1, 0, { label: 'prefetch (ModJolt only: reviewed list, pinned sha256)', run: async () => {
-      const p = await prefetch(app, { store: prefetchHome(), ...opts.prefetch });
-      how.prefetched = p.report;
-      Object.assign(scripts.env, p.env);
-      if (p.dirs.length) scripts.argv = sandboxed(split.scripts, { root: where, net: false, install: true, readDirs: p.dirs });
-      return p.report.map((l) => `${l.name} ${l.version}${l.for ? ` (for ${l.for.join(', ')})` : ''}: ${l.status}${l.sha256 ? ` sha256 ${l.sha256}` : ''}; hash source: ${l.source}\n`).join('');
-    } });
+      how.steps.push({ label: `${npmLike ? 'download (https to package registries, no install scripts)' : `download (${split.pm}: https to package hosts, pinned by the lock file, nothing built or run)`}${at}`, argv: sandboxed(split.fetch, { root: where, net: 'fetch', install: true }), env: safeEnv(), retryOnNetwork: true });
+      // npm, pnpm, Yarn: between the two, ModJolt itself fetches what its reviewed table names, checked against pinned
+      // sha256s, read-only to the scripts step, which keeps no network (prefetch.mjs; docs/SECURITY.md "Prefetch")
+      if (npmLike) how.steps.push({ label: `prefetch (ModJolt only: reviewed list, pinned sha256)${at}`, run: async () => {
+        const p = await prefetch(dir, { store: prefetchHome(), ...opts.prefetch });
+        (how.prefetched ||= []).push(...p.report);
+        Object.assign(scripts.env, p.env);
+        if (p.dirs.length) scripts.argv = sandboxed(split.scripts, { root: where, net: false, install: true, readDirs: p.dirs });
+        return p.report.map((l) => `${l.name} ${l.version}${l.for ? ` (for ${l.for.join(', ')})` : ''}: ${l.status}${l.sha256 ? ` sha256 ${l.sha256}` : ''}; hash source: ${l.source}\n`).join('');
+      } });
+      how.steps.push(scripts);
+    }
     return how;
   }
   // your own app, with nothing of anyone else's in it: a python-lock install runs the same two steps, not isolated
@@ -995,6 +1036,9 @@ export async function installIfChanged(root, cfg, before, { force = false } = {}
 // without its newest change). The launcher made by `modjolt use` waits while this marker
 // exists, so the program the user runs never silently becomes a different version.
 export const awayFile = (root) => path.join(adir(root), 'away');
+// what switching states removes: files git does not track, but never an installed node_modules folder (at the top or in a
+// subfolder), even where the state switched to does not list it in a .gitignore; else the app is left without its dependencies (F-E002)
+export const CLEAN = ['clean', '-fdq', '-e', 'node_modules'];
 export async function atState(root, sha, fn) {
   const back = git(root, ['symbolic-ref', '-q', '--short', 'HEAD'], { ok: true }).out.trim() || git(root, ['rev-parse', 'HEAD']).out.trim();
   // the marker names where to come back to: a command killed here (modjolt test stopped mid-run) leaves the
@@ -1005,7 +1049,7 @@ export async function atState(root, sha, fn) {
     return await fn();
   } finally {
     git(root, ['reset', '-q', '--hard', 'HEAD']);
-    git(root, ['clean', '-fdq']);
+    git(root, CLEAN);
     git(root, ['checkout', '-q', back]);
     fs.rmSync(awayFile(root), { force: true });
   }
@@ -1024,7 +1068,7 @@ export function recoverAway(root) {
   // (a marker of an earlier version names no ref: the live branch is where every command runs)
   const back = (backText || '').trim() || LIVE;
   git(root, ['reset', '-q', '--hard', 'HEAD']);
-  git(root, ['clean', '-fdq']);
+  git(root, CLEAN);
   git(root, ['checkout', '-q', back]);
   fs.rmSync(f, { force: true });
   return { restored: back, from };

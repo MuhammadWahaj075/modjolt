@@ -217,7 +217,15 @@ test('an install command outside every profile fails closed, naming what is supp
 test('an export says which of the app\'s dependencies the mod changes, and that install scripts run without network', () => {
   const md = modReadme({ id: 'm', app: 'gotify/server', base: { ref: 'v1' }, files: ['main.go', 'go.mod', 'go.sum'], requires: [] }, 'Retention.');
   assert.match(md, /\| Dependencies \| changes the app's dependencies: `go\.mod`, `go\.sum`/);
-  assert.match(md, /runs no scripts; the dependencies' install scripts, the app's own lifecycle scripts such as `prepare`, and builds then run sandboxed without network/);
+  assert.match(md, /Its checks, dependency install and build then run .*the dependency download alone reaches package hosts, pinned by the lock file, and runs nothing; the rest of the install and builds then run sandboxed without network/);
+  assert.doesNotMatch(md, /`prepare`|· Node /, 'no npm or Node text for a Go app');
+  const js = modReadme({ id: 'm', app: 'a/b', files: ['src/x.js'], requires: [], setup: { install: 'npm ci' }, evidence: { on: { node: '22.1.0', os: 'darwin-arm64' } } }, 'x');
+  assert.match(js, /runs no scripts; the dependencies' install scripts, the app's own lifecycle scripts such as `prepare`, and builds then run sandboxed without network/);
+  assert.match(js, /· Node 22\.1\.0 ·/);
+  // F-E007: a pure shell app (no package.json, no install command): no Node, npm or dependency-install text
+  const shApp = modReadme({ id: 'm', app: 'a/tool', files: ['bin/tool.sh'], requires: [], setup: { run: 'sh bin/tool.sh' }, evidence: { on: { node: '22.1.0', os: 'linux-arm64' } } }, 'x', { node: undefined });
+  assert.match(shApp, /Its checks and build then run in the operating system's sandbox .*no network \(builds run sandboxed without network/);
+  assert.doesNotMatch(shApp, /Node|npm|`prepare`|package registries|install scripts|dependency install/);
   assert.doesNotMatch(md, /with no install scripts/);
   assert.match(modReadme({ id: 'm', app: 'a/b', files: ['x.go'], requires: [] }, 'x'), /\| Dependencies \| none \|/);
   assert.match(modReadme({ id: 'm', app: 'a/b', files: ['x.go'], requires: [], evidence: { appTests: 'run by the author with this mod (`modjolt test`): pass' } }, 'x'), /regression coverage \| run by the author/);
