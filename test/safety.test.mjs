@@ -104,7 +104,9 @@ test('export: a GitHub-ready folder with a pinned identity, evidence, credit and
   assert.match(meta.hash, /^[0-9a-f]{64}$/);
   assert.equal(meta.author, 'Ada');
   assert.equal(meta.evidence.state, 'verified');
-  assert.deepEqual(meta.evidence.proven, ['double']);
+  // the tree has a file the checks never ran with (COPYING-DOCS): no proof is a result for this exact code (F-C014)
+  assert.equal(meta.evidence.record.status, 'not-checked');
+  assert.deepEqual(meta.evidence.proven, []);
   const readme = fs.readFileSync(path.join(dest, 'README.md'), 'utf8');
   assert.match(readme, /\*\*2\.\*\* Paste this into Claude Code:/);
   // one request, the same wording as the catalog's pages: this exact mod, ModJolt from its Claude Code plugin,
