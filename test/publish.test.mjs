@@ -450,8 +450,10 @@ test('creator: the plan carries the package\'s page, description and topics; any
   signIn('fay');
   // 3. the plan shows the page it publishes; the yes covers the files (README included), description and topics
   const plan = ok(p.run('publish', 'double'));
-  assert.match(plan.out, /description: A --double flag prints twice the count: a community ModJolt mod for an app v1\.0, verified by its author on /);
-  assert.match(plan.out, /page:\s+README\.md, a community mod by fay; verified by the author on /, 'no --author: their GitHub login');
+  assert.match(plan.out, /description: A --double flag prints twice the count, for an app v1\.0\. Community mod by fay\. Not reviewed by ModJolt\. Checked on /);
+  assert.doesNotMatch(plan.out, /a ModJolt mod|verified by the author/i);
+  assert.match(plan.out, /page:\s+README\.md, by fay; a community mod, not reviewed by ModJolt\. Check record: /, 'no --author: their GitHub login');
+  assert.match(plan.out, /evidence:\s+none selected; the page says "No evidence has been approved\."/);
   assert.match(plan.out, /files:\s+LICENSE, README\.md, UPSTREAM-LICENSE, intent\.md, mod\.json, patch\.diff/);
   const id = planId(plan.out);
   const noFooter = ok(p.run('publish', 'double', '--no-footer'));
@@ -504,3 +506,72 @@ test('creator: the plan carries the package\'s page, description and topics; any
   assert.equal(parent.code, 2, parent.out);
   assert.match(parent.out, /it builds on "double", which has no public address: nobody else could install it\. Publish "double" first/);
 });
+
+test('creator: the creator\'s README edits on GitHub are kept on an update; a remote that moved after the yes, or a README without markers, is refused with how to resolve it; evidence is in the plan by path, size and hash', () => {
+  const p = project('gus');
+  addDouble(p);
+  signIn('gus');
+  // evidence the author selected is listed in the plan and shown in the approval, with its full hash
+  const shot = path.join(TMP, 'gus-demo.png');
+  fs.writeFileSync(shot, Buffer.from('89504e470d0a1a0a01', 'hex'));
+  ok(p.run('evidence', 'add', 'double', shot, '--alt', 'counter printing 6'));
+  const sha = require_sha(shot);
+  const plan = ok(p.run('publish', 'double'));
+  assert.ok(plan.out.includes(`evidence/gus-demo.png  9 bytes  sha256 ${sha}  alt: "counter printing 6"`), plan.out);
+  const y = yes(p.home, p.root, 'double');
+  assert.ok(y.out.includes(`evidence/gus-demo.png  9 bytes  sha256 ${sha}`), y.out);
+  assert.match(y.out, /picture: open [^\n]*evidence\/gus-demo\.png yourself before saying yes; its alt text: "counter printing 6"/);
+  // the selection alone is not an approval: without the yes nothing is sent
+  ok(p.run('publish', 'double', '--confirm', planId(plan.out)));
+  // the creator edits the README on GitHub: a paragraph of their own outside the markers, and a change inside one
+  const web = path.join(TMP, 'gus-web');
+  sh(TMP, `git clone -q https://github.com/gus/counter-double.git ${web}`);
+  const md = fs.readFileSync(path.join(web, 'README.md'), 'utf8');
+  assert.match(md, /!\[counter printing 6\]\(evidence\/gus-demo\.png\)/);
+  fs.writeFileSync(path.join(web, 'README.md'), md.replace('<!-- modjolt:generated start problem -->', 'Written on GitHub by Gus.\n\n<!-- modjolt:generated start problem -->').replace('## The problem', '## The problem\n\nEDITED INSIDE'));
+  sh(web, `${G} commit -qam "Edit README on GitHub" && git push -q origin main`);
+  const webHead = sh(web, 'git rev-parse HEAD').trim();
+  // an update of the mod: the plan reads the README there and keeps the creator's text
+  ok(p.run('edit', 'double'));
+  ok(p.run('check', 'add', 'count', 'test "$(sh app --count)" = "3"'));
+  ok(p.run('save', 'double', '--reason', 'adds a guard only'));
+  const plan2 = ok(p.run('publish', 'double'));
+  assert.ok(plan2.out.includes(`on top of:   main at ${webHead.slice(0, 12)}`), plan2.out);
+  yes(p.home, p.root, 'double');
+  // the remote moves again after the yes: refused, nothing sent, the way out named
+  fs.writeFileSync(path.join(web, 'NOTES.md'), 'later\n');
+  sh(web, `git add -A && ${G} commit -qm later && git push -q origin main`);
+  const moved = p.run('publish', 'double', '--confirm', planId(plan2.out));
+  assert.equal(moved.code, 2, moved.out);
+  assert.match(moved.out, /changed since the plan the user approved \(main was [0-9a-f]{12}, now [0-9a-f]{12}\)[\s\S]*Nothing was sent[\s\S]*pull the file, restore the markers, or publish with --readme-file/);
+  const plan3 = ok(p.run('publish', 'double'));
+  assert.match(plan3.out, /! removes:\s+NOTES\.md, evidence\.json, evidence\/gus-demo\.png \(on GitHub now, not part of the mod's package/, 'a file added on GitHub is named before the yes');
+  assert.match(yes(p.home, p.root, 'double').out, /removes:\s+NOTES\.md/);
+  ok(p.run('publish', 'double', '--confirm', planId(plan3.out)));
+  sh(web, 'git pull -q');
+  const now = fs.readFileSync(path.join(web, 'README.md'), 'utf8');
+  assert.match(now, /Written on GitHub by Gus\.\n\n<!-- modjolt:generated start problem -->/, 'the creator\'s text is kept');
+  assert.doesNotMatch(now, /EDITED INSIDE/, 'a marked section is remade');
+  const pin = (now.match(/this exact mod: https:\/\/github\.com\/gus\/counter-double\/tree\/([0-9a-f]{40}) and nothing else/) || [])[1];
+  assert.ok(pin, now);
+  assert.match(sh(web, `git show ${pin}:mod.json`), /"count"/, 'the pin is the mod commit; the README with its link came after');
+  sh(web, `git merge-base --is-ancestor ${webHead} ${pin}`);
+  // the markers are gone on GitHub: refused, nothing overwritten, three ways out
+  fs.writeFileSync(path.join(web, 'README.md'), '# All mine now\n');
+  sh(web, `${G} commit -qam "Rewrite README" && git push -q origin main`);
+  ok(p.run('edit', 'double'));
+  ok(p.run('check', 'add', 'hello', 'test "$(sh app)" = "hello"'));
+  ok(p.run('save', 'double', '--reason', 'adds a guard only'));
+  const gone = p.run('publish', 'double');
+  assert.equal(gone.code, 2, gone.out);
+  assert.match(gone.out, /has no ModJolt markers any more[\s\S]*will not overwrite it\. Nothing was sent[\s\S]*restore the markers[\s\S]*pull the file[\s\S]*--readme-file <that file>/);
+  // --readme-file: the creator's own file, published as it is
+  const own = path.join(TMP, 'gus-own.md');
+  fs.writeFileSync(own, '# All mine now\n\nStill mine.\n');
+  const plan4 = ok(p.run('publish', 'double', '--readme-file', own));
+  yes(p.home, p.root, 'double');
+  ok(p.run('publish', 'double', '--readme-file', own, '--confirm', planId(plan4.out)));
+  sh(web, 'git pull -q');
+  assert.equal(fs.readFileSync(path.join(web, 'README.md'), 'utf8'), '# All mine now\n\nStill mine.\n');
+});
+function require_sha(f) { return spawnSync('shasum', ['-a', '256', f], { encoding: 'utf8' }).stdout.split(' ')[0]; }

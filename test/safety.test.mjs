@@ -114,14 +114,14 @@ test('export: a GitHub-ready folder with a pinned identity, evidence, credit and
   assert.doesNotMatch(request, /[0-9a-f]{64}|releases\/tag|modjolt\/plugin|0\.\d+\.\d+/, 'no release, version or hash in the request');
   assert.match(request, /stop for my own approval before any third-party code runs\. Then open the working app\./);
   assert.equal(readme.split('```text').length, 2, 'exactly one request to get it');
-  assert.match(readme, /Community mod by Ada\./);
+  assert.match(readme, /\*\*By Ada\.\*\* A community mod\. Not reviewed by ModJolt\./);
   assert.match(r.out, /not a GitHub link pinned to a commit/, 'a link that is not pinned is named as such');
   // without a link there is no request at all, never a placeholder to paste
   const bare = path.join(TMP, 'export-out-nolink');
   ok(p.run('export', 'double', '--to', bare));
   const r2 = fs.readFileSync(path.join(bare, 'README.md'), 'utf8');
   assert.doesNotMatch(r2, /```text\nGive me/);
-  assert.match(r2, /there is nothing to paste yet/);
+  assert.match(r2, /The request appears here when the mod is published\./);
   assert.match(readme, /Upstream: .*MIT/);
   assert.doesNotMatch(JSON.stringify(meta), new RegExp(TMP.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), 'no local path travels in mod.json');
 });

@@ -14,7 +14,7 @@ import {
   DEPENDENCY_FILE, ID_RE, adir, apexHome, checkId, findRoot, loadCfg, loadMod, modDir, ownContentHash, readIntent, requireRoot, saveCfg, saveMod, unreviewed,
 } from './project.mjs';
 import { byName, catalogMods, describe as describeCatalogMod, refOf as refOfCatalog } from './catalog.mjs';
-import { approveStep, isApproved, lockedChanges, modState, overlayPlansWaiting, proofOf, unsettledLines } from './checks.mjs';
+import { approveStep, exactCheck, isApproved, lockedChanges, modState, overlayPlansWaiting, proofOf, unsettledLines } from './checks.mjs';
 import { IMAGE as VM_IMAGE, LABEL as VM_LABEL, vmReady } from './vm.mjs';
 import { SIMULATION, agentContext, approvalOf, approvedHash, overlayPlanApproved, recordApprovals, recordOverlayPlanApprovals } from './trust.mjs';
 import { loadOp, requireClean, requireNoOp, stackCommits, startOp } from './stack.mjs';
@@ -23,7 +23,7 @@ import { checkOverlaySpec, describePlan, describeSpec, effectiveOverlay, overlay
 import { BRAND, releaseHome, userCommand } from './brand.mjs';
 import { nodeVersion as checksNode } from './prefetch.mjs';
 import {
-  FOOTER, INSTALL, anonymouslyPublic, appLanguage, ghRepoOf, listing, mergeReadme, modKind, packageImages, requestTail, section, systemName, unmark, unrelatedFiles, upstreamName, verificationLine, verifiedState,
+  COMMUNITY, FOOTER, INSTALL, anonymouslyPublic, appLanguage, ghRepoOf, listing, mergeReadme, modKind, notVerifiedWhy, recordOf, recordText, requestTail, section, testedNode, unmark, unrelatedFiles, upstreamLink, upstreamName, verifiedState,
 } from './package.mjs';
 
 const MAX_BYTES = 20 * 1024 * 1024;
@@ -82,11 +82,21 @@ function exportable(root, cfg, id, { author, title } = {}) {
   // a Node version only for a Node app, and then the Node its checks run with (the one on PATH), not the CLI's (F-C002)
   const nodeApp = fs.existsSync(path.join(root, 'package.json')) || /\b(npm|npx|pnpm|yarn|corepack|bun)\b/.test(cfg.commands?.install || '');
   const baseSha = git(root, ['rev-parse', cfg.base.ref ? `${cfg.base.ref}^{commit}` : 'HEAD'], { ok: true }).out.trim() || cfg.base.sha;
+  // the check record: exact content (filled in with the content hash once written), environment, checks with
+  // their results, and the check's own date; never the date of this export
+  const vmRun = st.state === 'vm-verified';
+  const exact = vmRun ? (st.vm?.at ? { date: String(st.vm.at).slice(0, 10), checks: [...(st.names.vmProven || []), ...(st.names.vmGuards || [])] } : null) : exactCheck(root, mod);
+  const record = {
+    ref: cfg.base.ref || null, commit: baseSha || null, content: null,
+    env: vmRun ? { os: 'linux', arch: 'arm64', where: 'linux-vm', osVersion: 'Debian 13' } : { os: process.platform, arch: process.arch, where: 'host', ...(osVersion() ? { osVersion: osVersion() } : {}) },
+    checks: exact ? mod.checks.map((c) => ({ name: c.name, result: 'pass', role: st.names.proven.includes(c.name) || st.names.vmProven?.includes(c.name) ? 'proof' : 'guard' })) : null,
+    date: exact ? exact.date : null, exact: !!exact,
+  };
   return {
     apexMod: FORMAT, minEngine: '0.1.0', madeWith: ENGINE,
     // someone else's mod keeps its author's name, whoever exports it
     id, title: (!mod.origin && title) || mod.title, ...((mod.origin ? mod.author : author || mod.author) ? { author: mod.origin ? mod.author : author || mod.author } : {}),
-    app: publicApp(cfg.app), upstream: publicSource(cfg.upstream?.url) || undefined,
+    app: publicApp(cfg.app), upstream: upstreamLink(publicSource(cfg.upstream?.url)) || undefined,
     base: mod.base || cfg.base, requires,
     checks: mod.checks, files: mod.files || [], checkChanges: mod.checkChanges,
     // which checks passed with and without the mod for the author (information for diagnosis only)
@@ -95,8 +105,9 @@ function exportable(root, cfg, id, { author, title } = {}) {
     evidence: {
       state: st.state, proven: st.state === 'vm-verified' ? st.names.vmProven : st.names.proven, guards: st.state === 'vm-verified' ? st.names.vmGuards : st.names.guards,
       // verified in ModJolt's Linux VM on a Mac: says so, with the image and browser, never as macOS
-      on: { version: cfg.base.ref, commit: baseSha, os: st.state === 'vm-verified' ? 'linux-arm64 (ModJolt\'s Linux VM on a Mac)' : `${process.platform}-${process.arch}`, ...(st.state === 'vm-verified' || !osVersion() ? {} : { osVersion: osVersion() }), ...(nodeApp ? { node: st.state === 'vm-verified' ? st.vm?.node : checksNode() } : {}), date: new Date().toISOString().slice(0, 10),
+      on: { version: cfg.base.ref, commit: baseSha, os: st.state === 'vm-verified' ? 'linux-arm64 (ModJolt\'s Linux VM on a Mac)' : `${process.platform}-${process.arch}`, ...(st.state === 'vm-verified' || !osVersion() ? {} : { osVersion: osVersion() }), ...(nodeApp ? { node: st.state === 'vm-verified' ? st.vm?.node : checksNode() } : {}), ...(record.date ? { date: record.date } : {}),
         ...(st.state === 'vm-verified' ? { platform: 'linux-vm', image: VM_IMAGE, chromium: st.vm.chromium } : {}) },
+      record,
       // the app's own tests, when the author ran them (modjolt test) on this version with this mod in place
       ...(cfg.testedResult?.on === `${cfg.base.sha}:${cfg.order.join(',')}` && cfg.order.includes(id) ? { appTests: `run by the author with this mod (\`${BRAND.command} test\`): ${cfg.testedResult.text}` } : {}),
     },
@@ -189,127 +200,198 @@ export function addedDeps(root, cfg, id) {
 /**
  * The package's README, in one structure for every mod (the same section order as the official mod pages):
  * title, the problem, evidence, try this mod, what it does and doesn't do, checks, licence and attribution, and
- * an optional footer. Each section sits between <!-- modjolt:begin/end <name> --> markers, so a re-export
- * regenerates only those and keeps what the author wrote around them. Always a community mod: "verified" only
- * when the author's evidence says so, and never by ModJolt.
+ * an optional footer. Each section sits between <!-- modjolt:generated start/end <name> --> markers, so a later
+ * export or publish remakes only those and keeps what the creator wrote around them. Always community or local,
+ * never official; verification only as a check record (four fields, or "not recorded").
  */
-export function modReadme(meta, intent, { url, review: flags = [], license, images = [], deps: added = [], node, transcript = null, footer = true, ownLicense } = {}) {
+export function modReadme(meta, intent, { url, review: flags = [], license, evidence = [], deps: added = [], node, footer = true, ownLicense, basedOn = null } = {}) {
   // Node, npm and install-script text only for an app that has them (a pure shell app has none: F-E007)
   const install = typeof meta.setup?.install === 'string' ? meta.setup.install : '';
   const nodeApp = node ?? (/\b(npm|npx|pnpm|yarn|corepack|bun)\b/.test(install) || (meta.files || []).some((f) => /(^|\/)package\.json$/.test(f)));
   const installs = !!install || nodeApp || (meta.files || []).some((f) => DEPENDENCY_FILE.test(f));
   const app = String(meta.app || '').replace(/^https:\/\/github\.com\//, '');
+  const appShown = app.replace(/^local:/, '');
   const appName = (app.split('/').pop() || app).replace(/^local:/, '');
-  const upstream = meta.upstream || `https://github.com/${app}`;
+  const upstream = upstreamLink(meta.upstream || `https://github.com/${app}`);
   const ev = meta.evidence || {};
-  const on = ev.on || {};
+  const rec = recordOf(meta);
   const ref = meta.base?.ref || '';
   const verified = verifiedState(ev.state);
   const author = meta.author ? String(meta.author).replace(/[\r\n*_`[\]<>]/g, ' ').trim() : '';
-  const by = author ? `Community mod by ${author}.` : 'Community mod.';
   const cell = (s) => String(s).replace(/\|/g, '\\|').replace(/\n/g, ' ');
   const S = [];
 
-  // 1. title: the app and what the mod does
-  const vl = verificationLine(meta);
-  S.push(section('title', [`# ${app.replace(/^local:/, '')}: ${unmark(meta.title || meta.id).replace(/\n/g, ' ')}`, '', `> **${by}** ${verified ? vl : `**NOT VERIFIED:** ${vl.replace(/^NOT VERIFIED: /, '')}`}`]));
+  // 1. title; the creator's name first, then what it is (never official, never "verified by the author")
+  const T0 = [`# ${appShown}: ${unmark(meta.title || meta.id).replace(/\n/g, ' ')}`, '', `**${author ? `By ${author}.` : 'Author not named.'}** ${COMMUNITY}`];
+  if (basedOn) T0.push('', `Based on the official ${BRAND.product} mod [${basedOn.repo}](${basedOn.url}) at \`${basedOn.pin.slice(0, 12)}\`. This page and its package are not official.`);
+  if (!verified) T0.push('', `**Not verified:** ${notVerifiedWhy(ev.state)}.`);
+  else if (!rec.exact) T0.push('', `**Not checked on this exact code${rec.legacy ? ' (no check record with its own date)' : ''}.** ${BRAND.product} runs every check again on your machine when you import it.`);
+  S.push(section('title', T0));
 
-  // 2. the problem, in the author's own words (intent.md)
+  // 2. the problem, in the creator's own words (intent.md)
   const said = unmark(intent).trim().slice(0, 2000).split('\n').map((l) => l.trimEnd());
   S.push(section('problem', ['## The problem', '', ...(said.filter(Boolean).length ? said : [String(meta.title || meta.id)])]));
 
-  // 3. evidence: the author's real pictures; else a real transcript of the checks passing; else the check list
+  // 3. evidence: only what the author selected and the package carries; nothing invented, no broken picture
   const E = ['## Evidence', ''];
-  if (images.length) for (const img of images) E.push(`![${/before/i.test(img) ? `Before: ${appName} as it ships` : `${appName} with this mod`}](${img})`, '');
-  else if (transcript) E.push(`The author's checks passing, as their terminal showed it (\`${BRAND.command} check ${meta.id} --transcript\`${transcript.date ? `, ${transcript.date}` : ''}):`, '', '```text', ...transcript.text.trimEnd().split('\n').slice(0, 80), '```', '');
-  else E.push(`No screenshot or terminal transcript was included. What the author's checks test is listed under [Checks](#checks).`, '');
-  S.push(section('evidence', E.slice(0, E[E.length - 1] === '' ? -1 : E.length)));
+  if (!evidence.length) E.push('No evidence has been approved.');
+  for (const e of evidence) {
+    const of = `content \`${String(e.content || '').slice(0, 12) || 'not recorded'}\`, ${e.date || 'date not recorded'}`;
+    if (/\.(png|jpe?g|gif|webp)$/i.test(e.path)) E.push(`![${cell(e.alt || 'Picture of this mod').replace(/[[\]]/g, '')}](${e.path})`, '', `_${cell(e.alt || '')}${e.alt ? ' ' : ''}(${of})._`, '');
+    else E.push(`${e.alt || 'Terminal transcript'} (${of}):`, '', '```text', ...String(e.text || '').trimEnd().split('\n').slice(0, 80), '```', '');
+  }
+  S.push(section('evidence', E[E.length - 1] === '' ? E.slice(0, -1) : E));
 
-  // 4. try this mod: where it works (from the author's own run), the plugin once, the pinned request
-  const authorOs = on.platform === 'linux-vm' ? 'darwin' : String(on.os || '').split('-')[0];
+  // 4. try this mod: where the app runs, apart from where its checks ran; the plugin once; the pinned request
+  const vm = rec.env?.where === 'linux-vm';
+  const hostOs = !vm && rec.env ? rec.env.os : null;
+  const recCell = recordText(rec, meta);
   const rows = [];
-  const mine = authorOs === 'darwin' ? (on.platform === 'linux-vm' ? "macOS (Apple silicon), in ModJolt's Linux VM" : systemName(on)) : systemName(on);
-  rows.push(`| ${cell(mine)} | ${verified ? 'Verified by the author' : `NOT VERIFIED (${String(ev.state || 'unknown').toUpperCase()})`} | ${cell(verified ? `Its checks passed on the author's machine${on.date ? ` on ${on.date}` : ''} with ${BRAND.product} ${meta.madeWith || '(version not recorded)'}${on.platform === 'linux-vm' ? ', inside ModJolt\'s Linux VM (Debian 13), not on macOS itself' : ''}. Not reviewed by ${BRAND.product}.` : `${notVerified(ev.state)}.`)} |`);
-  for (const [k, n] of [['darwin', 'macOS'], ['linux', 'Linux']]) if (k !== authorOs) rows.push(`| ${n} | Not verified | The author did not run its checks there. ${BRAND.product} runs them on your machine when you import it. |`);
-  const T = ['## Try this mod', '', `**Where it works** (recorded by the author with ${BRAND.product} ${meta.madeWith || '?'}; ${BRAND.product} checks again on your machine):`, '', '| System | This mod | How we know |', '|---|---|---|', ...rows, ''];
-  T.push(`**1. Install ModJolt in Claude Code** (once): \`${INSTALL}\`. One plugin brings the skill and the \`${BRAND.command}\` command.`, '');
+  for (const [k, n] of [['darwin', 'macOS'], ['linux', 'Linux']]) {
+    let runtime = 'not recorded';
+    let check = 'not recorded';
+    if (hostOs === k) { runtime = verified && rec.exact ? 'native: the checks ran the app on the host' : 'native host (not checked on this exact code)'; check = recCell; }
+    if (vm && k === 'linux') { runtime = "Debian 13 inside ModJolt's Linux VM on a Mac (a VM: not hardware, not a desktop session)"; check = recCell; }
+    if (vm && k === 'darwin') check = "not recorded on macOS itself: its checks ran inside ModJolt's Linux VM (see Linux)";
+    rows.push(`| ${n} | ${cell(runtime)} | ${cell(check)} |`);
+  }
+  const T = ['## Try this mod', '', '| System | Application runtime | Check record |', '|---|---|---|', ...rows, '', `The check record is exact content · environment · checks · the check's own date. ${BRAND.product} runs every check again on your machine when you import it.`, ''];
+  T.push(`**1. Install ModJolt in Claude Code** (once): \`${INSTALL}\`. ${testedNode()}.`, '');
   const pin = (String(url || '').match(/\/tree\/([0-9a-f]{40})(?:\/|$)/) || [])[1];
-  if (url) {
+  if (url && pin) {
     T.push('**2.** Paste this into Claude Code:', '', '```text', `Give me ${app} with this exact mod: ${url}${requestTail(appName)}`, '```', '');
-    T.push(pin ? `This link is pinned to commit \`${pin}\`; this page can change, the pinned files can't. Nothing runs until you approve it in your own terminal.` : 'Nothing runs until you approve it in your own terminal.');
+    T.push(`This link is pinned to commit \`${pin}\`; this page can change, the pinned files can't. Nothing runs until you approve it in your own terminal.`);
+  } else if (url) {
+    T.push('**2.** Paste this into Claude Code:', '', '```text', `Give me ${app} with this exact mod: ${url}${requestTail(appName)}`, '```', '', 'Nothing runs until you approve it in your own terminal.');
   } else {
-    T.push(`**2.** _The request with this mod's pinned link is added here when its author publishes it (\`${BRAND.command} publish ${meta.id}\`); there is nothing to paste yet._ Without GitHub: inside a copy of ${app} ${ref} made by ${BRAND.product}, \`${BRAND.command} import <this folder>\`.`);
+    T.push(`**2.** The request appears here when the mod is published. Until then, on the creator's own machine: \`${BRAND.command} import <this folder>\` inside a copy of ${appShown} ${ref} made by ${BRAND.product}, approve it in your own terminal, then \`${BRAND.command} use\`. Nothing is sent anywhere until the person approves the publication plan in their own terminal.`);
   }
   S.push(section('try', T));
 
   // 5. what it does and doesn't do
   const parents = (meta.requires || []).map((r) => `${r.source ? `[\`${r.id}\`](${r.source})` : `\`${r.id}\``}${r.author ? ` by ${r.author}` : ''}${r.hash ? `, pinned to \`${r.hash.slice(0, 12)}\`` : ''}${r.source ? '' : ' (no public address: whoever imports needs it too)'}`);
-  const D = ['## What it does and doesn\'t do', '', `It changes these files of ${app}${ref ? ` ${ref}` : ''}${meta.base?.sha ? ` (\`${meta.base.sha.slice(0, 12)}\`)` : ''}:`, '', ...(meta.files || []).slice(0, 30).map((f) => `- \`${f}\``), ...((meta.files || []).length > 30 ? ['- …'] : []), ''];
-  if (parents.length) D.push(`It builds on ${parents.join('; ')}: those are fetched at exactly that version, and checked again with this mod.`, '');
+  const D = ['## What it does and doesn\'t do', '', `It changes these files of ${appShown}${ref ? ` ${ref}` : ''}${meta.base?.sha ? ` (\`${meta.base.sha.slice(0, 12)}\`)` : ''}:`, '', ...(meta.files || []).slice(0, 30).map((f) => `- \`${f}\``), ...((meta.files || []).length > 30 ? ['- …'] : []), ''];
+  if (parents.length) D.push(`It needs ${parents.join('; ')}: each is fetched at exactly that version and checked again with this mod. It is not a substitute for them.`, '');
   if (flags.length) D.push('Flagged by the automatic screen (shown again before you approve):', '', ...flags.map((f) => `- ${f.what} (${f.where.join(', ')})`), '');
-  D.push(`It doesn't run anything before you approve it in your own terminal, and it doesn't touch your existing copies of ${appName} or their data: your agent fetches a fresh copy. It was not tested on the systems the table marks "Not verified"${ev.appTests ? '' : `, and ${appName}'s own test suite was not run with it by the author`}. Undo restores code, not data the app stored while the mod ran.`);
+  D.push(`It doesn't run anything before you approve it in your own terminal, and it doesn't touch your existing copies of ${appName} or their data: your agent fetches a fresh copy. Undo restores code, not data the app stored while the mod ran.`, '');
+  D.push(`**Safety.** Someone else's code. Nothing of it runs before your own approval. Its checks${installs ? ', dependency install' : ''} and build then run in the operating system's sandbox (macOS: sandbox-exec; Linux: bubblewrap): your home folder, other projects and drives closed, writes only inside the app copy, no network (${nodeApp ? "the dependency download alone reaches package registries, and runs no scripts; the dependencies' install scripts, the app's own lifecycle scripts such as \`prepare\`, and builds then run" : installs ? 'the dependency download alone reaches package hosts, pinned by the lock file, and runs nothing; the rest of the install and builds then run' : 'builds run'} sandboxed without network and without the git repository). The app then runs with your own rights.`);
   S.push(section('does', D));
 
-  // 6. checks, and the facts a person (or their agent) checks before trusting it
-  const kind = (n) => (ev.proven?.includes(n) ? 'proven: fails without the mod, passes with it' : ev.guards?.includes(n) ? 'guard: passes with and without the mod' : 'not settled: no clear answer without the mod');
+  // 6. checks
+  const kind = (n) => (ev.proven?.includes(n) ? 'proof: failed without the mod, passed with it when saved' : ev.guards?.includes(n) ? 'guard: passed with and without the mod' : 'not settled: no clear answer without the mod');
   const C = ['## Checks', '', '| Check | What it shows | Command |', '|---|---|---|', ...(meta.checks || []).map((c) => `| \`${c.name}\` | ${kind(c.name)} | \`${cell(String(c.run || '').replace(/`/g, "'").slice(0, 120))}${String(c.run || '').length > 120 ? '…' : ''}\` |`), ''];
   const checks = [ev.proven?.length ? `${ev.proven.map((n) => `\`${n}\``).join(', ')} (fail without the mod, pass with it)` : 'none proven', ev.guards?.length ? `guards: ${ev.guards.map((n) => `\`${n}\``).join(', ')} (must not change)` : ''].filter(Boolean).join('; ');
   const pkgFiles = (meta.files || []).filter((f) => DEPENDENCY_FILE.test(f));
   const deps = [parents.length && `built on ${(meta.requires || []).map((r) => `\`${r.id}\`${r.author ? ` by ${r.author}` : ''}${r.source ? ` (${r.source})` : ' (not public: whoever imports needs it too)'}${r.hash ? `, pinned to \`${r.hash.slice(0, 12)}\`` : ''}`).join('; ')}`, added.length && `adds ${added.slice(0, 12).map((d) => `\`${d}\``).join(', ')}${added.length > 12 ? ', …' : ''}`, pkgFiles.length && `changes the app's dependencies: ${pkgFiles.map((f) => `\`${f}\``).join(', ')} (installed by the isolated download)`].filter(Boolean).join('; ') || 'none';
   C.push('| Field | Value |', '|---|---|');
   C.push(`| Upstream source | ${upstream} |`);
-  C.push(`| Base / mod version | ${ref}${meta.base?.sha ? ` (\`${meta.base.sha.slice(0, 12)}\`)` : ''} / mod \`${String(meta.hash || '').slice(0, 12)}\` |`);
-  C.push(`| Last tested | ${ev.state === 'vm-verified' ? `${VM_LABEL}: browser checks in Debian 13 (${String(on.chromium || 'Chromium').slice(0, 80)}), not on macOS` : String(ev.state || 'unknown').toUpperCase()} on ${on.version || ref} · ${on.os || '?'}${nodeApp && on.node ? ` · Node ${on.node}` : ''} · ${on.date || '?'} |`);
+  C.push(`| Base / mod content | ${ref}${meta.base?.sha ? ` (\`${meta.base.sha.slice(0, 12)}\`)` : ''} / \`${String(meta.hash || '').slice(0, 12)}\` |`);
+  C.push(`| Check record | ${cell(recCell)}${nodeApp && ev.on?.node ? ` · Node ${ev.on.node}` : ''} |`);
   C.push(`| Behavioral checks | ${checks} |`);
-  C.push(`| Application regression coverage | ${ev.appTests ? ev.appTests : `not run by the author (your agent can run ${app}'s own tests: \`${BRAND.command} test\`)`} |`);
+  C.push(`| Application regression coverage | ${ev.appTests ? ev.appTests : `not run by the creator (your agent can run ${appShown}'s own tests: \`${BRAND.command} test\`)`} |`);
   const roots = Array.isArray(meta.overlay?.roots) ? meta.overlay.roots : null;
   const execs = Object.entries(meta.overlay?.files || {}).filter(([, d]) => d?.executable).map(([f]) => `\`${f}\``);
   C.push(roots
     ? `| Runtime | a config overlay: \`${BRAND.command} use --overlay\` writes the files it changes (${roots.map((r) => `\`${r.from}${r.kind === 'dir' ? '/' : ''}\` into your \`${r.to}${r.kind === 'dir' ? '/' : ''}\``).join(', ')}), only after you approve the file-by-file plan and only while the installed version is the one it was verified on${meta.overlay.version ? ` (\`${meta.overlay.version}\`)` : ''}; \`${BRAND.command} use --off\` puts every file back as it was${execs.length ? `. Executable config: ${execs.join(', ')}` : ''} |`
     : `| Runtime | \`${BRAND.command} use --link\` gives you a command that runs the last verified copy |`);
-  C.push(`| Permissions and trust | Someone else's code. Nothing of it runs before your own approval. Its checks${installs ? ', dependency install' : ''} and build then run in the operating system's sandbox (macOS: sandbox-exec; Linux: bubblewrap): your home folder, other projects and drives closed, writes only inside the app copy, no network (${nodeApp ? "the dependency download alone reaches package registries, and runs no scripts; the dependencies' install scripts, the app's own lifecycle scripts such as \`prepare\`, and builds then run" : installs ? 'the dependency download alone reaches package hosts, pinned by the lock file, and runs nothing; the rest of the install and builds then run' : 'builds run'} sandboxed without network and without the git repository). The app then runs with your own rights |`);
   C.push(`| Dependencies | ${deps} |`, '');
-  C.push(`Author-reported evidence, ${verified ? 'verified by the author' : 'NOT VERIFIED'}, not by ${BRAND.product}; ${BRAND.product} runs every check again on your copy before the mod is used. A passing check proves the behaviour it tests, not that the code is safe or bug-free. This is not a security certification.`);
+  C.push(`A check proves the behaviour it tests, not that the code is safe or bug-free. Not reviewed by ${BRAND.product}; not a security certification.`);
   S.push(section('checks', C));
 
-  // 7. licence and attribution: the app's licence governs the change; the repository's own files are the author's
+  // 7. licence and attribution: the app's licence governs the change; the repository's own files are the creator's
   const own = String(ownLicense || 'MIT');
-  const ownSaid = !!ownLicense;
   const L = ['## Licence and attribution', ''];
-  L.push(`- Upstream: [${app}](${upstream})${license?.id ? `, ${license.id}` : ' (its licence could not be read: check it before sharing)'}${license?.files?.length ? `; its licence ${license.files.length > 1 ? 'files' : 'file'}: ${license.files.map((f) => `[${upstreamName(f)}](${upstreamName(f)}) (\`${f}\`)`).join(', ')}` : ''}. The code change is a modification of ${app} and is shared under its licence.`);
-  L.push(`- This repository's own files (checks, docs) are ${own}${/^MIT$/i.test(own) ? ' ([LICENSE](LICENSE))' : ''}${/^MIT$/i.test(own) && !ownSaid ? ', unless their author says otherwise' : ''}.`);
+  L.push(`- Upstream: [${appShown}](${upstream})${license?.id ? `, ${license.id}` : ' (its licence could not be read: check it before sharing)'}${license?.files?.length ? `; its licence ${license.files.length > 1 ? 'files' : 'file'}: ${license.files.map((f) => `[${upstreamName(f)}](${upstreamName(f)}) (\`${f}\`)`).join(', ')}` : ''}. The code change is a modification of ${appShown} and is shared under its licence.`);
+  L.push(`- This repository's own files (checks, docs) are ${own}${/^MIT$/i.test(own) ? ' ([LICENSE](LICENSE))' : ''}${/^MIT$/i.test(own) && !ownLicense ? ', unless their creator says otherwise' : ''}.`);
   if (meta.requires?.length) L.push(`- Builds on: ${meta.requires.map((r) => `${r.source ? `[\`${r.id}\`](${r.source})` : `\`${r.id}\``}${r.author ? ` by ${r.author}` : ''}`).join(', ')}`);
+  if (basedOn) L.push(`- Based on: [${basedOn.repo}](${basedOn.url}), the official ${BRAND.product} mod`);
   if (author) L.push(`- This mod: ${author}`);
-  L.push(`- Independent mod, not endorsed by the ${app} project, and not reviewed or verified by ${BRAND.product}.`);
+  L.push(`- Independent mod, not endorsed by the ${appShown} project, and not reviewed by ${BRAND.product}.`);
   S.push(section('licence', L));
 
-  // 8. a tasteful attribution, on by default; --no-footer or deleting this section removes it for good
+  // 8. optional credit: on by default; --no-footer, or deleting this section, removes it for good
   if (footer) S.push(section('footer', ['---', '', FOOTER]));
   return `${S.join('\n\n')}\n`;
 }
-const notVerified = (s) => ({ partly: "The author's newest change is not proven by any check", incomplete: "Some checks gave no clear answer on the author's machine", broken: "Its checks failed on the author's machine", unverified: 'No check detects what it changes' }[s] || "The author's evidence does not say it was verified");
 
-/** The author's transcript of the checks passing (modjolt check <mod> --transcript), only while it is of exactly this content. */
-export const transcriptFile = (root, id) => path.join(adir(root), 'evidence', id, 'transcript.txt');
-function transcriptOf(root, id) {
-  const f = transcriptFile(root, id);
-  if (!fs.existsSync(f)) return { none: true };
-  const [head, ...body] = fs.readFileSync(f, 'utf8').split('\n');
-  const m = head.match(/^# modjolt-transcript ([0-9a-f]{64}) (\S+)$/);
-  if (!m || m[1] !== hashOfDir(modDir(root, id))) return { stale: true };
-  return { text: body.join('\n'), date: m[2] };
+// ---- evidence the author selects for the page ------------------------------------------------------
+// Kept beside the mod (.apex/evidence/<mod>/), never inside it. A selection is the author's choice of what the
+// page shows; it is not an approval: publishing still needs the person's own approval of the exact plan.
+
+export const evidenceDir = (root, id) => path.join(adir(root), 'evidence', id);
+export const transcriptFile = (root, id) => path.join(evidenceDir(root, id), 'transcript.txt');
+const selectionFile = (root, id) => path.join(evidenceDir(root, id), 'evidence.json');
+const EVIDENCE_FILE = /\.(png|jpe?g|gif|webp|txt)$/i;
+const SELECTION_NOTE = 'Selected by the author for this page. A selection is not an approval: publishing needs the person\'s own approval of the exact plan, in their own terminal.';
+
+/** Select a file as evidence for the mod's page, for exactly the mod's content now. */
+export function selectEvidence(root, id, file, { alt = '', kind = null, name = null } = {}) {
+  const base = name || path.basename(file);
+  if (!/^[\w.-]+$/.test(base) || !EVIDENCE_FILE.test(base)) throw new ApexError(`"${base}" cannot be evidence: a picture (.png, .jpg, .gif, .webp) or a text transcript (.txt), with a plain name.`);
+  const st = fs.statSync(file);
+  if (!st.isFile() || st.size === 0 || st.size > 5 * 1024 * 1024) throw new ApexError(`"${file}" is not a non-empty file of at most 5 MB.`);
+  const dir = evidenceDir(root, id);
+  fs.mkdirSync(dir, { recursive: true });
+  if (path.resolve(file) !== path.resolve(path.join(dir, base))) fs.copyFileSync(file, path.join(dir, base));
+  const sel = readJson(selectionFile(root, id), { files: [] });
+  sel.note = SELECTION_NOTE;
+  sel.files = (sel.files || []).filter((e) => e.path !== base);
+  sel.files.push({ path: base, alt: String(alt).replace(/[\r\n]/g, ' ').slice(0, 200), ...(kind ? { kind } : {}), approved: true, content: hashOfDir(modDir(root, id)), date: new Date().toISOString().slice(0, 10) });
+  writeJson(selectionFile(root, id), sel);
+  return base;
+}
+export function unselectEvidence(root, id, name) {
+  const sel = readJson(selectionFile(root, id), { files: [] });
+  const before = (sel.files || []).length;
+  sel.files = (sel.files || []).filter((e) => e.path !== name);
+  writeJson(selectionFile(root, id), sel);
+  return before !== sel.files.length;
+}
+/** The selected evidence: { now: [entries of exactly this content, whose file is here], stale: [names] }. */
+export function selectedEvidence(root, id) {
+  const sel = readJson(selectionFile(root, id), { files: [] });
+  const content = hashOfDir(modDir(root, id));
+  const now = [];
+  const stale = [];
+  for (const e of sel.files || []) {
+    if (e?.approved !== true || !/^[\w.-]+$/.test(e.path || '') || !fs.existsSync(path.join(evidenceDir(root, id), e.path))) continue;
+    if (e.content !== content) stale.push(e.path); else now.push(e);
+  }
+  return { now, stale };
+}
+
+/** Put the selected evidence into a package (evidence/ and evidence.json); returns what the page embeds. */
+function packEvidence(dest, entries, fromDir) {
+  if (!entries.length) return [];
+  fs.mkdirSync(path.join(dest, 'evidence'), { recursive: true });
+  const files = [];
+  for (const e of entries) {
+    const buf = fs.readFileSync(path.join(fromDir, e.path));
+    fs.writeFileSync(path.join(dest, 'evidence', e.path), buf);
+    files.push({ path: `evidence/${e.path}`, alt: e.alt || '', ...(e.kind ? { kind: e.kind } : {}), approved: true, size: buf.length, sha256: sha256(buf), content: e.content || null, date: e.date || null });
+  }
+  writeJson(path.join(dest, 'evidence.json'), { note: SELECTION_NOTE, files });
+  return files.map((f) => ({ ...f, text: /\.txt$/i.test(f.path) ? fs.readFileSync(path.join(dest, f.path), 'utf8') : undefined }));
+}
+
+/** An imported official catalog mod: the official repository and pin it came from (export stays community). */
+function officialOrigin(mod) {
+  const m = String(mod.origin?.source || '').match(/^https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/tree\/([0-9a-f]{40})(\/.*)?$/);
+  if (!m || !m[1].toLowerCase().startsWith('modjolt/') || !catalogMods().some((c) => c.repo.toLowerCase() === m[1].toLowerCase())) return null;
+  return { repo: m[1], pin: m[2], url: mod.origin.source };
 }
 
 function writeMod(root, cfg, id, dest, opts) {
   fs.rmSync(dest, { recursive: true, force: true });
   fs.cpSync(modDir(root, id), dest, { recursive: true });
   // what a page is made of is made again here, never carried over from whoever shared the mod before
-  for (const f of ['README.md', 'README.modjolt.md', 'evidence']) fs.rmSync(path.join(dest, f), { recursive: true, force: true });
+  for (const f of ['README.md', 'README.modjolt.md', 'evidence', 'evidence.json']) fs.rmSync(path.join(dest, f), { recursive: true, force: true });
   for (const f of fs.readdirSync(dest)) if (/^UPSTREAM-/.test(f)) fs.rmSync(path.join(dest, f), { force: true });
   const meta = exportable(root, cfg, id, opts);
-  meta.listing = listing(meta, { language: appLanguage(root), kind: modKind(root, cfg) });
   writeJson(path.join(dest, 'mod.json'), meta);
   meta.hash = hashOfDir(dest);
+  meta.evidence.record.content = meta.hash;
+  meta.listing = listing(meta, { language: appLanguage(root), kind: modKind(root, cfg) });
   writeJson(path.join(dest, 'mod.json'), meta);
   const v = validate(dest, root);
   const intent = fs.existsSync(path.join(dest, 'intent.md')) ? fs.readFileSync(path.join(dest, 'intent.md'), 'utf8') : meta.title || '';
@@ -320,24 +402,25 @@ function writeMod(root, cfg, id, dest, opts) {
   let ownLicense = typeof opts.ownLicense === 'string' ? opts.ownLicense.slice(0, 60) : undefined;
   if (fs.existsSync(path.join(dest, 'LICENSE'))) ownLicense = /^\s*MIT License/.test(fs.readFileSync(path.join(dest, 'LICENSE'), 'utf8')) ? 'MIT' : 'under the terms in [LICENSE](LICENSE)';
   else if (!ownLicense || /^MIT$/i.test(ownLicense)) fs.writeFileSync(path.join(dest, 'LICENSE'), MIT_TEXT(new Date().getUTCFullYear(), meta.author || 'the authors of this mod'));
-  const images = packageImages(dest);
-  // a transcript only of exactly this content, never someone else's carried over
-  const tr = opts.root === false ? { none: true } : transcriptOf(root, id);
-  if (tr.text) { fs.mkdirSync(path.join(dest, 'evidence'), { recursive: true }); fs.writeFileSync(path.join(dest, 'evidence', 'transcript.txt'), tr.text); }
+  // only what the author selected, of exactly this content
+  const sel = selectedEvidence(root, id);
+  const evidence = packEvidence(dest, sel.now, evidenceDir(root, id));
   let deps = [];
   try { deps = addedDeps(root, cfg, id); } catch { /* the mod's commit is not on this branch: the files say it */ }
-  fs.writeFileSync(path.join(dest, 'README.md'), modReadme(meta, intent, { url: opts.url, review: review(v), license, images, deps, node: fs.existsSync(path.join(root, 'package.json')) || undefined, transcript: tr.text ? tr : null, footer: opts.footer !== false, ownLicense }));
-  return { ...meta, transcriptState: tr.text ? 'included' : tr.stale ? 'stale' : 'none', images };
+  const basedOn = officialOrigin(loadMod(root, id));
+  fs.writeFileSync(path.join(dest, 'README.md'), modReadme(meta, intent, { url: opts.url, review: review(v), license, evidence, deps, node: fs.existsSync(path.join(root, 'package.json')) || undefined, footer: opts.footer !== false, ownLicense, basedOn }));
+  return { ...meta, evidenceFiles: evidence, staleEvidence: sel.stale };
 }
 /**
  * A package from a mod folder as it arrived from someone else (not applied here, so nothing of it ran): its own
- * author and evidence are kept as they are, never re-verified, and the page is a community page like any export.
- * Used to render a published mod's folder without importing it (no approval is involved, none is implied).
+ * author and record are kept as they are, never re-checked, and the page is a community page like any export.
+ * `evidence` selects files of that folder for the page. Used to render a published mod's folder without importing
+ * it (no approval is involved, none is implied).
  */
-export function packageFromFolder(src, dest, { url, footer = true, language = null, kind = null } = {}) {
+export function packageFromFolder(src, dest, { url, footer = true, language = null, kind = null, evidence = [], basedOn = null } = {}) {
   fs.rmSync(dest, { recursive: true, force: true });
   fs.cpSync(src, dest, { recursive: true });
-  for (const f of ['README.md', 'README.modjolt.md', 'evidence']) fs.rmSync(path.join(dest, f), { recursive: true, force: true });
+  for (const f of ['README.md', 'README.modjolt.md', 'evidence', 'evidence.json']) fs.rmSync(path.join(dest, f), { recursive: true, force: true });
   const meta = readJson(path.join(dest, 'mod.json'));
   meta.listing = listing(meta, { language, kind });
   writeJson(path.join(dest, 'mod.json'), meta);
@@ -350,8 +433,13 @@ export function packageFromFolder(src, dest, { url, footer = true, language = nu
   fs.rmSync(tmp, { recursive: true, force: true });
   if (!fs.existsSync(path.join(dest, 'LICENSE'))) fs.writeFileSync(path.join(dest, 'LICENSE'), MIT_TEXT(new Date().getUTCFullYear(), meta.author || 'the authors of this mod'));
   const intent = fs.existsSync(path.join(dest, 'intent.md')) ? fs.readFileSync(path.join(dest, 'intent.md'), 'utf8') : meta.title || '';
-  fs.writeFileSync(path.join(dest, 'README.md'), modReadme(meta, intent, { url, review: review(v), license, images: packageImages(dest), footer }));
-  return { meta, findings: scanExport(dest, { allow: [url] }), stray: unrelatedFiles(dest) };
+  // evidence: files of the folder the caller selects, for the record the folder carries (its own content hash)
+  const stage = fs.mkdtempSync(path.join(os.tmpdir(), 'modjolt-ev-'));
+  const picked = evidence.map((e) => { fs.copyFileSync(path.join(src, e.file), path.join(stage, path.basename(e.file))); return { path: path.basename(e.file), alt: e.alt, content: meta.hash, date: recordOf(meta).date }; });
+  const ev = packEvidence(dest, picked, stage);
+  fs.rmSync(stage, { recursive: true, force: true });
+  fs.writeFileSync(path.join(dest, 'README.md'), modReadme(meta, intent, { url, review: review(v), license, evidence: ev, footer, basedOn }));
+  return { meta, findings: scanExport(dest, { allow: [url, basedOn?.url] }), stray: unrelatedFiles(dest) };
 }
 
 const MIT_TEXT = (year, who) => `MIT License
@@ -502,11 +590,13 @@ export async function exportCmd(a, out) {
   out.lines.push('  screened for secrets and paths on this machine: nothing found (a screen, not a guarantee: read the files before publishing).');
   if (!lic.id) out.lines.push(`  ! the licence of ${cfg.app} could not be read. Check it allows sharing a modified version before publishing.`);
   else out.lines.push(`  the code change modifies ${cfg.app} (${lic.id}); its README says sharing is subject to that licence${lic.files.length ? `, and the export carries ${lic.files.map(upstreamName).join(', ')}` : ''}.`);
-  for (const f of stray.slice(0, 12)) out.lines.push(`  ! ${f} is not part of the mod (only its mod.json, intent.md, patch, checks/, images/ and the page are): ${BRAND.command} publish refuses it. Take it out of .apex/mods/${id}/ if it should not be shared.`);
+  for (const f of stray.slice(0, 12)) out.lines.push(`  ! ${f} is not part of the mod (only its mod.json, intent.md, patch, checks/, images/, the selected evidence and the page are): ${BRAND.command} publish refuses it. Take it out of .apex/mods/${id}/ if it should not be shared.`);
   if (made) {
     const ev = made.evidence || {};
-    out.lines.push(`  page: README.md, a community mod by ${made.author || 'its author (add --author "<name>")'}; ${verifiedState(ev.state) ? `verified by the author on ${systemName(ev.on)}` : 'labelled NOT VERIFIED'}, never as reviewed or verified by ${BRAND.product}.`);
-    out.lines.push(`  evidence on the page: ${made.images.length ? `${made.images.length} picture(s) from images/` : made.transcriptState === 'included' ? 'the transcript of its checks passing' : `the list of its checks (no screenshot or transcript${made.transcriptState === 'stale' ? '; the saved transcript is of an earlier version of the mod' : ''}; ${BRAND.command} check ${id} --transcript records one)`}.`);
+    const rec = recordOf(made);
+    out.lines.push(`  page: README.md, by ${made.author || 'an unnamed author (add --author "<name>")'}; a community mod, not reviewed by ${BRAND.product}. ${!verifiedState(ev.state) ? `Not verified: ${notVerifiedWhy(ev.state)}.` : rec.exact ? `Check record: ${recordText(rec, made)}.` : `Not checked on this exact code: the page says so (run ${BRAND.command} check ${id}, then export again, for a dated check record).`}`);
+    out.lines.push(`  evidence on the page: ${made.evidenceFiles.length ? made.evidenceFiles.map((e) => `${e.path} (${e.size} bytes, sha256 ${e.sha256.slice(0, 16)}…)`).join(', ') : `none ("No evidence has been approved."; ${BRAND.command} check ${id} --transcript, or ${BRAND.command} evidence add ${id} <picture> --alt "<what it shows>", selects some)`}.`);
+    for (const f of made.staleEvidence) out.lines.push(`  ! the selected evidence ${f} is of an earlier version of the mod, so it is left out; select it again if it still shows this one.`);
     if (readmeHow === 'merged') out.lines.push('  README.md: only ModJolt\'s marked sections were made again; your own text around them was kept.');
     if (readmeHow === 'own') out.lines.push('  README.md is your own (it has no ModJolt markers), so it was left as it is; the generated page is README.modjolt.md beside it.');
     out.lines.push(`  suggested GitHub description: ${made.listing.description}`);

@@ -11,7 +11,7 @@ import {
   CLEAN,
 } from './project.mjs';
 import { useState } from './use.mjs';
-import { hashOfDir, transcriptFile } from './share.mjs';
+import { selectEvidence, selectedEvidence, transcriptFile, unselectEvidence } from './share.mjs';
 import { cleanTranscript } from './package.mjs';
 import { configOverlay } from './overlay.mjs';
 import {
@@ -375,11 +375,39 @@ function writeTranscript(root, cfg, sub, results, out) {
   }
   const f = transcriptFile(root, id);
   fs.mkdirSync(path.dirname(f), { recursive: true });
-  fs.writeFileSync(f, `# modjolt-transcript ${hashOfDir(modDir(root, id))} ${date}\n${cleanTranscript(L.join('\n'), root)}\n`);
-  out.lines.push(`  transcript saved for "${id}"'s page (${path.relative(root, f)}); ${BRAND.command} export ${id} shows it while the mod stays as it is now`);
+  fs.writeFileSync(f, `${cleanTranscript(L.join('\n'), root)}\n`);
+  // running it for the page is the author's selection of it (not an approval of anything)
+  selectEvidence(root, id, f, { alt: `Terminal transcript: the checks of ${id} passing`, kind: 'transcript' });
+  out.lines.push(`  transcript saved and selected for "${id}"'s page (${path.relative(root, f)}); ${BRAND.command} export ${id} shows it while the mod stays as it is now`);
 }
 
 const ENGINE_VERSION = readJson(fileURLToPath(new URL('../package.json', import.meta.url)), {}).version || '?';
+
+/**
+ * modjolt evidence add <mod> <file> --alt "<what it shows>"   select a real picture or transcript for the mod's page
+ * modjolt evidence <mod>                                      what is selected, and for which content
+ * modjolt evidence rm <mod> <name>                            unselect it
+ * A selection is the author's choice of what the page shows; publishing still needs the person's approval of the plan.
+ */
+export async function evidence(a, out) {
+  const root = requireRoot();
+  const cfg = loadCfg(root);
+  const sub = ['add', 'rm'].includes(a._[0]) ? a._[0] : null;
+  const id = checkId((sub ? a._[1] : a._[0]) || cfg.open || '');
+  if (!cfg.order.includes(id) && cfg.open !== id) throw new ApexError(`"${id}" is not a mod here.`, 'modjolt status');
+  if (sub === 'add') {
+    const file = a._[2];
+    if (!file || !fs.existsSync(file)) throw new ApexError('Name a picture or transcript file that exists.', `modjolt evidence add ${id} <file> --alt "<what it shows>"`);
+    if (typeof a.alt !== 'string' || !a.alt.trim()) throw new ApexError('Say what it shows, for people who cannot see it.', `modjolt evidence add ${id} ${file} --alt "<what it shows>"`);
+    const name = selectEvidence(root, id, file, { alt: a.alt });
+    out.lines.push(`✓ selected ${name} for "${id}"'s page (this version of the mod). It is published only inside a plan the user approves.`);
+    out.next = `modjolt export ${id}`;
+    return;
+  }
+  if (sub === 'rm') { out.lines.push(unselectEvidence(root, id, String(a._[2] || '')) ? `✓ unselected ${a._[2]}` : `${a._[2]} was not selected`); return; }
+  const sel = selectedEvidence(root, id);
+  out.lines.push(`evidence selected for "${id}": ${sel.now.length ? sel.now.map((e) => e.path).join(', ') : 'none'}${sel.stale.length ? `; of an earlier version (left out): ${sel.stale.join(', ')}` : ''}`);
+}
 
 // the line that best says why: the first that looks like an error, else the last line with words in it
 const lastLine = (log) => {

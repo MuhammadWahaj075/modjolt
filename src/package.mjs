@@ -1,10 +1,12 @@
 // The package a mod is shared as (modjolt export / publish): one README structure, in the same section order
 // as the official mod pages (title, problem, evidence, try it, what it does, checks, licence, footer), the
-// suggested GitHub listing, and what must never be published by accident.
+// suggested GitHub listing, the evidence the author selected, and what must never be published by accident.
 //
-// A package made by the tool is always a COMMUNITY mod: "Community mod by <author>", verified by its author
-// on the system it names, never reviewed or verified by ModJolt. Only the catalog's own generator renders
-// official pages; nothing here ever says so.
+// A package made by the tool is a COMMUNITY (or local) mod: the creator's name first, then "A community mod.
+// Not reviewed by ModJolt." Only the catalog's own generator renders official pages. A mod based on an official
+// one links to it ("Based on the official ModJolt mod <link>"); the package itself is never official.
+// Verification is a check record with four fields (exact content, environment, checks and results, the check's
+// own date); whatever is missing says "not recorded".
 
 import fs from 'node:fs';
 import os from 'node:os';
@@ -15,38 +17,60 @@ import { BRAND } from './brand.mjs';
 export const INSTALL = '/plugin install modjolt --marketplace modjolt/modjolt';
 /** The request's wording after the link: the same as the catalog's page generator (publish-mod.py TAIL). */
 export const requestTail = (app) => ` and nothing else. Use ModJolt from its Claude Code plugin; if ModJolt is not installed, stop and ask me to run ${INSTALL} first. Use a fresh copy of the ${app} version the mod names. Show me what the mod changes and stop for my own approval before any third-party code runs. Then open the working app.`;
-export const FOOTER = `Built with [${BRAND.product}](https://github.com/${BRAND.releaseRepo || 'modjolt/modjolt'}).`;
+export const FOOTER = `Made with [${BRAND.product}](https://github.com/${BRAND.releaseRepo || 'modjolt/modjolt'}). This line may be removed. The licence notice stays.`;
+export const COMMUNITY = `A community mod. Not reviewed by ${BRAND.product}.`;
+/** The Node.js majors the full test suite of this release ran on (FIXES/CREATOR-RC5-CAND2.md); nothing else is claimed. */
+export const TESTED_NODE = [20, 22, 24];
+export const testedNode = () => `${BRAND.product} is tested with Node.js ${TESTED_NODE.slice(0, -1).join(', ')} and ${TESTED_NODE[TESTED_NODE.length - 1]}`;
+/** An upstream address as a person opens it: no .git, no credentials. */
+export const upstreamLink = (u) => String(u || '').replace(/^https:\/\/[^/@]+@/, 'https://').replace(/\.git$/, '');
 // the name a licence file of the app has in a package: UPSTREAM-LICENSE for a plain LICENSE, else UPSTREAM-<its name>
 export const upstreamName = (f) => (/^LICEN[CS]E$/i.test(f) ? 'UPSTREAM-LICENSE' : `UPSTREAM-${f}`);
 
-// ---- where it was verified, in words --------------------------------------------------------------
+// ---- the check record ----------------------------------------------------------------------------
 
 export const verifiedState = (s) => s === 'verified' || s === 'vm-verified';
 
-/** "macOS 15.2 (Apple silicon)", "Linux (x86-64)", or ModJolt's Linux VM on a Mac: from the evidence the author's run recorded. */
+/** "macOS 15.2 (Apple silicon)", "Linux (x86-64)": a system as a person reads it. */
 export function systemName(on = {}) {
-  if (on.platform === 'linux-vm' || /Linux VM/.test(String(on.os || ''))) return "ModJolt's Linux VM on a Mac (Debian 13; its browser checks ran there, not on macOS)";
-  const [p, arch] = String(on.os || '').split('-');
-  const name = { darwin: 'macOS', linux: 'Linux', win32: 'Windows' }[p] || p || 'a system it did not record';
+  const [p, arch] = String(on.os || '').split(/[-\s]/);
+  const name = { darwin: 'macOS', linux: 'Linux', win32: 'Windows' }[p] || p || '';
+  if (!name) return '';
   const a = { arm64: p === 'darwin' ? 'Apple silicon' : 'arm64', x64: p === 'darwin' ? 'Intel' : 'x86-64' }[arch] || arch || '';
   return `${name}${on.osVersion ? ` ${String(on.osVersion).slice(0, 40)}` : ''}${a ? ` (${a})` : ''}`;
 }
 
 const NOT_VERIFIED_WHY = {
-  partly: "the author's newest change to it is not proven by any check (what it did before is)",
-  incomplete: "some of its checks gave no clear answer on the author's machine",
-  broken: "its checks failed on the author's machine",
+  partly: "the newest change to it is not proven by any check (what it did before is)",
+  incomplete: 'some of its checks gave no clear answer without the mod',
+  broken: 'its checks failed',
   unverified: 'no check detects what it changes',
 };
-const notVerifiedWhy = (s) => NOT_VERIFIED_WHY[s] || `the author's evidence says ${String(s || 'nothing').toUpperCase()}`;
-const REIMPORT = 'When you import it, ModJolt runs its checks again on your machine before anything is kept.';
+export const notVerifiedWhy = (s) => NOT_VERIFIED_WHY[s] || `its record says ${String(s || 'nothing').toUpperCase()}`;
 
-/** The one sentence on how it was verified. "Verified" only when the author's evidence says so. */
-export function verificationLine(meta) {
+/** The record as a mod.json carries it (evidence.record), or one built from an older mod.json's fields. */
+export function recordOf(meta) {
   const ev = meta.evidence || {};
+  if (ev.record) return ev.record;
   const on = ev.on || {};
-  if (verifiedState(ev.state)) return `Verified by the author on ${systemName(on)} with ${BRAND.product} ${meta.madeWith || '(version not recorded)'}${on.date ? ` (${on.date})` : ''}. Not reviewed or verified by ${BRAND.product}. ${REIMPORT}`;
-  return `NOT VERIFIED: ${notVerifiedWhy(ev.state)}. Not reviewed or verified by ${BRAND.product}. ${REIMPORT}`;
+  const vm = on.platform === 'linux-vm';
+  // an older record (0.4.0-rc.4 and before) never stored the check's own date apart from the export's: not recorded
+  return { ref: on.version || meta.base?.ref || null, commit: on.commit || meta.base?.sha || null, content: meta.hash || null,
+    env: on.os ? { os: vm ? 'linux' : String(on.os).split('-')[0], arch: vm ? 'arm64' : String(on.os).split('-')[1], where: vm ? 'linux-vm' : 'host', osVersion: on.osVersion } : null,
+    checks: null, date: null, exact: false, legacy: true };
+}
+
+const NR = 'not recorded';
+/** The four fields in one line: exact content · environment · checks and results · the check's date. */
+export function recordText(rec, meta) {
+  const content = rec.ref || rec.commit || rec.content
+    ? `${rec.ref || NR}${rec.commit ? ` (\`${String(rec.commit).slice(0, 12)}\`)` : ''}, mod content \`${rec.content ? String(rec.content).slice(0, 12) : NR}\``
+    : `content ${NR}`;
+  const env = rec.env ? `${systemName({ os: `${rec.env.os}-${rec.env.arch}`, osVersion: rec.env.osVersion }) || NR}, ${rec.env.where === 'linux-vm' ? "inside ModJolt's Linux VM (Debian 13) on a Mac" : 'on the host'}` : `environment ${NR}`;
+  let checks;
+  if (!rec.exact) checks = rec.legacy ? `check results ${NR}` : 'not checked on this exact code';
+  else checks = (rec.checks || []).map((c) => `${c.name} ${c.result === 'pass' ? '✓' : c.result}`).join(', ') || `checks ${NR}`;
+  return `${content} · ${env} · ${checks} · ${rec.exact && rec.date ? rec.date : `date ${NR}`}${meta?.madeWith && rec.exact ? ` · ${BRAND.product} ${meta.madeWith}` : ''}`;
 }
 
 // ---- the suggested GitHub listing (PUBLICATION-CHECKLIST: topics and one-sentence description) -----------
@@ -80,7 +104,7 @@ export function modKind(root, cfg) {
   return null;
 }
 
-/** { description, topics } as PUBLICATION-CHECKLIST.md asks: required topics, the app, its language and kind; one sentence. */
+/** { description, topics } as PUBLICATION-CHECKLIST.md and VISUAL-STANDARD.md ask: never "a ModJolt mod". */
 export function listing(meta, { language = null, kind = null } = {}) {
   const app = String(meta.app || '');
   const publicApp = /^[\w.-]+\/[\w.-]+$/.test(app);
@@ -88,50 +112,52 @@ export function listing(meta, { language = null, kind = null } = {}) {
   // a private app's name (or anything about it) never goes into public topics
   const topics = [BRAND.topic, BRAND.formatTopic, ...(publicApp ? [`${short}-mod`, short, language, kind] : [])]
     .map(topicOf).filter((t, i, all) => t && all.indexOf(t) === i).slice(0, 20);
-  const ev = meta.evidence || {};
-  const on = ev.on || {};
-  const os_ = String(on.os || '').split('-')[0];
-  let where;
-  if (!verifiedState(ev.state)) where = 'NOT VERIFIED by its author';
-  else {
-    const other = on.platform === 'linux-vm' ? 'not verified on macOS itself or on Linux' : os_ === 'darwin' ? 'Linux not yet verified' : os_ === 'linux' ? 'macOS not yet verified' : '';
-    where = `verified by its author on ${systemName(on).replace(/ \(Debian 13;.*\)$/, '')}${other ? `; ${other}` : ''}`;
-  }
+  const rec = recordOf(meta);
+  let runtime;
+  if (!verifiedState(meta.evidence?.state)) runtime = `Not verified: ${notVerifiedWhy(meta.evidence?.state)}.`;
+  else if (!rec.exact) runtime = 'Not checked on this exact code.';
+  else if (rec.env?.where === 'linux-vm') runtime = "Checked in ModJolt's Linux VM on a Mac; not a native Mac check.";
+  else if (rec.env?.os === 'darwin') runtime = 'Checked on macOS. Linux not recorded.';
+  else if (rec.env?.os === 'linux') runtime = 'Checked on Linux. macOS not recorded.';
+  else runtime = 'Check environment not recorded.';
   const title = String(meta.title || meta.id || 'A mod').replace(/\s+/g, ' ').replace(/[.\s]+$/, '').slice(0, 120);
-  const description = `${title}: a community ${BRAND.product} mod for ${publicApp ? app : 'an app'}${meta.base?.ref ? ` ${meta.base.ref}` : ''}, ${where}.`.slice(0, 350);
+  const who = meta.author ? `Community mod by ${String(meta.author).slice(0, 60)}.` : 'Community mod.';
+  const description = `${title}, for ${publicApp ? app : 'an app'}${meta.base?.ref ? ` ${meta.base.ref}` : ''}. ${who} Not reviewed by ${BRAND.product}. ${runtime}`.slice(0, 350);
   return { description, topics };
 }
 
 // ---- README sections between markers ---------------------------------------------------------------
 
-const begin = (n) => `<!-- modjolt:begin ${n} -->`;
-const end = (n) => `<!-- modjolt:end ${n} -->`;
-export const section = (name, lines) => [begin(name), ...lines, end(name)].join('\n');
-const SECTION_RE = /<!-- modjolt:begin ([a-z-]+) -->[\s\S]*?<!-- modjolt:end \1 -->/g;
+// VISUAL-STANDARD.md's markers, one pair per section; the older <!-- modjolt:begin/end <name> --> pairs and an
+// unnamed <!-- modjolt:generated start/end --> region are read too
+export const section = (name, lines) => [`<!-- modjolt:generated start ${name} -->`, ...lines, `<!-- modjolt:generated end ${name} -->`].join('\n');
+const REGION = /<!-- modjolt:generated start( [a-z-]+)? -->[\s\S]*?<!-- modjolt:generated end\1 -->|<!-- modjolt:begin ([a-z-]+) -->[\s\S]*?<!-- modjolt:end \2 -->/g;
+const regionName = (m) => (m[1] ? m[1].trim() : m[2] || '');
 // the README an export made before markers existed (0.4.0-rc.4 and older): ModJolt's own, safe to replace
 const OLD_GENERATED = (t) => /^## Compatibility and verification$/m.test(t) && /^## Credits and license$/m.test(t) && /Made with ModJolt \(this line may be removed/.test(t);
 /** Text that came from a mod (its intent) never closes or opens a section. */
-export const unmark = (s) => String(s || '').replace(/<!--\s*modjolt:(begin|end)[^>]*-->/g, '');
+export const unmark = (s) => String(s || '').replace(/<!--\s*modjolt:[^>]*-->/g, '');
+export const hasMarkers = (t) => [...String(t || '').matchAll(REGION)].length > 0;
 
 /**
- * A README the author may have edited, and a fresh one: { text, how }. Only ModJolt's marked sections are
- * regenerated; everything outside them stays. A section the author removed stays removed. A README with no
- * markers is the author's own and is never overwritten: { text: null, how: 'own' }.
+ * A README the creator may have edited (here or on GitHub), and a fresh one: { text, how }. Only ModJolt's marked
+ * sections are made again; everything outside them stays, and a section the creator deleted stays deleted. An
+ * unnamed region gets the whole generated page. With no markers the README is the creator's own: { text: null, how: 'own' }.
  */
 export function mergeReadme(old, fresh) {
   if (old === null || old === undefined || old === fresh) return { text: fresh, how: 'new' };
   if (OLD_GENERATED(old)) return { text: fresh, how: 'replaced' };
-  if (!SECTION_RE.test(old)) return { text: null, how: 'own' };
-  SECTION_RE.lastIndex = 0;
-  const now = new Map([...fresh.matchAll(SECTION_RE)].map((m) => [m[1], m[0]]));
-  const text = old.replace(SECTION_RE, (all, name) => (now.has(name) ? now.get(name) : '')).replace(/\n{3,}/g, '\n\n');
+  if (!hasMarkers(old)) return { text: null, how: 'own' };
+  const now = new Map([...fresh.matchAll(REGION)].map((m) => [regionName(m), m[0]]));
+  const all = [...fresh.matchAll(REGION)].map((m) => m[0]).join('\n\n');
+  const text = old.replace(REGION, (...m) => { const n = m[1] ? m[1].trim() : m[2] || ''; return n ? (now.get(n) ?? '') : all; }).replace(/\n{3,}/g, '\n\n');
   return { text, how: 'merged' };
 }
 
 // ---- what must never be published by accident -------------------------------------------------------
 
 // every file a single mod's package is made of; anything else in it is unrelated to the mod
-const PACKAGE_FILE = /^(mod\.json|intent\.md|README\.md|README\.modjolt\.md|LICENSE|patch\.diff|UPSTREAM-[\w.-]+|patches\/[0-9a-f]{12}\.diff|checks\/.+|images\/[^/]+\.(png|jpe?g|gif|webp)|evidence\/transcript\.txt|DEMO\.txt)$/;
+const PACKAGE_FILE = /^(mod\.json|intent\.md|README\.md|README\.modjolt\.md|LICENSE|patch\.diff|UPSTREAM-[\w.-]+|patches\/[0-9a-f]{12}\.diff|checks\/.+|images\/[^/]+\.(png|jpe?g|gif|webp)|evidence\.json|evidence\/[^/]+|DEMO\.txt)$/;
 /** Files in a package that are not part of the mod (notes, an .env, anything left in the mod's folder). */
 export const unrelatedFiles = (dir) => listFiles(dir).filter((f) => !PACKAGE_FILE.test(f));
 
@@ -141,14 +167,6 @@ export function cleanTranscript(text, root) {
   let t = String(text).replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '').replace(/\r/g, '');
   for (const [from, to] of [[root, '<app>'], ...(root ? [[fs.realpathSync(root), '<app>']] : []), [fs.realpathSync(os.tmpdir()), '$TMPDIR'], [os.tmpdir(), '$TMPDIR'], [fs.realpathSync(home), '~'], [home, '~']]) if (from && from.length > 1) t = t.split(from).join(to);
   return t.replace(/\/Volumes\/[^/\s]+/g, '<volume>').replace(/\/(Users|home)\/[^/\s]+/g, '~');
-}
-
-/** The image files a package may show: real pictures in images/, that exist; never a made-up one. */
-export function packageImages(dir) {
-  const d = path.join(dir, 'images');
-  if (!fs.existsSync(d)) return [];
-  return fs.readdirSync(d).filter((f) => /\.(png|jpe?g|gif|webp)$/i.test(f) && fs.statSync(path.join(d, f)).isFile() && fs.statSync(path.join(d, f)).size > 0)
-    .sort((x, y) => ((/^before/i.test(y) ? 1 : 0) - (/^before/i.test(x) ? 1 : 0)) || (x < y ? -1 : 1)).map((f) => `images/${f}`);
 }
 
 // ---- what someone else can reach -------------------------------------------------------------------

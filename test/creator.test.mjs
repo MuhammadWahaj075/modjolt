@@ -57,44 +57,71 @@ function addDouble(p) {
   edit(p, 'if [ "$1" = "--count" ]', 'if [ "$1" = "--double" ]; then echo 6; exit; fi\nif [ "$1" = "--count" ]');
   return ok(p.run('save'));
 }
-const sections = (md) => [...md.matchAll(/<!-- modjolt:begin ([a-z-]+) -->/g)].map((m) => m[1]);
+const sections = (md) => [...md.matchAll(/<!-- modjolt:generated start ([a-z-]+) -->/g)].map((m) => m[1]);
 
-test('creator 1, 4, 6, 10: a local-only package without GitHub: page in the official order, community by its author, transcript evidence, licences, a similar published mod named', () => {
+test('creator 1, 4, 6, 10: a local-only package without GitHub: page in the official order, creator first, a check record with the check date, selected evidence only, licences, a similar published mod named', () => {
   const q = project('local2');
   addDouble(q);
-  const noPicture = path.join(TMP, 'pkg-transcript');
-  // no transcript yet: the plain list of checks, never a picture that is not there
+  const dest = path.join(TMP, 'pkg-transcript');
+  // nothing selected: "No evidence has been approved.", never a picture that is not there
   const plain = ok(q.run('export', 'double', path.join(TMP, 'pkg-plain'), '--author', 'Ada'));
-  assert.match(plain.out, /evidence on the page: the list of its checks/);
-  assert.match(read(TMP, 'pkg-plain', 'README.md'), /No screenshot or terminal transcript was included/);
-  assert.doesNotMatch(read(TMP, 'pkg-plain', 'README.md'), /!\[/);
-  // a real run of the checks, recorded for the page
-  assert.match(ok(q.run('check', 'double', '--transcript')).out, /transcript saved/);
-  const r = ok(q.run('export', 'double', noPicture, '--author', 'Ada'));
+  assert.match(plain.out, /evidence on the page: none \("No evidence has been approved\."/);
+  const md0 = read(TMP, 'pkg-plain', 'README.md');
+  assert.match(md0, /## Evidence\n\nNo evidence has been approved\.\n/);
+  assert.doesNotMatch(md0, /!\[/);
+  // save ran the checks on exactly this code: that run's date is the record's, not the export's
+  assert.match(md0, /· double ✓, count ✓ · \d{4}-\d\d-\d\d · ModJolt /);
+  // with no record of a run on exactly this code (the results cache is gone), the page says so and invents no date
+  fs.renameSync(path.join(q.root, '.apex', 'cache.json'), path.join(q.root, '.apex', 'cache.json.away'));
+  const nr = ok(q.run('export', 'double', path.join(TMP, 'pkg-norecord'), '--author', 'Ada'));
+  assert.match(nr.out, /Not checked on this exact code: the page says so/);
+  const mdn = read(TMP, 'pkg-norecord', 'README.md');
+  assert.match(mdn, /\*\*Not checked on this exact code\.\*\*/);
+  assert.match(mdn, /\| (macOS|Linux) \| native host \(not checked on this exact code\) \| [^|]*· not checked on this exact code · date not recorded \|/);
+  assert.equal(JSON.parse(read(TMP, 'pkg-norecord', 'mod.json')).evidence.on.date, undefined, 'never the export date');
+  assert.match(JSON.parse(read(TMP, 'pkg-norecord', 'mod.json')).listing.description, /Not checked on this exact code\.$/);
+  fs.renameSync(path.join(q.root, '.apex', 'cache.json.away'), path.join(q.root, '.apex', 'cache.json'));
+  // a real run of the checks, recorded and selected for the page
+  assert.match(ok(q.run('check', 'double', '--transcript')).out, /transcript saved and selected/);
+  const r = ok(q.run('export', 'double', dest, '--author', 'Ada'));
   assert.ok(!fs.existsSync(GH_RAN), 'export never starts gh');
-  const md = read(noPicture, 'README.md');
+  const md = read(dest, 'README.md');
   assert.deepEqual(sections(md), ['title', 'problem', 'evidence', 'try', 'does', 'checks', 'licence', 'footer']);
-  assert.match(md, /^<!-- modjolt:begin title -->\n# counter: A --double flag prints twice the count\n\n> \*\*Community mod by Ada\.\*\* Verified by the author on (macOS|Linux)/m);
-  assert.match(md, /Verified by the author on [^\n]+ with ModJolt \S+ \(\d{4}-\d\d-\d\d\)\. Not reviewed or verified by ModJolt\. When you import it, ModJolt runs its checks again on your machine before anything is kept\./);
+  assert.match(md, /^<!-- modjolt:generated start title -->\n# counter: A --double flag prints twice the count\n\n\*\*By Ada\.\*\* A community mod\. Not reviewed by ModJolt\.\n/m);
   assert.doesNotMatch(md, /official/i, 'an export never says official');
+  assert.doesNotMatch(md, /verified by the author|Verified by the author/, 'no "verified by the author"');
   assert.match(md, /## The problem\n\nA --double flag prints twice the count\./);
-  assert.match(md, /## Evidence\n\nThe author's checks passing[^\n]*\n\n```text\n\$ modjolt check double\n  ✓ double/);
-  assert.doesNotMatch(md, /!\[/, 'no picture, no image link');
-  assert.ok(fs.existsSync(path.join(noPicture, 'evidence', 'transcript.txt')));
-  assert.doesNotMatch(read(noPicture, 'evidence', 'transcript.txt'), new RegExp(TMP.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), 'no folder of this machine');
-  assert.match(md, /\*\*Where it works\*\*[\s\S]*\| Verified by the author \|[\s\S]*\| Not verified \| The author did not run its checks there/);
-  assert.match(md, /\*\*1\. Install ModJolt in Claude Code\*\* \(once\): `\/plugin install modjolt --marketplace modjolt\/modjolt`/);
-  assert.match(md, /there is nothing to paste yet/);
+  assert.match(md, /## Evidence\n\nTerminal transcript: the checks of double passing \(content `[0-9a-f]{12}`, \d{4}-\d\d-\d\d\):\n\n```text\n\$ modjolt check double\n  ✓ double/);
+  const ev = JSON.parse(read(dest, 'evidence.json'));
+  assert.equal(ev.files.length, 1);
+  assert.equal(ev.files[0].path, 'evidence/transcript.txt');
+  assert.match(ev.note, /not an approval/);
+  assert.doesNotMatch(read(dest, 'evidence', 'transcript.txt'), new RegExp(TMP.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), 'no folder of this machine');
+  // the check record: four fields, the check's own date (today, it just ran), the runtime apart from the check environment
+  const rec = JSON.parse(read(dest, 'mod.json')).evidence.record;
+  assert.equal(rec.exact, true);
+  assert.match(rec.date, /^\d{4}-\d\d-\d\d$/);
+  assert.equal(rec.content, JSON.parse(read(dest, 'mod.json')).hash);
+  assert.deepEqual(rec.checks.map((c) => [c.name, c.result]), [['double', 'pass'], ['count', 'pass']]);
+  assert.equal(rec.env.where, 'host');
+  assert.match(md, /\| System \| Application runtime \| Check record \|/);
+  assert.match(md, /\| (macOS|Linux) \| native: the checks ran the app on the host \| v1\.0 \(`[0-9a-f]{12}`\), mod content `[0-9a-f]{12}` · [^|]+, on the host · double ✓, count ✓ · \d{4}-\d\d-\d\d · ModJolt \S+ \|/);
+  assert.match(md, /\| (Linux|macOS) \| not recorded \| not recorded \|/);
+  assert.match(md, /\*\*1\. Install ModJolt in Claude Code\*\* \(once\): `\/plugin install modjolt --marketplace modjolt\/modjolt`\. ModJolt is tested with Node\.js 20, 22 and 24\./);
+  assert.match(md, /\*\*2\.\*\* The request appears here when the mod is published\./);
+  assert.match(md, /approve it in your own terminal, then `modjolt use`/);
   assert.doesNotMatch(md, /```text\nGive me/, 'no request before the pinned link exists');
+  assert.doesNotMatch(md, /\/tree\/[0-9a-f]{40}/, 'no invented pin');
   assert.match(md, /## Licence and attribution\n\n- Upstream: [^\n]*MIT; its licence file: \[UPSTREAM-LICENSE\]\(UPSTREAM-LICENSE\)/);
-  assert.match(md, /This repository's own files \(checks, docs\) are MIT \(\[LICENSE\]\(LICENSE\)\), unless their author says otherwise/);
-  assert.match(read(noPicture, 'LICENSE'), /^MIT License\n\nCopyright \(c\) \d{4} Ada\n/);
-  assert.match(read(noPicture, 'UPSTREAM-LICENSE'), /^MIT License/);
-  assert.match(md, /<!-- modjolt:begin footer -->\n---\n\nBuilt with \[ModJolt\]\(https:\/\/github\.com\/modjolt\/modjolt\)\./);
-  // the listing for publish: required topics only, for an app that is not public
-  const meta = JSON.parse(read(noPicture, 'mod.json'));
+  assert.match(md, /This repository's own files \(checks, docs\) are MIT \(\[LICENSE\]\(LICENSE\)\), unless their creator says otherwise/);
+  assert.match(read(dest, 'LICENSE'), /^MIT License\n\nCopyright \(c\) \d{4} Ada\n/);
+  assert.match(read(dest, 'UPSTREAM-LICENSE'), /^MIT License/);
+  assert.match(md, /<!-- modjolt:generated start footer -->\n---\n\nMade with \[ModJolt\]\(https:\/\/github\.com\/modjolt\/modjolt\)\. This line may be removed\. The licence notice stays\./);
+  // the listing for publish: required topics only, for an app that is not public; never "a ModJolt mod"
+  const meta = JSON.parse(read(dest, 'mod.json'));
   assert.deepEqual(meta.listing.topics, ['vibe-modding', 'modjolt-mod']);
-  assert.match(meta.listing.description, /^A --double flag prints twice the count: a community ModJolt mod for an app v1\.0, verified by its author on /);
+  assert.match(meta.listing.description, /^A --double flag prints twice the count, for an app v1\.0\. Community mod by Ada\. Not reviewed by ModJolt\. Checked on (macOS\. Linux|Linux\. macOS) not recorded\.$/);
+  assert.doesNotMatch(meta.listing.description, /a ModJolt mod/i);
   assert.match(r.out, /suggested topics: vibe-modding, modjolt-mod/);
   // 6: information, not a block
   assert.match(r.out, /a published mod may already do this: https:\/\/github\.com\/someone\/counter-twice\/tree\/b{40}\/twice/);
@@ -102,35 +129,42 @@ test('creator 1, 4, 6, 10: a local-only package without GitHub: page in the offi
   const nf = path.join(TMP, 'pkg-nofooter');
   ok(q.run('export', 'double', nf, '--no-footer', '--own-license', 'Apache-2.0'));
   const md2 = read(nf, 'README.md');
-  assert.doesNotMatch(md2, /Built with/);
+  assert.doesNotMatch(md2, /Made with/);
   assert.match(md2, /own files \(checks, docs\) are Apache-2\.0\./);
   assert.ok(!fs.existsSync(path.join(nf, 'LICENSE')), 'no MIT text for files the author licensed otherwise');
-  // the mod changed after the transcript: the page goes back to the check list, never a stale run
+  // the mod changed after the transcript: it is left out, never a stale run
   ok(q.run('edit', 'double'));
   ok(q.run('check', 'add', 'hello', 'test "$(sh app)" = "hello"'));
   ok(q.run('save', 'double', '--reason', 'adds a guard only'));
   const st = ok(q.run('export', 'double', path.join(TMP, 'pkg-stale')));
-  assert.match(st.out, /the saved transcript is of an earlier version of the mod/);
-  assert.doesNotMatch(read(TMP, 'pkg-stale', 'README.md'), /```text\n\$ modjolt check/);
+  assert.match(st.out, /the selected evidence transcript\.txt is of an earlier version of the mod, so it is left out/);
+  assert.match(read(TMP, 'pkg-stale', 'README.md'), /No evidence has been approved\./);
+  assert.ok(!fs.existsSync(path.join(TMP, 'pkg-stale', 'evidence.json')));
 });
 
-test('creator 4: real pictures in the mod\'s images/ folder are the evidence; an empty or missing file is never linked', () => {
+test('creator 4: only pictures the author selected are evidence, whatever their name (no before/after filter); a picture left in images/ is not', () => {
   const p = project('pictures');
   addDouble(p);
   const imgs = path.join(p.root, '.apex', 'mods', 'double', 'images');
   fs.mkdirSync(imgs, { recursive: true });
   fs.writeFileSync(path.join(imgs, 'after.png'), Buffer.from('89504e470d0a1a0a', 'hex'));
-  fs.writeFileSync(path.join(imgs, 'broken.png'), '');
+  const shot = path.join(TMP, 'demo.png');
+  fs.writeFileSync(shot, Buffer.from('89504e470d0a1a0a00', 'hex'));
+  assert.match(p.run('evidence', 'add', 'double', shot).out, /Say what it shows/);
+  assert.match(ok(p.run('evidence', 'add', 'double', shot, '--alt', 'The terminal printing 6 for --double')).out, /selected demo\.png/);
+  fs.writeFileSync(path.join(TMP, 'empty.png'), '');
+  assert.notEqual(p.run('evidence', 'add', 'double', path.join(TMP, 'empty.png'), '--alt', 'x').code, 0, 'an empty file is never evidence');
   const dest = path.join(TMP, 'pkg-pictures');
-  ok(p.run('export', 'double', dest));
+  const r = ok(p.run('export', 'double', dest));
   const md = read(dest, 'README.md');
-  assert.match(md, /## Evidence\n\n!\[counter with this mod\]\(images\/after\.png\)/);
-  assert.doesNotMatch(md, /broken\.png/);
+  assert.match(md, /## Evidence\n\n!\[The terminal printing 6 for --double\]\(evidence\/demo\.png\)/);
+  assert.doesNotMatch(md, /after\.png/, 'not selected: not shown');
   for (const m of md.matchAll(/!\[[^\]]*\]\(([^)]+)\)/g)) assert.ok(fs.existsSync(path.join(dest, m[1])), m[1]);
-  assert.match(md, /> \*\*Community mod\.\*\*/, 'no author given: no name invented');
+  assert.match(r.out, /evidence on the page: evidence\/demo\.png \(9 bytes, sha256 [0-9a-f]{16}…\)/);
+  assert.match(md, /^\*\*Author not named\.\*\* A community mod\./m, 'no author given: no name invented');
 });
 
-test('creator 7: a mod that is not verified says NOT VERIFIED everywhere, never "verified"', () => {
+test('creator 7: a mod that is not verified says so everywhere, never "verified"', () => {
   const p = project('unverified');
   ok(p.run('new', 'note', 'Prints hello as before (no check detects a change).'));
   ok(p.run('check', 'add', 'hello', 'test "$(sh app)" = "hello"'));
@@ -139,12 +173,12 @@ test('creator 7: a mod that is not verified says NOT VERIFIED everywhere, never 
   const dest = path.join(TMP, 'pkg-unverified');
   const r = ok(p.run('export', 'note', dest, '--author', 'Bo'));
   assert.match(r.out, /UNVERIFIED/);
-  assert.match(r.out, /labelled NOT VERIFIED/);
+  assert.match(r.out, /Not verified: no check detects what it changes/);
   const md = read(dest, 'README.md');
-  assert.match(md, /> \*\*Community mod by Bo\.\*\* \*\*NOT VERIFIED:\*\* no check detects what it changes\./);
-  assert.match(md, /\| NOT VERIFIED \(UNVERIFIED\) \|/);
-  assert.doesNotMatch(md, /Verified by the author|verified by the author/);
-  assert.match(JSON.parse(read(dest, 'mod.json')).listing.description, /NOT VERIFIED by its author\.$/);
+  assert.match(md, /\*\*By Bo\.\*\* A community mod\. Not reviewed by ModJolt\.\n\n\*\*Not verified:\*\* no check detects what it changes\./);
+  assert.doesNotMatch(md, /native: the checks ran/);
+  assert.doesNotMatch(md, /[Vv]erified by the author/);
+  assert.match(JSON.parse(read(dest, 'mod.json')).listing.description, /Not verified: no check detects what it changes\.$/);
 });
 
 test('creator 9: re-export regenerates only ModJolt\'s marked sections; the author\'s text is kept; a README without markers is never overwritten', () => {
@@ -154,23 +188,33 @@ test('creator 9: re-export regenerates only ModJolt\'s marked sections; the auth
   ok(p.run('export', 'double', dest, '--author', 'Cy'));
   let md = read(dest, 'README.md');
   // the author adds their own words, edits inside a generated section and removes the footer
-  md = md.replace('<!-- modjolt:begin problem -->', 'My own introduction, kept.\n\n<!-- modjolt:begin problem -->')
+  md = md.replace('<!-- modjolt:generated start problem -->', 'My own introduction, kept.\n\n<!-- modjolt:generated start problem -->')
     .replace('## The problem', '## The problem\n\nEDITED INSIDE A MARKER')
-    .replace(/<!-- modjolt:begin footer -->[\s\S]*?<!-- modjolt:end footer -->/, '') + '\n## Thanks\n\nTo my cat.\n';
+    .replace(/<!-- modjolt:generated start footer -->[\s\S]*?<!-- modjolt:generated end footer -->/, '') + '\n## Thanks\n\nTo my cat.\n';
   fs.writeFileSync(path.join(dest, 'README.md'), md);
   const again = ok(p.run('export', 'double', dest, '--author', 'Cy'));
   assert.match(again.out, /only ModJolt's marked sections were made again/);
   const now = read(dest, 'README.md');
-  assert.match(now, /My own introduction, kept\.\n\n<!-- modjolt:begin problem -->/);
+  assert.match(now, /My own introduction, kept\.\n\n<!-- modjolt:generated start problem -->/);
   assert.match(now, /## Thanks\n\nTo my cat\./);
   assert.doesNotMatch(now, /EDITED INSIDE A MARKER/, 'a marked section is ModJolt\'s');
-  assert.doesNotMatch(now, /Built with/, 'a removed section stays removed');
+  assert.doesNotMatch(now, /Made with/, 'a removed section stays removed');
+  // a README in the older marker style (0.4.0-rc.5-cand.1) is read too: its sections are remade in the new style
+  const older = read(dest, 'README.md').replace(/<!-- modjolt:generated start ([a-z-]+) -->/g, '<!-- modjolt:begin $1 -->').replace(/<!-- modjolt:generated end ([a-z-]+) -->/g, '<!-- modjolt:end $1 -->');
+  fs.writeFileSync(path.join(dest, 'README.md'), older);
+  ok(p.run('export', 'double', dest, '--author', 'Cy'));
+  assert.match(read(dest, 'README.md'), /My own introduction, kept\.\n\n<!-- modjolt:generated start problem -->/);
+  assert.match(read(dest, 'README.md'), /## Thanks\n\nTo my cat\./);
+  // one unnamed region, as VISUAL-STANDARD.md shows it: the whole generated page goes there
+  fs.writeFileSync(path.join(dest, 'README.md'), 'Intro by Cy.\n\n<!-- modjolt:generated start -->\nold\n<!-- modjolt:generated end -->\n\nOutro by Cy.\n');
+  ok(p.run('export', 'double', dest, '--author', 'Cy'));
+  assert.match(read(dest, 'README.md'), /^Intro by Cy\.\n\n<!-- modjolt:generated start title -->[\s\S]*<!-- modjolt:generated end footer -->\n\nOutro by Cy\.\n$/);
   // a README the author wrote from scratch (no markers): never overwritten
   fs.writeFileSync(path.join(dest, 'README.md'), '# My double flag\n\nAll mine.\n');
   const own = ok(p.run('export', 'double', dest, '--author', 'Cy'));
   assert.match(own.out, /README\.md is your own \(it has no ModJolt markers\), so it was left as it is; the generated page is README\.modjolt\.md/);
   assert.equal(read(dest, 'README.md'), '# My double flag\n\nAll mine.\n');
-  assert.match(read(dest, 'README.modjolt.md'), /<!-- modjolt:begin title -->/);
+  assert.match(read(dest, 'README.modjolt.md'), /<!-- modjolt:generated start title -->/);
   // the author's own LICENSE in the folder stays
   fs.writeFileSync(path.join(dest, 'LICENSE'), 'my licence\n');
   ok(p.run('export', 'double', dest, '--author', 'Cy'));
@@ -196,7 +240,7 @@ test('creator 5, 10: a mod built on others lists them pinned and credited; an un
   const meta = JSON.parse(read(dest, 'mod.json'));
   assert.deepEqual(meta.requires.map((x) => [x.id, x.source, x.hash, x.author]), [['double', `https://github.com/ada/counter-double/tree/${'c'.repeat(40)}`, 'd'.repeat(64), 'Ada']]);
   const md = read(dest, 'README.md');
-  assert.match(md, /It builds on \[`double`\]\(https:\/\/github\.com\/ada\/counter-double\/tree\/c{40}\) by Ada, pinned to `d{12}`/);
+  assert.match(md, /It needs \[`double`\]\(https:\/\/github\.com\/ada\/counter-double\/tree\/c{40}\) by Ada, pinned to `d{12}`/);
   assert.match(md, /- Builds on: \[`double`\]\(https:\/\/github\.com\/ada\/counter-double\/tree\/c{40}\) by Ada/);
   // reachable again: no warning
   fs.mkdirSync(path.join(API, 'repos', 'ada'), { recursive: true });
@@ -230,22 +274,38 @@ test('creator 11: secrets, .env files, npm credentials and paths of this machine
   }
 });
 
-test('creator: a published mod\'s folder rendered by export is still a community page by its author, never "official"', async () => {
+test('creator 7: a re-exported official mod links to the official original and is never official itself; a record without its own check date says "not recorded"', async () => {
   const { packageFromFolder } = await import('../src/share.mjs');
   const src = path.join(TMP, 'arrived');
   fs.mkdirSync(path.join(src, 'checks'), { recursive: true });
-  fs.writeFileSync(path.join(src, 'mod.json'), JSON.stringify({ apexMod: 2, madeWith: '0.4.0-rc.2', id: 'pyproject', title: 'Official ModJolt catalog mod', author: 'ModJolt', app: 'pyenv/pyenv', base: { ref: 'v2.9.0' }, requires: [], checks: [{ name: 'p', run: 'true' }], files: ['x'], evidence: { state: 'verified', proven: ['p'], on: { os: 'darwin-arm64', date: '2026-12-13' } } }));
+  fs.writeFileSync(path.join(src, 'mod.json'), JSON.stringify({ apexMod: 2, madeWith: '0.4.0-rc.2', id: 'pyproject', title: 'Official ModJolt catalog mod', author: 'Sam', app: 'pyenv/pyenv', upstream: 'https://github.com/pyenv/pyenv.git', base: { ref: 'v2.9.0', sha: 'f'.repeat(40) }, hash: 'a'.repeat(64), requires: [], checks: [{ name: 'p', run: 'true' }], files: ['x'], evidence: { state: 'verified', proven: ['p'], on: { os: 'darwin-arm64', date: '2026-12-13' } } }));
   fs.writeFileSync(path.join(src, 'intent.md'), 'Pick the Python version from pyproject.toml.\n');
   fs.writeFileSync(path.join(src, 'patch.diff'), 'diff --git a/x b/x\nnew file mode 100644\n--- /dev/null\n+++ b/x\n@@ -0,0 +1 @@\n+x\n');
   fs.writeFileSync(path.join(src, 'README.md'), '# x\n\n> **Official ModJolt catalog mod.**\n');
   fs.writeFileSync(path.join(src, 'UPSTREAM-LICENSE'), 'MIT License\n\nPermission is hereby granted, free of charge, to any person\n');
   const out = path.join(TMP, 'pkg-arrived');
-  const r = packageFromFolder(src, out, { url: `https://github.com/modjolt/pyenv-pyproject/tree/${'e'.repeat(40)}/pyproject` });
+  const official = `https://github.com/modjolt/pyenv-pyproject/tree/${'e'.repeat(40)}/pyproject`;
+  const r = packageFromFolder(src, out, { basedOn: { repo: 'modjolt/pyenv-pyproject', pin: 'e'.repeat(40), url: official } });
   const md = read(out, 'README.md');
-  assert.match(md, /> \*\*Community mod by ModJolt\.\*\* Verified by the author on macOS \(Apple silicon\) with ModJolt 0\.4\.0-rc\.2 \(2026-12-13\)\. Not reviewed or verified by ModJolt\./);
-  assert.match(md, /this exact mod: https:\/\/github\.com\/modjolt\/pyenv-pyproject\/tree\/e{40}\/pyproject and nothing else/);
-  assert.equal(md.replace(/Official ModJolt catalog mod/, '').match(/official/gi), null, 'only the author\'s own title may say it; the page never does');
+  assert.match(md, /\*\*By Sam\.\*\* A community mod\. Not reviewed by ModJolt\.\n\nBased on the official ModJolt mod \[modjolt\/pyenv-pyproject\]\(https:\/\/github\.com\/modjolt\/pyenv-pyproject\/tree\/e{40}\/pyproject\) at `eeeeeeeeeeee`\. This page and its package are not official\./);
+  // an older record kept the export's date, not the check's: the page never presents it as a check date
+  assert.match(md, /\*\*Not checked on this exact code \(no check record with its own date\)\.\*\*/);
+  assert.match(md, /\| macOS \| native host \(not checked on this exact code\) \| v2\.9\.0 \(`f{12}`\), mod content `a{12}` · macOS \(Apple silicon\), on the host · check results not recorded · date not recorded \|/);
+  assert.doesNotMatch(md, /2026-12-13/);
+  assert.match(md, /\*\*2\.\*\* The request appears here when the mod is published\./, 'unpublished: no request, no pin of its own');
+  assert.match(md, /\| Upstream source \| https:\/\/github\.com\/pyenv\/pyenv \|/, 'no .git in the upstream link');
+  assert.match(md, /No evidence has been approved\./);
+  assert.equal(md.replace(/Official ModJolt catalog mod/g, '').replace(/the official ModJolt mod/g, '').replace(/are not official/g, '').match(/official/gi), null, 'never official otherwise');
   assert.deepEqual(r.findings, []);
+  // the folder's picture, selected for the page, is embedded with its alt text and listed with its hash
+  fs.mkdirSync(path.join(src, 'images'), { recursive: true });
+  fs.writeFileSync(path.join(src, 'images', 'demo.png'), Buffer.from('89504e470d0a1a0a', 'hex'));
+  packageFromFolder(src, out, { url: `https://github.com/sam/pyenv-pyproject/tree/${'1'.repeat(40)}`, evidence: [{ file: 'images/demo.png', alt: 'pyenv picking 3.12 from pyproject.toml' }] });
+  const md2 = read(out, 'README.md');
+  assert.match(md2, /!\[pyenv picking 3\.12 from pyproject\.toml\]\(evidence\/demo\.png\)/);
+  assert.match(md2, /this exact mod: https:\/\/github\.com\/sam\/pyenv-pyproject\/tree\/1{40} and nothing else/);
+  assert.match(md2, /This link is pinned to commit `1{40}`/);
+  assert.equal(JSON.parse(read(out, 'evidence.json')).files[0].sha256.length, 64);
 });
 
 test('catalog: find and import show a mod\'s environment note whole, or cut at a sentence, never mid-word at 120 characters', async () => {

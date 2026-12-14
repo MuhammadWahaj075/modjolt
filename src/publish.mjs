@@ -24,7 +24,7 @@ import { agentContext, markPublishApprovalUsed, publishApproval, recordPublishAp
 import { adir, checkId, loadCfg, requireRoot } from './project.mjs';
 import { requireNoOp } from './stack.mjs';
 import { exportCmd, hashOfDir } from './share.mjs';
-import { anonymouslyPublic, ghRepoOf, unrelatedFiles } from './package.mjs';
+import { anonymouslyPublic, ghRepoOf, hasMarkers, mergeReadme, unrelatedFiles } from './package.mjs';
 import { BRAND } from './brand.mjs';
 
 const NAME_RE = /^[A-Za-z0-9._-]{1,100}$/;
@@ -79,7 +79,7 @@ async function exportInto(id, dest, { author, title, url, footer = true, ownLice
   return sub.lines;
 }
 
-function planOf(root, cfg, id, a, acct, exp) {
+function planOf(root, cfg, id, a, acct, exp, remote = null) {
   const mod = readJson(path.join(exp, 'mod.json'), {});
   const app = String(cfg.app || '');
   const publicApp = /^[\w.-]+\/[\w.-]+$/.test(app);
@@ -88,9 +88,13 @@ function planOf(root, cfg, id, a, acct, exp) {
   const visibility = a.private ? 'private' : 'public';
   // the package's suggested listing (PUBLICATION-CHECKLIST.md); a private app's name never goes into public topics
   const topics = Array.isArray(mod.listing?.topics) ? mod.listing.topics : [BRAND.topic, BRAND.formatTopic, ...(publicApp ? [`${slug(app.split('/').pop())}-mod`] : [])];
-  const description = typeof mod.listing?.description === 'string' ? mod.listing.description : `${String(mod.title || id).slice(0, 120)} (a ${BRAND.product} mod for ${publicApp ? app : 'an app'} ${mod.base?.ref || ''})`.replace(/\s+\)/, ')');
+  // never "a ModJolt mod": the creator's own mod, not reviewed by ModJolt (VISUAL-STANDARD.md, F-C013)
+  const description = typeof mod.listing?.description === 'string' ? mod.listing.description : `${String(mod.title || id).slice(0, 120)}, for ${publicApp ? app : 'an app'} ${mod.base?.ref || ''}. ${mod.author ? `Community mod by ${mod.author}. ` : 'Community mod. '}Not reviewed by ${BRAND.product}.`.replace(/\s+\./g, '.');
+  // every evidence file the page embeds, by path, size and full SHA-256 (what the yes covers)
+  const evidence = (readJson(path.join(exp, 'evidence.json'), {})?.files || []).filter((e) => typeof e?.path === 'string' && fs.existsSync(path.join(exp, e.path)))
+    .map((e) => ({ path: e.path, size: fs.statSync(path.join(exp, e.path)).size, sha256: sha256(fs.readFileSync(path.join(exp, e.path))), alt: e.alt || '' }));
   const files = listFiles(exp).sort().map((f) => ({ f, sha: sha256(fs.readFileSync(path.join(exp, f))).slice(0, 16) }));
-  const plan = { owner: acct.login, ownerId: String(acct.id), name, visibility, topics, description, mod: id, hash: mod.hash, app, base: mod.base?.ref, author: mod.author || null, requires: mod.requires || [], licenseChecked: !!a['license-checked'], files, state: mod.evidence?.state || 'unknown' };
+  const plan = { owner: acct.login, ownerId: String(acct.id), name, visibility, topics, description, mod: id, hash: mod.hash, app, base: mod.base?.ref, author: mod.author || null, requires: mod.requires || [], licenseChecked: !!a['license-checked'], files, evidence, state: mod.evidence?.state || 'unknown', remoteHead: remote?.head || null, removes: remote?.head ? remoteFiles(path.join(path.dirname(exp), 'repo'), remote.head).filter((f) => !files.some((x) => x.f === f)) : [] };
   plan.digest = sha256(JSON.stringify(plan));
   plan.id = plan.digest.slice(0, 12);
   return plan;
@@ -144,9 +148,9 @@ function isolatedEnv(plan, acct) {
 const GIT_ID = (plan, acct) => ['-c', `user.name=${plan.author || acct.login}`, '-c', `user.email=${acct.id}+${acct.login}@users.noreply.github.com`, '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=/dev/null'];
 const PUSH = ['-c', 'credential.helper=', '-c', 'credential.helper=!gh auth git-credential'];
 
-const PLAN_ARGS = ['repo', 'private', 'author', 'title', 'license-checked', 'no-footer', 'own-license'];
+const PLAN_ARGS = ['repo', 'private', 'author', 'title', 'license-checked', 'no-footer', 'own-license', 'readme-file'];
 const pickArgs = (a) => Object.fromEntries(PLAN_ARGS.filter((k) => a[k] !== undefined).map((k) => [k, a[k]]));
-const argText = (id, a) => `${id}${typeof a.repo === 'string' ? ` --repo ${a.repo}` : ''}${a.private ? ' --private' : ''}${typeof a.author === 'string' ? ` --author "${a.author}"` : ''}${typeof a.title === 'string' ? ` --title "${a.title}"` : ''}${a['license-checked'] ? ' --license-checked' : ''}${a['no-footer'] ? ' --no-footer' : ''}${typeof a['own-license'] === 'string' ? ` --own-license "${a['own-license']}"` : ''}`;
+const argText = (id, a) => `${id}${typeof a.repo === 'string' ? ` --repo ${a.repo}` : ''}${a.private ? ' --private' : ''}${typeof a.author === 'string' ? ` --author "${a.author}"` : ''}${typeof a.title === 'string' ? ` --title "${a.title}"` : ''}${a['license-checked'] ? ' --license-checked' : ''}${a['no-footer'] ? ' --no-footer' : ''}${typeof a['own-license'] === 'string' ? ` --own-license "${a['own-license']}"` : ''}${typeof a['readme-file'] === 'string' ? ` --readme-file ${a['readme-file']}` : ''}`;
 const fileList = (d) => listFiles(d).sort().map((f) => ({ f, sha: sha256(fs.readFileSync(path.join(d, f))).slice(0, 16) }));
 
 /** The mod exported afresh and the plan for it, exactly as it would be published now. */
@@ -167,8 +171,88 @@ async function prepare(a) {
   ignorePublishFolder(root);
   const exp = path.join(dir, 'export');
   const exportLines = await exportInto(id, exp, { author, title, footer, ownLicense });
-  const plan = planOf(root, cfg, id, a, acct, exp);
+  // the README: the creator's own text is kept, including edits made on GitHub since the last publication
+  const remote = reconcileReadme(dir, planOf(root, cfg, id, a, acct, exp), exp, a, id);
+  const plan = planOf(root, cfg, id, a, acct, exp, remote);
   return { root, cfg, id, author, title, footer, ownLicense, acct, dir, exp, exportLines, plan };
+}
+
+/**
+ * The page that is published. Before an update of the repository ModJolt created for this mod, the README at the
+ * head of its main branch is fetched; only ModJolt's marked sections are made again and the creator's text (edits
+ * made on GitHub too) is kept. --readme-file <file> starts from that file instead. Refused, with how to resolve it,
+ * when the published README has no markers left. The base is kept (readme-base.json) so that the second commit and
+ * a continued publication of the same plan use exactly the same text. Returns { head } of the remote's main.
+ */
+function reconcileReadme(dir, plan0, exp, a, id) {
+  const fromFile = typeof a['readme-file'] === 'string' ? a['readme-file'] : null;
+  const state = readJson(path.join(dir, 'state.json'), {});
+  const ours = state.created && state.owner === plan0.owner && state.name === plan0.name;
+  const baseFile = path.join(dir, 'readme-base.json');
+  // a publication of a plan that is under way: the base it started from, never the README it pushed itself
+  if (ours && state.planId && !state.done && state.pinned && fs.existsSync(baseFile)) {
+    const kept = readJson(baseFile, {});
+    applyReadme(dir, exp);
+    return { head: kept.head || null };
+  }
+  let head = null;
+  let base = null;
+  let where = '';
+  if (ours) {
+    const r = remoteMain(dir, `${plan0.owner}/${plan0.name}`);
+    if (r.error) throw new ApexError(`Not ready to publish: the README published at github.com/${plan0.owner}/${plan0.name} could not be read (${r.error}), so the creator's edits there could not be kept. Nothing was sent.`, 'try again when GitHub can be reached', 2);
+    head = r.head;
+    if (r.readme !== null) { base = r.readme; where = `the README at github.com/${plan0.owner}/${plan0.name} (main, ${String(head).slice(0, 12)})`; }
+  }
+  if (fromFile) {
+    if (!fs.existsSync(fromFile)) throw new ApexError(`--readme-file ${fromFile} does not exist.`, `${BRAND.command} publish ${id} --readme-file <your README>`, 2);
+    writeJson(baseFile, { head, text: fs.readFileSync(fromFile, 'utf8'), from: 'file' });
+  } else if (base !== null) {
+    if (mergeReadme(base, fs.readFileSync(path.join(exp, 'README.md'), 'utf8')).how === 'own') {
+      throw new ApexError(
+        `Not ready to publish: ${where} has no ModJolt markers any more (<!-- modjolt:generated start … --> … <!-- modjolt:generated end … -->), so ModJolt cannot tell its sections from the creator's text and will not overwrite it. Nothing was sent.`,
+        `tell the user, and let them choose: (1) restore the markers in the README on GitHub around the sections ModJolt may remake, then ask again; or (2) pull the file (git pull, or https://github.com/${plan0.owner}/${plan0.name}/blob/main/README.md), edit it as they want, and publish with: ${BRAND.command} publish ${id} --readme-file <that file>`,
+        2,
+      );
+    }
+    writeJson(baseFile, { head, text: base, from: 'remote' });
+  } else {
+    fs.rmSync(baseFile, { force: true });
+    return { head };
+  }
+  applyReadme(dir, exp);
+  return { head };
+}
+
+/** The README of a package made from the kept base: ModJolt's sections remade, everything else as the creator has it. */
+function applyReadme(dir, exp) {
+  const kept = readJson(path.join(dir, 'readme-base.json'), null);
+  if (!kept || typeof kept.text !== 'string') return;
+  const fresh = fs.readFileSync(path.join(exp, 'README.md'), 'utf8');
+  const m = mergeReadme(kept.text, fresh);
+  // a --readme-file without markers is published exactly as the creator wrote it
+  fs.writeFileSync(path.join(exp, 'README.md'), m.how === 'own' ? kept.text : m.text);
+}
+
+/** The files at a commit of the repository's main (what an update would replace). */
+function remoteFiles(repo, head) {
+  const r = git(repo, ['ls-tree', '-r', '--name-only', head], { ok: true });
+  return r.code === 0 ? r.out.split('\n').filter(Boolean).sort() : [];
+}
+
+/** The head of main of a repository ModJolt created, and its README there ({ head, readme } or { error }). */
+function remoteMain(dir, full) {
+  const repo = path.join(dir, 'repo');
+  if (!fs.existsSync(path.join(repo, '.git'))) { fs.mkdirSync(repo, { recursive: true }); git(repo, ['init', '-q', '-b', 'main']); }
+  const env = { ...process.env, GIT_TERMINAL_PROMPT: '0' };
+  const ls = git(repo, [...PUSH, 'ls-remote', `https://github.com/${full}.git`, 'refs/heads/main'], { ok: true, env });
+  if (ls.code !== 0) return { error: ls.err.trim().split('\n').pop() || 'git ls-remote failed' };
+  const head = ls.out.trim().split(/\s+/)[0] || null;
+  if (!head) return { head: null, readme: null };
+  const f = git(repo, [...PUSH, 'fetch', '-q', `https://github.com/${full}.git`, 'refs/heads/main'], { ok: true, env });
+  if (f.code !== 0) return { error: f.err.trim().split('\n').pop() || 'git fetch failed' };
+  const r = git(repo, ['show', `${head}:README.md`], { ok: true });
+  return { head, readme: r.code === 0 ? r.out : null };
 }
 
 /**
@@ -206,11 +290,18 @@ export async function approvePublish(a, out) {
   for (const r of plan.requires) say(`  builds on:    ${r.id}${r.source ? ` from ${r.source}` : ''}${r.hash ? ` (pinned ${String(r.hash).slice(0, 12)})` : ''}`);
   if (plan.licenseChecked) say("  licence:      you said you checked the app's licence allows sharing a modified version");
   say(`  then:         a second commit adds the pinned link to README.md; nothing else changes`);
+  if (plan.remoteHead) say(`  on top of:    main at ${plan.remoteHead} as it is on GitHub now; the README keeps the text there outside ModJolt's markers`);
+  if (plan.removes.length) say(`  removes:      ${plan.removes.join(', ')} (on GitHub now, not part of the mod's package)`);
   say('');
+  say(`  evidence:     ${plan.evidence.length ? `${plan.evidence.length} file(s) the author selected; the page shows these and nothing else` : 'none; the page says "No evidence has been approved."'}`);
+  for (const e of plan.evidence) say(`                ${e.path}  ${e.size} bytes  sha256 ${e.sha256}${e.alt ? `  alt: "${e.alt}"` : ''}`);
+  say('');
+  const ev = new Map(plan.evidence.map((e) => [e.path, e]));
   for (const { f } of plan.files) {
     const buf = fs.readFileSync(path.join(exp, f));
-    say(`  --- ${f} (${buf.length} bytes) ---`);
-    say(buf.includes(0) ? '    (binary file: open it yourself before saying yes)' : buf.toString('utf8').split('\n').map((l) => `    ${l}`).join('\n'));
+    say(`  --- ${f} (${buf.length} bytes${ev.has(f) ? `, sha256 ${ev.get(f).sha256}` : ''}) ---`);
+    if (/\.(png|jpe?g|gif|webp)$/i.test(f)) say(`    (picture: open ${path.join(exp, f)} yourself before saying yes${ev.get(f)?.alt ? `; its alt text: "${ev.get(f).alt}"` : ''})`);
+    else say(buf.includes(0) ? '    (binary file: open it yourself before saying yes)' : buf.toString('utf8').split('\n').map((l) => `    ${l}`).join('\n'));
   }
   say('');
   const word = `publish ${plan.owner}/${plan.name}`;
@@ -259,7 +350,11 @@ export async function publish(a, out) {
     out.lines.push(`  topics:      ${plan.topics.join(', ')}${plan.visibility === 'private' ? '   (a private repository is not found by anyone else)' : ''}`);
     out.lines.push(`  author:      ${plan.author || plan.owner}; commits as ${plan.author || plan.owner} <${acct.id}+${acct.login}@users.noreply.github.com> (no personal email)`);
     out.lines.push(`  files:       ${plan.files.map((x) => x.f).join(', ')}`);
-    out.lines.push(...exportLines.filter((l) => /^  page: |^  evidence on the page: |^  a published mod may already/.test(l)).map((l) => l.replace(/^  page: /, '  page:        ').replace(/^  evidence on the page: /, '  evidence:    ')));
+    out.lines.push(`  evidence:    ${plan.evidence.length ? `${plan.evidence.length} file(s) selected by the author (a selection, not an approval):` : 'none selected; the page says "No evidence has been approved."'}`);
+    for (const e of plan.evidence) out.lines.push(`               ${e.path}  ${e.size} bytes  sha256 ${e.sha256}${e.alt ? `  alt: "${e.alt}"` : ''}`);
+    if (plan.remoteHead) out.lines.push(`  on top of:   main at ${plan.remoteHead.slice(0, 12)} on GitHub; the creator's README text outside ModJolt's markers is kept`);
+    if (plan.removes.length) out.lines.push(`  ! removes:   ${plan.removes.join(', ')} (on GitHub now, not part of the mod's package; keep a copy if they matter)`);
+    out.lines.push(...exportLines.filter((l) => /^  page: |^  a published mod may already/.test(l)).map((l) => l.replace(/^  page: /, '  page:        ')));
     if (!['verified', 'vm-verified'].includes(plan.state)) out.lines.push(`  ! the mod is NOT VERIFIED (${String(plan.state).toUpperCase()}); its page says so in its first lines.`);
     out.lines.push(`  then:        a second commit adds the mod's pinned link to its README; the link printed at the end is pinned to the first commit, so it never changes`);
     out.lines.push(...exportLines.filter((l) => /licen[cs]e|screened|builds on/.test(l)));
@@ -281,6 +376,14 @@ export async function publish(a, out) {
   }
 
   // ---- the user said yes to plan <confirm> --------------------------------------------------------
+  const approvedPlan = readJson(path.join(dir, 'plan.json'), null)?.plan;
+  if (String(a.confirm) !== plan.id && approvedPlan?.id === String(a.confirm) && (approvedPlan.remoteHead || null) !== (plan.remoteHead || null)) {
+    throw new ApexError(
+      `Not published: github.com/${plan.owner}/${plan.name} changed since the plan the user approved (main was ${String(approvedPlan.remoteHead).slice(0, 12)}, now ${String(plan.remoteHead).slice(0, 12)}), for example a README edit on GitHub. Nothing was sent; the new text is kept in a new plan.`,
+      `show the user the new plan (${BRAND.command} publish ${argText(id, a)}) and ask them to approve that one; or they pull the file, restore the markers, or publish with --readme-file <file>`,
+      2,
+    );
+  }
   if (String(a.confirm) !== plan.id) {
     throw new ApexError(`Not published: the plan the user approved (${a.confirm}) is not the plan now (${plan.id}): the mod, the account, the name, the visibility or the mods it builds on changed.`, `show the user the new plan: ${BRAND.command} publish ${argText(id, a)}`, 2);
   }
@@ -339,6 +442,13 @@ export async function publish(a, out) {
     if (remoteHead !== localHead) { fs.renameSync(repo, path.join(dir, `repo-unpublished-${Date.now()}`)); }
   }
   if (!fs.existsSync(path.join(repo, '.git'))) { fs.mkdirSync(repo, { recursive: true }); git(repo, ['init', '-q', '-b', 'main']); }
+  // an update goes on top of exactly the head the plan read (with the creator's edits there), never over it
+  if (!state.pinned && plan.remoteHead && git(repo, ['rev-parse', '-q', '--verify', 'HEAD'], { ok: true }).out.trim() !== plan.remoteHead) {
+    const f = git(repo, [...PUSH, 'fetch', '-q', remote, 'refs/heads/main'], { ok: true, env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } });
+    const got = git(repo, ['rev-parse', '-q', '--verify', 'FETCH_HEAD'], { ok: true }).out.trim();
+    if (f.code !== 0 || got !== plan.remoteHead) throw new ApexError(`Not published: github.com/${full} changed since the plan the user approved (main is not ${plan.remoteHead.slice(0, 12)} any more). Nothing was sent.`, `show the user the new plan: ${BRAND.command} publish ${argText(id, a)}`, 2);
+    git(repo, ['reset', '-q', '--hard', plan.remoteHead]);
+  }
   const commitAll = (msg) => {
     const env = isolatedEnv(plan, acct);
     git(repo, ['-c', 'core.autocrlf=false', 'add', '-A'], { env });
@@ -367,6 +477,7 @@ export async function publish(a, out) {
   if (!state.readme) {
     const exp2 = path.join(dir, 'export-linked');
     await exportInto(id, exp2, { author, title, url: pinnedUrl, footer, ownLicense });
+    applyReadme(dir, exp2);
     const now = listFiles(exp2).sort().map((f) => ({ f, sha: sha256(fs.readFileSync(path.join(exp2, f))).slice(0, 16) }));
     const key = (xs) => JSON.stringify(xs.filter((x) => x.f !== 'README.md'));
     if (hashOfDir(exp2) !== plan.hash || key(now) !== key(plan.files) || !now.some((x) => x.f === 'README.md') !== !plan.files.some((x) => x.f === 'README.md')) throw new ApexError('Not finished: the files to publish are no longer exactly the ones in the plan the user approved.', `show the user the new plan: ${BRAND.command} publish ${id}`, 2);

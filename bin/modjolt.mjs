@@ -16,7 +16,7 @@ import { vm } from '../src/vm.mjs';
 const COMMANDS = {
   get: c.get, init: c.init, new: c.newMod, edit: c.edit, discard: c.discard, check: c.check, save: c.save,
   remove: c.remove, update: c.update, continue: c.cont, abort: c.abort, undo: c.rollback, rollback: c.rollback,
-  history: c.history, status: c.status, doctor: c.doctor, show: c.show, config: c.config, install: c.install,
+  history: c.history, evidence: c.evidence, status: c.status, doctor: c.doctor, show: c.show, config: c.config, install: c.install,
   export: exportCmd, import: importCmd, approve: (a, out) => (a.publish !== undefined ? approvePublish(a, out) : approve(a, out)), setup, guide, test: appTest, use, find, publish, vm,
 };
 
@@ -38,6 +38,7 @@ const HELP = `modjolt — the features you want in open-source apps you use, mad
   modjolt use [--link [folder] | --overlay [--preview] | --note "…" | --off]   make this copy the app the user really runs
                                               (--overlay: a config overlay's files, into the user's own folder)
   modjolt test [--accept --reason "…"]        the app's own tests: only failures your mods introduce
+  modjolt evidence add <mod> <file> --alt "…"   select a real picture or transcript for the mod's page
   modjolt export <mod> | --all [folder] [--tar]   share: a ready package with its page (default folder: ~/modjolt/exports)
   modjolt publish <mod> [--repo name] [--private]   share it from the user's own GitHub: shows the plan; --confirm <plan> publishes it
   modjolt approve --publish <mod>             the user's own yes to that exact publication plan (their terminal)
@@ -54,7 +55,7 @@ const HELP = `modjolt — the features you want in open-source apps you use, mad
 
 Agents: read "modjolt guide" once before the first command. Every command ends with a NEXT: line. Add --json for machine output.`;
 
-const VALUE_FLAGS = new Set(['dir', 'ref', 'on', 'mod', 'reason', 'timeout', 'to', 'note', 'as', 'author', 'url', 'app', 'title', 'repo', 'confirm', 'publish', 'into', 'format', 'match', 'for', 'own-license']);
+const VALUE_FLAGS = new Set(['dir', 'ref', 'on', 'mod', 'reason', 'timeout', 'to', 'note', 'as', 'author', 'url', 'app', 'title', 'repo', 'confirm', 'publish', 'into', 'format', 'match', 'for', 'own-license', 'alt', 'readme-file']);
 const FLAGS = new Set([...VALUE_FLAGS, 'json', 'net', 'all', 'tar', 'accept', 'fresh', 'remote', 'help', 'h', 'keep-install', 'link', 'overlay', 'pin', 'off', 'replace', 'preview', 'private', 'license-checked', 'executable', 'file', 'no-footer', 'transcript']);
 
 function parse(argv) {

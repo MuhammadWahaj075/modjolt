@@ -356,6 +356,21 @@ export function knownGreen(root, mod) {
   return mod.checks.filter((c) => cache[cacheKey(tree, mod, c, lock, root)]).length;
 }
 
+/**
+ * When every check of the mod last passed on exactly this code (the tree as it is now, with this mod and the
+ * ones below it): { date, checks: [names] }, or null when that is not known (not run on this exact code).
+ * The date is the check's own, never the date something is exported.
+ */
+export function exactCheck(root, mod) {
+  if (!mod.checks.length || isDirty(root)) return null;
+  const tree = treeSha(root);
+  const cache = readJson(cacheFile(root), {});
+  const lock = checksHash(root, mod);
+  const hits = mod.checks.map((c) => cache[cacheKey(tree, mod, c, lock, root)]);
+  if (hits.some((h) => !h || !h.at)) return null;
+  return { date: new Date(Math.max(...hits.map((h) => h.at))).toISOString().slice(0, 10), checks: mod.checks.map((c) => c.name) };
+}
+
 export const failures = (results) =>
   Object.entries(results).flatMap(([id, list]) => list.filter((r) => r.status !== 'pass').map((r) => ({ id, ...r })));
 
