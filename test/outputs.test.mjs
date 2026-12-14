@@ -258,9 +258,9 @@ test('export: build output never travels (.next even when added by force, dist/ 
   const dest = path.join(TMP, 'export-tok');
   const ex = okr(p.run('export', 'tok', '--to', dest));
   const readme = fs.readFileSync(path.join(dest, 'README.md'), 'utf8');
-  assert.match(readme, /\| Dependencies \| adds `fflate@\^0\.8\.2`; changes the app's dependencies: `package\.json`/);
+  assert.match(readme, /Dependencies: adds `fflate@\^0\.8\.2`; changes the app's dependencies: `package\.json`/);
   assert.doesNotMatch(readme + ex.out, /sign-in, permissions or secrets code/, 'a design-tokens file is not sign-in code');
-  assert.match(modReadme({ id: 'm', app: 'a/b', files: ['x.go'], requires: [] }, 'x'), /\| Dependencies \| none \|/);
+  assert.doesNotMatch(modReadme({ id: 'm', app: 'a/b', files: ['x.go'], requires: [] }, 'x'), /Dependencies:/, 'none: nothing invented');
   // build output added by force: refused at export, and on arrival
   okr(p.run('new', 'out', 'Carries build output.'));
   fs.mkdirSync(path.join(p.root, '.next'), { recursive: true });
