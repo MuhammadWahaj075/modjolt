@@ -5,7 +5,7 @@
 set -eu
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -q
-apt-get install -y -q --no-install-recommends bubblewrap git ca-certificates xz-utils curl chromium nftables procps
+apt-get install -y -q --no-install-recommends bubblewrap git ca-certificates xz-utils curl chromium nftables procps build-essential python3
 NODE=node-v22.22.1-linux-arm64
 curl -fsSL --proto =https -o /tmp/mjvm/$NODE.tar.xz https://nodejs.org/dist/v22.22.1/$NODE.tar.xz
 echo "0f3550d58d45e5d3cf7103d9e3f69937f09fe82fb5dd474c66a5d816fa58c9ee  /tmp/mjvm/$NODE.tar.xz" | sha256sum -c -
