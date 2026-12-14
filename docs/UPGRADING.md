@@ -16,6 +16,13 @@ The previous version stays in `~/.local/share/modjolt/<previous>`. Your apps, mo
 
 After an upgrade, the remembered results of every check are forgotten, because they are tied to the tool's version. The next `modjolt check` or `modjolt save` runs them again. That is slower once, and it is deliberate.
 
+## From 0.4.0-rc.3 to 0.4.0-rc.4
+
+Nothing to migrate in your apps, mods, approvals or exports.
+
+- **Claude Code:** the recommended install is now the plugin, `/plugin install modjolt --marketplace modjolt/modjolt`; it brings the skill and the `modjolt` command. If you also have the CLI install, `modjolt setup` removes the skill copy it wrote earlier (only a file carrying ModJolt's mark) so Claude sees one ModJolt skill. Files you wrote yourself are left alone. A `.cursor` rule is written only if you use Cursor.
+- **Linux VM on a Mac:** the VM base now includes a compiler (Debian's `build-essential`, `python3`). An existing VM gets it after `modjolt vm remove`, then `modjolt vm setup`.
+
 ## From 0.4.0-rc.2 to 0.4.0-rc.3
 
 Nothing to migrate: apps, mods, approvals and exports are unchanged, and nothing new runs unless you ask for it. Two additions:

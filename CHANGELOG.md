@@ -1,8 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.4.0-rc.4 (2026-12-14)
 
-Candidate `0.4.0-rc.4-cand.1` (not a release): four field-reported fixes, each with a regression test.
+Claude Code first: the main repository is the Claude Code plugin (`/plugin install modjolt --marketplace modjolt/modjolt`), with one skill and the `modjolt` command; discovery finds published mods and hands back their exact pinned import; field-reported fixes (F-E002, F-E003, F-E006, F-E007, F-E009, F-E010, F-C001 to F-C010), each with a regression test. Built from candidate 0.4.0-rc.4-cand.9 with only the version changed; cand.8 was accepted by an independent re-test (CONDITIONAL GO) and the cand.9 delta re-tested on its own.
+
+**Known limitations (early access):** no signed-in, live Claude Code conversation has been tested; approvals in tests were a labelled harness, so acceptance by a real user is pending; the claude.ai directory refuses plugins with `bin/`, so install from GitHub; no measured comparison against plain Claude Code yet; Linux results come from a Debian 13 VM, not real hardware.
+
 
 - **Fixed (F-C010, S3):** `modjolt discard` is listed in `modjolt --help`. A failed `save` names it, and "there are unsaved changes" no longer says only "discard them": both name `modjolt discard`, which returns to the last verified state.
 - **Fixed (catalog wording):** each catalog mod says how it stands on each system: verified natively on macOS, verified in ModJolt's opt-in Linux VM on a Mac, verified on Linux (Debian VM, not real hardware), not yet verified, known issue, or not supported. `find` and `import` print that, not a bare "ready: yes". Notes about 0.4.0-rc.2 limitations that no longer apply are removed.
