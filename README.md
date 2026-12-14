@@ -1,32 +1,67 @@
-<!-- ModJolt public landing page. The FEATURED_MODS and CATALOG blocks are generated from the catalog (render-catalog.py); the VERIFIED_INSTALL request is the pyenv one verified on macOS (2026-12-13); install text names no version or hash: the plugin is pinned to the release by its marketplace, and the CLI-only request reads the release's own published SHA-256 file (scripts/check-release-docs.sh enforces this); do not put a browser-check mod back in that block until a Mac can finish it. Positioning: docs/brand (hero, signature visual, demo) are made by positioning.py from real verification screenshots. -->
+<!-- ModJolt public landing page, built around one Claude Code journey: brand and what ModJolt does; install once (the plugin); then just ask (use an existing mod, with the VERIFIED_INSTALL pyenv request verified on macOS 2026-12-13, or make your own); the FEATURED_MODS gallery; use, combine, share, maintain; the CATALOG; early access (what is and isn't verified); trust; docs. FEATURED_MODS and CATALOG are generated from the catalog (render-catalog.py). Install text names no version or hash: the plugin is pinned to the release by its marketplace (scripts/check-release-docs.mjs enforces this); the CLI-only install lives in docs/QUICKSTART.md#install-only. Do not put a browser-check mod in VERIFIED_INSTALL until a Mac can finish it. docs/brand images are made by positioning.py from real verification screenshots. -->
 <p align="center">
   <img src="docs/brand/landing/hero.png" alt="ModJolt, vibe modding. Make the feature. Keep the change. Don't rebuild it. Make it yours. Shown: real screenshots of Uptime Kuma, Swagger UI and drawDB, each with a ModJolt mod." width="100%">
 </p>
 
-<h3 align="center">Imagine the world of game modding, but for the open-source apps you use every day. Powered by AI.</h3>
+<h3 align="center">Vibe Modding</h3>
 
-<p align="center"><strong>The software you use every day no longer has to stop at the features its developers chose to build.</strong></p>
+<p align="center"><strong>Make the feature. Keep the change.</strong><br><strong>Share the feature. Not the fork.</strong></p>
 
-<p align="center">Add the features you've always wanted. Install mods made by others. Combine them to make an app uniquely yours.<br>And when the original software evolves, ModJolt helps you keep those customizations working.</p>
+<p align="center">Imagine game modding, but for the open-source apps you use every day. You ask your AI agent for the feature you want, in your own local copy of an app. ModJolt turns that change into a <strong>mod</strong>: one feature that carries what it's for, the code, the checks that show it works and the exact app version it was built on. So you can install other people's mods, combine them, share yours as a pinned link, and keep them working when the app releases a new version.</p>
 
 <p align="center"><img src="docs/brand/landing/make-it.png" alt="Make it yours: create the features you want in software you already love. Make it shareable: install, combine, remix and share reusable features. Make it last: verify your mods and maintain them as the app evolves." width="720"></p>
 
-<p align="center"><strong>Your AI agent writes the change. ModJolt makes it reusable.</strong></p>
+<p align="center"><sub>Open source · Local-first · No ModJolt account · Public preview for Claude Code on macOS (Apple silicon) and Linux (verified in a Debian VM) · <a href="docs/QUICKSTART.md">Step by step</a> · <a href="SECURITY.md">Security</a></sub></p>
 
-<p align="center">Your coding agent can already change an app. ModJolt turns that change into a <strong>mod</strong>, like a mod for a game: one feature that others can install, stack with other mods, remix and share. Inside it travel what it's for, the code, behavior checks and the exact app version, so it can be verified and kept working. <strong>Share the feature. Not the fork.</strong></p>
+<a name="before-you-start"></a><a name="claude-code-plugin"></a>
 
-<p align="center">
-  <a href="#real-requests-working-solutions"><strong>→ Explore mods</strong></a> <sub>find a finished feature and install it</sub><br>
-  <a href="#create-your-own"><strong>→ Create your own</strong></a> <sub>install ModJolt, then describe your feature</sub>
-</p>
+## Install once in Claude Code
 
-<p align="center"><sub>Open source · Local-first · No ModJolt account · Public preview for Claude Code on macOS (Apple silicon) and Linux (verified in virtual machines) · <a href="#before-you-start">What you need</a> · <a href="docs/QUICKSTART.md">Quickstart</a> · <a href="SECURITY.md">Security</a></sub></p>
+```text
+/plugin install modjolt --marketplace modjolt/modjolt
+```
+
+One plugin brings ModJolt's skill and its `modjolt` command, pinned to the current release. You need Node.js 20 or newer (25 is not supported) and git; if Node.js is missing or too old, Claude tells you what to install. There is no ModJolt account. On Linux you also need bubblewrap ([PLATFORMS](docs/PLATFORMS.md)).
+
+## Then just ask
+
+<a name="try-a-mod"></a><a name="try-a-mod-today"></a><a name="try-it"></a>
+
+### Use an existing mod
+
+Describe what you want, for example "find a ModJolt mod for &lt;app&gt; that &lt;does what you want&gt;". Claude finds published mods and imports the pinned one, then shows you what it changes, and **you approve it yourself, in your own Terminal window**. Every mod's page also has its own copy-paste request, pinned to that exact mod.
+
+The one to start with on a Mac adds an opt-in to [pyenv](https://github.com/pyenv/pyenv). No browser and no build. Paste:
+
+<!-- VERIFIED_INSTALL:BEGIN -->
+```text
+Give me pyenv/pyenv with this exact mod: https://github.com/modjolt/pyenv-pyproject/tree/686e582a12feda02aa734bc4a311f36f35c1ca6c/pyproject and nothing else. Use ModJolt from the Claude Code plugin. Use a fresh copy of the pyenv version the mod names. Show me what the mod changes and stop for my own approval before any third-party code runs. Then show me it working.
+```
+
+Claude downloads pyenv v2.9.0 into a new folder, fetches this mod, and shows you what it changes. **You approve it yourself, in your own Terminal window.** Nothing in the mod runs before that. Then the checks run. With `PYENV_PYPROJECT=1`, `pyenv version` names the Python it picked from `pyproject.toml`. Without that variable, pyenv behaves as it does today. `.python-version` still wins.
+<!-- VERIFIED_INSTALL:END -->
+
+<a name="what-would-you-change"></a><a name="make-your-own"></a><a name="create-your-own"></a>
+
+### Make your own
+
+You don't need an existing mod or anyone's permission. Describe the change in your own words:
+
+```text
+Use ModJolt to add <my feature> to a fresh local copy of <my open-source app>.
+Keep it as a reusable mod with behavior checks, let me approve anything third-party before it runs,
+then verify the feature and show me the working app.
+```
+
+Claude makes the change and the checks for it, and ModJolt verifies it: a check counts only when it **fails without the change and passes with it**. Time depends mostly on the app being installed and built; a large web app like Excalidraw took about an hour the first time ([evidence](docs/EVIDENCE.md)). If the app already has a setting or plugin that does what you want, use that instead.
+
+<p align="center"><img src="docs/brand/landing/a-mod-is.png" alt="A mod equals: what it should do (intent.md, for example: crow's foot notation as a View menu setting, off by default), plus the code change (patch.diff, the edit to the app's source on its own), plus checks (checks folder: drive the real app, fail without the mod and pass with it), plus what it was built on (mod.json: drawDB v1.9.0, the exact commit and any mods it builds on)." width="100%"></p>
 
 <a name="explore-the-mods"></a><a name="real-requests-working-solutions"></a>
 
-## Real requests. Working solutions. What would you change?
+## Real requests. Working solutions.
 
-People asked these apps for these features, often for years. Each mod below adds one to **your own local copy** of the app, and each picture is a real screenshot from the mod's verification run. They show what's possible, not the limit: you don't need an existing mod to start. [Start with your own idea](#create-your-own). These are official mods, built by the ModJolt project; community mods are [listed separately](#the-catalog).
+People asked these apps for these features, often for years. Each mod below adds one to **your own local copy** of the app, and each picture is a real screenshot from the mod's verification run. These are official mods, built by the ModJolt project; community mods are [listed separately](#the-catalog).
 
 <!-- FEATURED_MODS:BEGIN -->
 <table>
@@ -81,202 +116,22 @@ People asked these apps for these features, often for years. Each mod below adds
 **[See all 34 mods for 25 apps ↓](#the-catalog)**
 <!-- FEATURED_MODS:END -->
 
-<a name="keep-it"></a>
+<a name="keep-it"></a><a name="ai-made-software-easy-to-change-keeping-those-changes-is-the-hard-part"></a>
 
-## Your apps evolve. Your mods can evolve with them.
+## Use, combine, share, maintain
 
-**An upstream update shouldn't mean starting over.**
+- **Apply several mods** to one app, or build your own on top of someone else's, kept as a pinned dependency ([mod format](spec/mod-format.md)).
+- **Export or publish** a mod: ask *"Share my mod with the community."* Claude prepares a repository under your own GitHub account, and nothing is sent until you approve it in your own terminal; for just a folder, ask for an export ([SECURITY](SECURITY.md)).
+- **Carry it onto a new release** with `modjolt update`, or ask *"Update my app to the new release and keep my mods."* Every mod's checks run again; if they fail, your agent helps repair the mod, and your working version stays until the update is verified. Nothing updates in the background ([UPGRADING](docs/UPGRADING.md)).
+- **Recover** with `modjolt discard`, `modjolt undo` or `modjolt abort`. That restores code, not the app's stored data: back up first ([UPGRADING](docs/UPGRADING.md#roll-back-an-app)).
 
 <p align="center"><img src="docs/brand/landing/keep-it.png" alt="Your app today: version 1 with your mods, pinned and working. 1, a new release upstream: you choose when to move. 2, verify on version 2: each mod's checks run. 3, repair if needed: your agent helps, guided by the checks. Then either verified, version 2 with your mods, or not verified, and your working version 1 stays. Nothing updates in the background. Checks catch what they test; undo restores code, not app data." width="100%"></p>
 
-- **The app ships a new release.** Your customized app doesn't change. It stays on the exact version your mods were verified on, and keeps working.
-- **You choose when to move.** Ask your agent: *"Update my app to the new release and keep my mods."* Nothing updates in the background.
-- **Every mod is checked on the new version.** If a check fails, ModJolt stops and shows what broke, and your agent uses that to help repair the mod. Checks catch the behavior they test, not everything.
-- **Verified, or keep what works.** While the update is checked and repaired, the app you run stays on your last working version. If the update can't be verified, you go back to that version in one step. That restores code, not the app's stored data, so back up first when ModJolt warns that a release changes how data is stored.
-
-<sub>Real example, in the demo below: Excalidraw 0.18.0 → 0.18.1; both grid mods' checks passed again with no repair.</sub>
-
-<a name="ai-made-software-easy-to-change-keeping-those-changes-is-the-hard-part"></a>
-
-## Why a mod, not just a change
-
-**AI made software easy to change. Keeping those changes is the hard part.** Ask your AI agent to add a missing feature to an app, and it works today. Then:
-
-- **the app releases an update,** and your change has to come along;
-- **you want someone else's customization** next to yours;
-- **a friend wants the same feature.**
-
-Now the change has to be understood, kept, combined, tested and handed over. Your agent can do each of those by hand, every time. ModJolt gives it a structured workflow for the whole lifecycle instead: the change becomes a **mod**, a small package that carries what the feature should do, the code, the checks that show it works and the exact app version it was built on. That is what lets the next update, the next mod and the next person build on it.
-
-*Already keep a branch or a patch stack with tests?* Then a mod will look familiar: it is a patch, checks and a small manifest. What ModJolt adds is the workflow around them, run by your agent: checks that must **fail without the change** before they count, pins to the exact app version and to any mods it builds on, **your own approval in your Terminal** before someone else's code runs, checks and builds in the operating system's sandbox (macOS or Linux), and a pinned link with a copy-paste request for the next person. Repairs after an update are still done by your agent, with the checks telling it what broke.
+<p align="center"><img src="docs/brand/landing/share-the-feature.png" alt="Diagram. My customized app: the app version 1 with two mods on top, your feature and a friend's mod. Then: 1 upstream update, version 2 is out; 2 verify behavior, each mod's checks run again; 3 repair if needed, your agent helps fix what fails; 4 keep a working version, if not verified the old one stays. Result: the app version 2 with both mods, checks passed. To share it: a fork is the whole customized app, hard to update and combine; a mod is one feature and one pinned GitHub link that others can install, combine or build on." width="100%"></p>
 
 <p align="center"><img src="docs/brand/landing/make-keep-share.gif" alt="A 36-second story: a cover showing Excalidraw with isometric dots, then Excalidraw as it ships with grid lines; the request for a dot grid; the dot grid working; the mod's folder on GitHub with its intent, code change, checks and pins; a second mod by another author adding isometric dots on top; the pinned link someone else pastes; Excalidraw updating from 0.18.0 to 0.18.1 with both mods' checks passing again without repair; and the line Make the feature. Keep the change." width="100%"></p>
 
-<p align="center"><sub>Real screenshots and checks from the mods' verification runs, assembled into a slideshow. The update in scene 7 happened on 2026-12-11 with ModJolt rc.19; it was a patch release, and bigger updates are more likely to need repair. The two mod authors are simulated personas; approvals happen in your own Terminal and are not shown. <a href="docs/images/DEMO-NOTES.md">How the demo was made</a>.</sub></p>
-
-## Share the feature. Not the fork.
-
-<p align="center"><img src="docs/brand/landing/share-the-feature.png" alt="Diagram. My customized app: the app version 1 with two mods on top, your feature and a friend's mod. Then: 1 upstream update, version 2 is out; 2 verify behavior, each mod's checks run again; 3 repair if needed, your agent helps fix what fails; 4 keep a working version, if not verified the old one stays. Result: the app version 2 with both mods, checks passed. To share it: a fork is the whole customized app, hard to update and combine; a mod is one feature and one pinned GitHub link that others can install, combine or build on." width="100%"></p>
-
-A customized copy of an app (a fork) mixes every change you made with everything the app's authors make. A mod keeps **one feature** on its own, so you can carry it to the next release, combine it with other people's mods, and share it as a link pinned to the exact version you checked.
-
-An update can still need repair, and some won't be practical: see [Keep it](#keep-it).
-
-<sub>**Words used here:** *upstream* is the app's own project; a *fork* is a whole copy of the app with your changes mixed in; a *pinned* link points to one exact version, so what you install is what was checked.</sub>
-
-## What's in a mod
-
-<p align="center"><img src="docs/brand/landing/a-mod-is.png" alt="A mod equals: what it should do (intent.md, for example: crow's foot notation as a View menu setting, off by default), plus the code change (patch.diff, the edit to the app's source on its own), plus checks (checks folder: drive the real app, fail without the mod and pass with it), plus what it was built on (mod.json: drawDB v1.9.0, the exact commit and any mods it builds on)." width="100%"></p>
-
-This gives your agent more than a diff: a reusable customization that knows what it is for, what it is compatible with and how to tell that it still works. A change counts as working only when its check **fails without it and passes with it**. Checks cover the behavior they test; they are not a security audit and not a promise that every future update will work. ([How a mod is stored](spec/mod-format.md).)
-
-<details>
-<summary><strong>See the real thing: the crow's foot mod's <code>mod.json</code> (excerpt)</strong></summary>
-
-```json
-{
-  "id": "crows-foot",
-  "app": "drawdb-io/drawdb",
-  "base": {
-    "ref": "v1.9.0",
-    "sha": "a249c7fb730c2de9b5c2ce6e863f2ea7344ac372"
-  },
-  "requires": [],
-  "checks": [
-    {
-      "name": "crows-foot-drawn",
-      "run": "node \"$MODJOLT_CHECKS/crowsfoot.mjs\" shown"
-    },
-    {
-      "name": "default-unchanged",
-      "run": "node \"$MODJOLT_CHECKS/crowsfoot.mjs\" unchanged"
-    }
-  ],
-  "guards": [
-    "default-unchanged"
-  ],
-  "evidence": {
-    "state": "verified",
-    "proven": [
-      "crows-foot-drawn"
-    ],
-    "guards": [
-      "default-unchanged"
-    ],
-    "on": {
-      "version": "v1.9.0",
-      "commit": "a249c7fb730c2de9b5c2ce6e863f2ea7344ac372",
-      "os": "darwin-arm64",
-      "node": "22.22.1",
-      "date": "2026-12-12"
-    }
-  }
-}
-```
-
-The whole mod, with its `intent.md`, `patch.diff` and the checks' code, is at [modjolt/drawdb-crows-foot](https://github.com/modjolt/drawdb-crows-foot/tree/main/crows-foot).
-
-</details>
-
-<a name="try-a-mod-today"></a><a name="try-it"></a>
-
-## Try a mod
-
-Pick a mod from the [gallery](#real-requests-working-solutions) or the [catalog](#the-catalog) and paste its request into Claude Code: every mod page has one, pinned to that exact mod. The request below is the one to start with on a Mac. It adds an opt-in to [pyenv](https://github.com/pyenv/pyenv): with `PYENV_PYPROJECT=1`, a project that has no `.python-version` gets the highest installed Python that satisfies `requires-python` in `pyproject.toml`. Its checks passed on the maintainers' Mac on 2026-12-13. Timed again that day from a clean home on an internal disk: under half a minute to the approval prompt, then your own approval, then about 40 seconds of checks. No browser and no build.
-
-<a name="before-you-start"></a>**Start here if you are on a Mac.** The request below is pyenv. It needs no browser and no build. With `PYENV_PYPROJECT=1`, a project that has no `.python-version` gets the highest installed Python that satisfies `requires-python`. Its checks passed on the maintainers' Mac on 2026-12-13. Under half a minute to the approval prompt, then your own approval, then about 40 seconds of checks.
-
-**The pictures above are real.** A card that says **macOS: yes** finishes on a Mac the same way pyenv does. A card that says **macOS: yes (VM)** needs one extra step: install Lima yourself (`brew install lima`), then `modjolt vm setup` once (about 0.4 GB, about 3.5 minutes). Those checks then run in ModJolt's Linux VM and are labelled **VERIFIED (Linux VM on this Mac)**, never as native macOS. Nobody outside the project has completed that VM path yet. Without Lima, that import stops after your approval and `modjolt abort` leaves the mod out. A card that says **macOS: no** is not a Mac install. Linux support is verified in virtual machines only, not on real hardware or a desktop. Details: [docs/PLATFORMS.md](docs/PLATFORMS.md).
-
-**What you need:** Claude Code, Node.js 22 (20 or newer; 25 is not supported), and git. There is no ModJolt account. A few hundred MB for the pyenv request. On Linux, bubblewrap, and Chromium from your distribution for browser checks. WSL2 and Windows are not supported. **Time for pyenv:** under half a minute to the approval prompt on an Apple silicon Mac, then however long you spend reading the change, then about 40 seconds of checks.
-
-**1. Install ModJolt in Claude Code** (once). Type:
-
-```text
-/plugin install modjolt --marketplace modjolt/modjolt
-```
-
-That is the whole install: one plugin brings ModJolt's skill and its `modjolt` command, pinned to the current release. If Node.js is missing or too old, Claude tells you what to install.
-
-**2. Paste this request:**
-
-<!-- VERIFIED_INSTALL:BEGIN -->
-```text
-Give me pyenv/pyenv with this exact mod: https://github.com/modjolt/pyenv-pyproject/tree/686e582a12feda02aa734bc4a311f36f35c1ca6c/pyproject and nothing else. Use ModJolt from the Claude Code plugin. Use a fresh copy of the pyenv version the mod names. Show me what the mod changes and stop for my own approval before any third-party code runs. Then show me it working.
-```
-
-Claude downloads pyenv v2.9.0 into a new folder, fetches this mod, and shows you what it changes. **You approve it yourself, in your own Terminal window.** Nothing in the mod runs before that. Then the checks run. With `PYENV_PYPROJECT=1`, `pyenv version` names the Python it picked from `pyproject.toml`. Without that variable, pyenv behaves as it does today. `.python-version` still wins.
-
-**Want a different mod?** Every mod's page has its own copy-paste request, pinned to that exact mod. Want only ModJolt? Step 1 is all it takes (CLI-only install: [QUICKSTART](docs/QUICKSTART.md#install-only)). New to this? The [step-by-step first-time guide](docs/QUICKSTART.md) walks through every screen.
-
-<details>
-<summary><strong>What you need, and how long it takes</strong></summary>
-
-<br>
-
-**Tested on:** this mod's checks passed on the maintainers' Apple silicon Mac on 2026-12-13. The clean-home timing that day was macOS 27.2, Node.js 22.22.1 and git. This mod is not yet verified on Linux. Chrome is not used. Node 25 and newer are not supported. Intel Macs, Linux on real hardware, Windows, WSL2 and other coding agents are not tested. ModJolt itself is free; your AI agent may have its own subscription or usage costs.
-
-**Time:** under half a minute from a clean home to the approval prompt (fetch pyenv v2.9.0 and the mod). The import then stops and prints `modjolt approve pyproject`. The checks themselves took about 40 seconds when timed on the published patch (5 seconds for the new behaviour, 32 seconds to confirm 346 existing commands stay unchanged). You still read the three changed files and approve them yourself; that approval is not timed and cannot be skipped.
-
-> **Excalidraw 0.18.0 is affected by [GHSA-39h7-pwv7-rc3x](https://github.com/excalidraw/excalidraw/security/advisories/GHSA-39h7-pwv7-rc3x), fixed in 0.18.1.** Earlier links to the grid mods (commits `4b01d47` and `486f63e`) were made on 0.18.0 and are kept only so old links keep resolving: don't use them for new copies. The README inside the v0.3.0-rc.18 release still shows the old link: use this page, or the README of a newer release.
-
-</details>
-<!-- VERIFIED_INSTALL:END -->
-
-<a name="what-would-you-change"></a><a name="make-your-own"></a>
-
-## Create your own
-
-You don't need an existing mod or anyone's permission. Two steps in Claude Code, with the same setup as [above](#before-you-start).
-
-<a name="claude-code-plugin"></a>**1. Install the ModJolt plugin**, if you haven't. In Claude Code, type:
-
-```text
-/plugin install modjolt --marketplace modjolt/modjolt
-```
-
-From then on you just ask Claude, as in step 2. (Installed it earlier from `modjolt/plugin`? That keeps working and now brings the same plugin; nothing to change.)
-
-**Early access, what has not been checked yet:** the plugin was installed and its `modjolt` command run with Claude Code's own plugin tools in a clean configuration, but no signed-in, live Claude Code conversation has been tested yet. Approvals in our tests were given by a labelled test harness, not by a person: acceptance by a real user is still pending. The claude.ai plugin directory refuses plugins that ship a `bin/` folder, so this plugin is installed from GitHub as above, not from that directory. We have not yet measured ModJolt against asking Claude Code to change an app directly.
-
-<details>
-<summary><strong>CLI only / other agents (advanced)</strong></summary>
-
-<br>
-
-Without the plugin, for the `modjolt` command in your own terminal or for other agents: install from the release with its `install.sh`. In Claude Code, this request does it with the same release checks as the request above:
-
-```text
-Install ModJolt from its latest official release https://github.com/modjolt/modjolt/releases/latest and, before installing, verify the release and the downloaded file with gh (gh release verify <its tag> -R modjolt/modjolt, then gh release verify-asset <its tag> <the file> -R modjolt/modjolt) and check the file against the release's own published SHA-256 file (`modjolt-<version>.tar.gz.sha256` on the release page), not a hash copied from anywhere else. Stop if any check fails. Don't change my shell profile; tell me if a PATH change is needed.
-```
-
-</details>
-
-**2. Describe your feature**, in your own words:
-
-```text
-Use ModJolt to add <my feature> to a fresh local copy of <my open-source app>.
-Keep it as a reusable mod with behavior checks, let me approve anything third-party before it runs,
-then verify the feature and show me the working app.
-```
-
-Installing ModJolt itself took about a second once the file was downloaded (3 runs). Most of the time after that is your app being installed, built and checked in isolation, so it depends on the app: about an hour the first time for a large web app like Excalidraw; in our simulated tests, a new option for Prettier took about 8 minutes of agent time ([evidence](docs/EVIDENCE.md)).
-
-**Build on someone else's mod:**
-
-```text
-Add my own idea on top of this mod: <your idea>. Keep the original mod as a pinned dependency, verify the new behavior separately, and prepare a GitHub-ready export for me to review.
-```
-
-**When the app releases a new version:**
-
-```text
-Update my customized app to the new release, keep my mods, and keep my current working version if they can't be verified.
-```
-
-Each mod's checks run again on the new version. If a check fails, your agent can help repair the mod; if it can't be verified, your working version stays.
-
-<sub>The Excalidraw request was tested end to end on a Mac with an earlier release (with 0.4.0-rc.2 see *Which systems*), and the CLI-only install request uses the same release checks. The requests to create, build on and update are examples to adapt in your own words, not tested scripts. If the app already has a setting or plugin that does what you want, use that instead. Not every app or change fits: ModJolt is a public preview, tested on the setup above.</sub>
+<p align="center"><sub>Real screenshots and checks from the mods' verification runs, assembled into a slideshow. The Excalidraw 0.18.0 → 0.18.1 update was a patch release; bigger updates are more likely to need repair. The two mod authors are simulated personas. <a href="docs/images/DEMO-NOTES.md">How the demo was made</a>.</sub></p>
 
 ## The catalog
 
@@ -323,44 +178,30 @@ Each mod's checks run again on the new version. If a check fails, your agent can
 *macOS / Linux: where this mod works with ModJolt 0.4.0-rc.4 when you add it as someone else's mod. macOS **yes**: verified natively on a Mac. macOS **yes (Linux VM)**: its checks drive a browser, which ModJolt runs for someone else's code only on Linux; verified on a Mac in ModJolt's opt-in Linux VM (`brew install lima`, then `modjolt vm setup` once), labelled VERIFIED (Linux VM on this Mac), not native macOS. macOS **no**: not supported natively (browser checks) and not yet verified in the VM. Linux **verified (VM)**: verified in the maintainers' Debian 13 virtual machine, not on real hardware. **not yet** and **known issue** are explained on the mod's page. **Ready**: verified on at least one of these. Details: [PLATFORMS](docs/PLATFORMS.md).*
 <!-- CATALOG:END -->
 
-**More:** [the full catalog with the requests each mod answers](docs/CATALOG.md) · [community mods by topic](https://github.com/search?q=topic%3Amodjolt-mod+is%3Apublic+fork%3Atrue+-user%3Amodjolt&type=repositories) (made by others, not by ModJolt) · [reviewed examples](examples/NOTICE.md) for Prettier, fd and Gotify
+**More:** [the full catalog with the requests each mod answers](docs/CATALOG.md) · [community mods by topic](https://github.com/search?q=topic%3Amodjolt-mod+is%3Apublic+fork%3Atrue+-user%3Amodjolt&type=repositories) (made by others, not by ModJolt; read a mod's page before you use it) · [reviewed examples](examples/NOTICE.md) for Prettier, fd and Gotify
 
-Official mods are published by ModJolt, not made or endorsed by the apps' projects, and each is for your own local copy of the app. Community mods live in their authors' own repositories; topics are chosen by each author, so a search can be incomplete or include mods nobody has checked. Read a mod's page before you use it. Nothing found? Ask your agent "find a ModJolt mod for &lt;app&gt; that &lt;does what you want&gt;", or [make it yourself](#create-your-own).
+Official mods are published by ModJolt, not made or endorsed by the apps' projects, and each is for your own local copy of the app.
 
-## Share what you made
+<a name="early-access"></a>
 
-Made a feature someone else would love? Ask your agent:
+## Early access: what is and isn't verified
 
-```text
-Share my mod with the community.
-```
+The plugin was installed and its `modjolt` command run with Claude Code's own plugin tools in a clean configuration, but no signed-in, live Claude Code conversation has been tested yet. Approvals in our tests were given by a labelled test harness, not by a person: acceptance by a real user is still pending. The claude.ai plugin directory refuses plugins that ship a `bin/` folder, so this plugin is installed from GitHub as above. We have not yet measured ModJolt against asking Claude Code to change an app directly. Linux is verified in a Debian virtual machine only, not on real hardware; Intel Macs, Windows, WSL2 and other coding agents are not tested ([PLATFORMS](docs/PLATFORMS.md)).
 
-Your agent prepares a public repository under your own GitHub account and the exact plan: the name, the visibility, the files, the topics, the licence note. You approve it in your own terminal (`modjolt approve --publish <mod>`), which shows every file that would be sent; nothing is sent before that, and any change needs a new yes. You get a link pinned to that exact version, with a copy-paste request for the next person and the topics that let others find it (`vibe-modding`, `modjolt-mod`, `<app>-mod`).
+<a name="built-for-trust-not-blind-execution"></a>
 
-ModJolt refuses to publish anything that looks like a secret or a path on your machine, a mod built on a parent that others cannot fetch, or into a repository it did not create. Commits use your GitHub noreply address. There is no central registry, review queue or ModJolt account. To make only a folder, without GitHub, ask for an export.
+## Built for trust
 
-## Built for trust, not blind execution
+- **Verified behavior.** "Verified" means a mod's own checks pass against the real app: not a security certification, and not the app's whole test suite.
+- **Your consent.** Nothing of someone else's mod runs until you approve it in your own Terminal, after seeing what it changes. That is not a hard barrier against an agent allowed to run any command as you: keep your agent's permission prompts on.
+- **Isolation, then your rights.** Approved checks, installs and builds run in the operating system's sandbox (macOS `sandbox-exec`, Linux bubblewrap); if it is not available, nothing runs. The customized app you then open runs with your own rights.
+- **Undo is code-only.** Use a fresh copy and disposable data for your first tries.
 
-- **Verified behavior.** A mod's own checks drive the real app. "Verified" means those checks pass: it is not a security certification, and not a run of the app's whole test suite.
-- **Your consent.** Someone else's mod is code. Nothing of it runs until you approve it, in your own Terminal, after seeing what it changes. Terminal approval is not a hard barrier against an agent allowed to run any command as you: keep your agent's permission prompts on.
-- **Isolation, then your rights.** Approved checks, installs and builds run in the operating system's sandbox (macOS `sandbox-exec`, Linux bubblewrap). The customized app you then open runs with your own rights, like any program you install.
-- **Undo is code-only.** Rolling back restores code, not data the app stored. Use a fresh copy and disposable data for your first tries.
+[Security model and limitations](SECURITY.md) · [Measured evidence and its limits](docs/EVIDENCE.md)
 
-<details>
-<summary><strong>The details</strong></summary>
+## Docs
 
-<br>
-
-This is an early-access preview, tested only on the setup above. ModJolt's checks and isolation are part of the product; they are not a security certification.
-
-- **Before approval**, ModJolt only downloads someone else's mod and shows you what it changes. The approval covers exactly that content; any change to its code, checks, permissions or ModJolt's security policy asks again. ModJolt refuses approvals it can tell come from an agent, but a coding agent allowed to run any command as you could still work around that.
-- **After approval**, its checks, the dependency install and the build run in the operating system's sandbox: your home folder, other projects and drives are closed, writes go only into the app copy, and there is no network, except the dependency download, which reaches package registries and runs no scripts; install and lifecycle scripts (the app's `prepare` included, with pnpm or Yarn) then run sandboxed without network. Your own mods, in a copy no one else's code ran in, install and build as you, not sandboxed, like running the commands yourself. If the sandbox is not available, nothing runs.
-- **Once someone else's code has run in a project, ModJolt never trusts that project again by itself**, even after the mod is removed. The copy you actually run is built in its own sealed folder, which nothing that ran isolated can change.
-- **The customized app then runs with your own rights**, like any program you install.
-
-</details>
-
-[Security model and limitations](SECURITY.md) · [Measured evidence and its limits](docs/EVIDENCE.md) · [Upgrade, roll back and uninstall](docs/UPGRADING.md)
+[Step by step (QUICKSTART)](docs/QUICKSTART.md) · [Platforms](docs/PLATFORMS.md) · [Upgrade, roll back, uninstall](docs/UPGRADING.md) · [Security](SECURITY.md) · [Full catalog](docs/CATALOG.md) · [The mod format](spec/mod-format.md) · [The guide your agent reads](skill/SKILL.md) · [Changelog](CHANGELOG.md) · Advanced: [CLI-only install](docs/QUICKSTART.md#install-only)
 
 ## Tried it? Tell us (two minutes, optional)
 
@@ -368,10 +209,7 @@ This is an early-access preview, tested only on the setup above. ModJolt's check
 - **Stuck:** ask in [Q&A](https://github.com/modjolt/modjolt/discussions/categories/q-a). We answer.
 - **Want a feature in an app:** [request a mod](https://github.com/modjolt/modjolt/issues/new?template=mod-idea.md), or support for [an app or system](https://github.com/modjolt/modjolt/issues/new?template=new-app.yml).
 - **Made a mod:** [share it](https://github.com/modjolt/modjolt/issues/new?template=share-mod.yml) or post it in [Show and tell](https://github.com/modjolt/modjolt/discussions/categories/show-and-tell).
-
-## Get started, contribute, explore
-
-[Quickstart](docs/QUICKSTART.md) · [Full catalog](docs/CATALOG.md) · [How a mod is stored](spec/mod-format.md) · [The guide your agent reads](skill/SKILL.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [Report an issue](https://github.com/modjolt/modjolt/issues)
+- **Contribute:** see [CONTRIBUTING](CONTRIBUTING.md), or [report an issue](https://github.com/modjolt/modjolt/issues).
 
 No ModJolt account, no ModJolt server, no telemetry; ModJolt never calls an AI model itself. ModJolt is an independent open-source project, not affiliated with or endorsed by the apps it modifies. Engine: [Apache-2.0](LICENSE), with [NOTICE](NOTICE). Each mod's code change follows the licence of the app it changes.
 

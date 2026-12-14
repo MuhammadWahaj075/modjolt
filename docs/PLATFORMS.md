@@ -196,3 +196,7 @@ The checks cannot start a private Hyprland inside the sandbox: Hyprland 0.57's b
 ## Windows (native)
 
 Not supported: no sandbox ModJolt can use (fails closed). WSL2 is not supported either (see above).
+
+## Advisory: Excalidraw 0.18.0 links
+
+**Excalidraw 0.18.0 is affected by [GHSA-39h7-pwv7-rc3x](https://github.com/excalidraw/excalidraw/security/advisories/GHSA-39h7-pwv7-rc3x), fixed in 0.18.1.** Earlier links to the grid mods (commits `4b01d47` and `486f63e`) were made on 0.18.0 and are kept only so old links keep resolving: don't use them for new copies. The README inside the v0.3.0-rc.18 release still shows the old link: use the current README, or the README of a newer release.
