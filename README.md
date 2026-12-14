@@ -3,13 +3,15 @@
   <img src="docs/brand/landing/hero.png" alt="ModJolt, vibe modding. Make the feature. Keep the change. Don't rebuild it. Make it yours. Shown: real screenshots of Uptime Kuma, Swagger UI and drawDB, each with a ModJolt mod." width="100%">
 </p>
 
-<h3 align="center">Vibe Modding</h3>
+Imagine game modding, but for the open-source software you use every day.
 
-<p align="center"><strong>Make the feature. Keep the change.</strong><br><strong>Share the feature. Not the fork.</strong></p>
+Claude Code makes software easy to change. ModJolt makes those changes reusable, verifiable and shareable.
 
-<p align="center">Imagine game modding, but for the open-source apps you use every day. You ask your AI agent for the feature you want, in your own local copy of an app. ModJolt turns that change into a <strong>mod</strong>: one feature that carries what it's for, the code, the checks that show it works and the exact app version it was built on. So you can install other people's mods, combine them, share yours as a pinned link, and keep them working when the app releases a new version.</p>
+**Use** — Discover features your favorite apps are missing.
 
-<p align="center"><img src="docs/brand/landing/make-it.png" alt="Make it yours: create the features you want in software you already love. Make it shareable: install, combine, remix and share reusable features. Make it last: verify your mods and maintain them as the app evolves." width="720"></p>
+**Create** — Turn your ideas into reusable mods.
+
+**Share** — Your ideas. Your mods. Your community.
 
 <p align="center"><sub>Open source · Local-first · No ModJolt account · Public preview for Claude Code on macOS (Apple silicon) and Linux (verified in a Debian VM) · <a href="docs/QUICKSTART.md">Step by step</a> · <a href="SECURITY.md">Security</a></sub></p>
 
@@ -23,7 +25,7 @@
 
 <sub>On a narrow screen the line may be cut off: use the copy button, or type <code>/plugin install modjolt</code> then <code>--marketplace modjolt/modjolt</code> on the same line.</sub>
 
-One plugin brings ModJolt's skill and its `modjolt` command, pinned to the current release. You need Node.js 20 or newer (25 is not supported) and git; if Node.js is missing or too old, Claude tells you what to install. There is no ModJolt account. On Linux you also need bubblewrap ([PLATFORMS](docs/PLATFORMS.md)).
+One plugin brings ModJolt's skill and its `modjolt` command, pinned to the current release. You need Node.js 20, 22 or 24 (Node 25 and newer are not supported; this release was tested on Node.js 22) and git; if Node.js is missing or too old, Claude tells you what to install. There is no ModJolt account. On Linux you also need bubblewrap ([PLATFORMS](docs/PLATFORMS.md)).
 
 ## Then just ask
 
@@ -57,6 +59,8 @@ then verify the feature and show me the working app.
 
 Claude makes the change and the checks for it, and ModJolt verifies it: a check counts only when it **fails without the change and passes with it**. Time depends mostly on the app being installed and built; a large web app like Excalidraw took about an hour the first time ([evidence](docs/EVIDENCE.md)). If the app already has a setting or plugin that does what you want, use that instead.
 
+<p align="center"><img src="docs/brand/landing/make-it.png" alt="Make it yours: create the features you want in software you already love. Make it shareable: install, combine, remix and share reusable features. Make it last: verify your mods and maintain them as the app evolves." width="720"></p>
+
 <p align="center"><img src="docs/brand/landing/a-mod-is.png" alt="A mod equals: what it should do (intent.md, for example: crow's foot notation as a View menu setting, off by default), plus the code change (patch.diff, the edit to the app's source on its own), plus checks (checks folder: drive the real app, fail without the mod and pass with it), plus what it was built on (mod.json: drawDB v1.9.0, the exact commit and any mods it builds on)." width="100%"></p>
 
 <a name="explore-the-mods"></a><a name="real-requests-working-solutions"></a>
@@ -65,7 +69,11 @@ Claude makes the change and the checks for it, and ModJolt verifies it: a check 
 
 People asked these apps for these features, often for years. Each mod below adds one to **your own local copy** of the app, and each picture is a real screenshot from the mod's verification run. These are official mods, built by the ModJolt project; community mods are [listed separately](#the-catalog).
 
+Where a caption says **Linux VM**, the app runs in ModJolt's Linux VM, not as a native Mac app. A mod that does not run on a Mac is in the Linux row, marked **Not a Mac install**, and every mod is in the catalog below.
+
 <!-- FEATURED_MODS:BEGIN -->
+**On a Mac.** Native first, then inside ModJolt's Linux VM.
+
 <table>
   <tr>
     <td width="50%" valign="top">
@@ -73,14 +81,14 @@ People asked these apps for these features, often for years. Each mod below adds
       <strong>json-server</strong><br>
       v1 dropped --delay, so a slow API meant throttling the whole browser. Now one flag delays just the mock API.<br>
       <a href="https://github.com/modjolt/json-server-delay"><strong>Get the mod →</strong></a><br>
-      <sub>Verified on v1.0.0-beta.15 · macOS: yes · Linux: verified (VM) · asked for in <a href="https://github.com/typicode/json-server/issues/1545">json-server#1545</a></sub>
+      <sub>v1.0.0-beta.15 · Runs on macOS · Linux: runs, checked in a Debian VM, not hardware · asked for in <a href="https://github.com/typicode/json-server/issues/1545">json-server#1545</a></sub>
     </td>
     <td width="50%" valign="top">
       <a href="https://github.com/modjolt/npm-check-updates-changelog-links"><img src="docs/catalog/cards/changelog-links.jpg" alt="Screenshot: npm-check-updates with the changelog-links mod. Changelog links for upgrades." width="100%"></a><br>
       <strong>npm-check-updates</strong><br>
       No way to see what changed. Now each upgrade links to its changelog or release notes.<br>
       <a href="https://github.com/modjolt/npm-check-updates-changelog-links"><strong>Get the mod →</strong></a><br>
-      <sub>Verified on v23.1.1 · macOS: yes · Linux: verified (VM) · asked for in <a href="https://github.com/raineorshine/npm-check-updates/issues/570">npm-check-updates#570</a></sub>
+      <sub>v23.1.1 · Runs on macOS · Linux: runs, checked in a Debian VM, not hardware · asked for in <a href="https://github.com/raineorshine/npm-check-updates/issues/570">npm-check-updates#570</a></sub>
     </td>
   </tr>
   <tr>
@@ -88,14 +96,14 @@ People asked these apps for these features, often for years. Each mod below adds
       <a href="https://github.com/modjolt/excalidraw-arrowhead-size"><img src="docs/catalog/cards/arrowhead-size.jpg" alt="Screenshot: Excalidraw with the arrowhead-size mod. Make arrowheads smaller or larger, per arrow." width="100%"></a><br>
       <strong>Excalidraw</strong><br>
       <a href="https://github.com/modjolt/excalidraw-arrowhead-size"><strong>Get the mod →</strong></a><br>
-      <sub>Verified on v0.18.1 · macOS: yes (Linux VM) · Linux: verified (VM) · asked for in <a href="https://github.com/excalidraw/excalidraw/issues/6712">excalidraw#6712</a></sub>
+      <sub>v0.18.1 · On a Mac: inside ModJolt's Linux VM, not a native app · Linux: runs, checked in a Debian VM, not hardware · asked for in <a href="https://github.com/excalidraw/excalidraw/issues/6712">excalidraw#6712</a></sub>
     </td>
     <td width="50%" valign="top">
       <a href="https://github.com/modjolt/cryptii-base58"><img src="docs/catalog/cards/base58.jpg" alt="Screenshot: cryptii with the base58 mod. Base58 and Base58Check." width="100%"></a><br>
       <strong>cryptii</strong><br>
       No Base58 brick. Now encode and decode Base58 (Bitcoin, Flickr, Ripple) with optional Base58Check.<br>
       <a href="https://github.com/modjolt/cryptii-base58"><strong>Get the mod →</strong></a><br>
-      <sub>Verified on v4.0.11 · macOS: yes (Linux VM) · Linux: verified (VM) · asked for in <a href="https://github.com/cryptii/cryptii/issues/96">cryptii#96</a></sub>
+      <sub>v4.0.11 · On a Mac: inside ModJolt's Linux VM, not a native app · Linux: runs, checked in a Debian VM, not hardware · asked for in <a href="https://github.com/cryptii/cryptii/issues/96">cryptii#96</a></sub>
     </td>
   </tr>
   <tr>
@@ -104,13 +112,50 @@ People asked these apps for these features, often for years. Each mod below adds
       <strong>Homer</strong><br>
       Too many groups on one dashboard. Now a click on a title folds it away.<br>
       <a href="https://github.com/modjolt/homer-collapsible-groups"><strong>Get the mod →</strong></a><br>
-      <sub>Verified on v26.12.1 · macOS: yes (Linux VM) · Linux: verified (VM) · asked for in <a href="https://github.com/homer-dashboard/homer/issues/161">homer#161</a></sub>
+      <sub>v26.12.1 · On a Mac: inside ModJolt's Linux VM, not a native app · Linux: runs, checked in a Debian VM, not hardware · asked for in <a href="https://github.com/homer-dashboard/homer/issues/161">homer#161</a></sub>
     </td>
     <td width="50%" valign="top">
       <a href="https://github.com/modjolt/excalidraw-corner-radius"><img src="docs/catalog/cards/corner-roundness.jpg" alt="Screenshot: Excalidraw with the corner-roundness mod. Choose how round each rectangle's corners are." width="100%"></a><br>
       <strong>Excalidraw</strong><br>
       <a href="https://github.com/modjolt/excalidraw-corner-radius"><strong>Get the mod →</strong></a><br>
-      <sub>Verified on v0.18.1 · macOS: yes (Linux VM) · Linux: verified (VM) · asked for in <a href="https://github.com/excalidraw/excalidraw/issues/3600">excalidraw#3600</a></sub>
+      <sub>v0.18.1 · On a Mac: inside ModJolt's Linux VM, not a native app · Linux: runs, checked in a Debian VM, not hardware · asked for in <a href="https://github.com/excalidraw/excalidraw/issues/3600">excalidraw#3600</a></sub>
+    </td>
+  </tr>
+</table>
+
+**On Linux. Not a Mac install.**
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="https://github.com/modjolt/uptime-kuma-status-ping-chart"><img src="docs/catalog/cards/status-ping-chart.jpg" alt="Screenshot: Uptime Kuma with the status-ping-chart mod. Ping charts on your status page." width="100%"></a><br>
+      <strong>Uptime Kuma</strong><br>
+      A status page shows up or down, not slow. Now visitors can open each monitor's response-time chart.<br>
+      <a href="https://github.com/modjolt/uptime-kuma-status-ping-chart"><strong>Get the mod →</strong></a><br>
+      <sub>2.5.13 · Not a Mac install · Runs on Linux, checked in a Debian VM, not hardware · asked for in <a href="https://github.com/louislam/uptime-kuma/issues/637">uptime-kuma#637</a></sub>
+    </td>
+    <td width="50%" valign="top">
+      <a href="https://github.com/modjolt/cyberchef-brotli"><img src="docs/catalog/cards/brotli.jpg" alt="Screenshot: CyberChef with the brotli mod. Compress and decompress Brotli in the browser." width="100%"></a><br>
+      <strong>CyberChef</strong><br>
+      CyberChef had no Brotli operations. Now it decompresses and compresses Brotli.<br>
+      <a href="https://github.com/modjolt/cyberchef-brotli"><strong>Get the mod →</strong></a><br>
+      <sub>v11.7.0 · Not a Mac install · Runs on Linux, checked in a Debian VM, not hardware · asked for in <a href="https://github.com/gchq/CyberChef/issues/914">CyberChef#914</a></sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="https://github.com/modjolt/graphql-voyager-export-image"><img src="docs/catalog/cards/export-image.jpg" alt="Screenshot: GraphQL Voyager with the export-image mod. Export the graph as SVG or hi-res PNG." width="100%"></a><br>
+      <strong>GraphQL Voyager</strong><br>
+      Saving the graph meant digging the SVG out of DevTools. Now an Export button downloads SVG or PNG at 1x/2x/4x.<br>
+      <a href="https://github.com/modjolt/graphql-voyager-export-image"><strong>Get the mod →</strong></a><br>
+      <sub>v2.1.0 · Not a Mac install · Runs on Linux, checked in a Debian VM, not hardware · asked for in <a href="https://github.com/APIs-guru/graphql-voyager/issues/62">graphql-voyager#62</a></sub>
+    </td>
+    <td width="50%" valign="top">
+      <a href="https://github.com/modjolt/cyberchef-svg-render"><img src="docs/catalog/cards/svg.jpg" alt="Screenshot: CyberChef with the svg mod. Render Image shows SVG, safely." width="100%"></a><br>
+      <strong>CyberChef</strong><br>
+      Render Image refused SVG. Now it shows it as a plain image (no scripts run), on an optional checkerboard.<br>
+      <a href="https://github.com/modjolt/cyberchef-svg-render"><strong>Get the mod →</strong></a><br>
+      <sub>v11.7.0 · Not a Mac install · Runs on Linux, checked in a Debian VM, not hardware · asked for in <a href="https://github.com/gchq/CyberChef/issues/1393">CyberChef#1393</a></sub>
     </td>
   </tr>
 </table>
@@ -140,46 +185,46 @@ People asked these apps for these features, often for years. Each mod below adds
 ## The catalog
 
 <!-- CATALOG:BEGIN -->
-**20 of 34 mods are ready to use today**: someone else can install and verify them with ModJolt 0.4.0-rc.4, natively on macOS, in ModJolt's opt-in Linux VM on a Mac, or on Linux as verified in our Debian VM. The other 14 are published with their checks and evidence, but are **waiting** for a verified way to install them; they don't count as ready until they have one.
+**20 of 34 mods are ready to use today**: someone else can install and check them with ModJolt 0.4.0-rc.5, natively on macOS, in ModJolt's opt-in Linux VM on a Mac, or on Linux as checked in our Debian VM. The other 14 are published with their checks and evidence, but are **waiting** for a checked way to install them; they don't count as ready until they have one.
 
-| App | Mod | What you get | Verified on | macOS / Linux | Ready |
-|---|---|---|---|---|---|
-| **[Excalidraw](https://github.com/excalidraw/excalidraw)** | [dot-grid](https://github.com/modjolt/excalidraw-dot-grid) | Dot-grid paper instead of grid lines, switchable from Excalidraw's own menu. | v0.18.1 | yes (Linux VM) / verified (VM) | **ready**: Mac via Linux VM, Linux |
-|  | [iso-dot-grid](https://github.com/modjolt/excalidraw-isometric-grid) | Isometric dot paper for sketching 3D boxes and isometric diagrams. | v0.18.1 | no / verified (VM) | **ready**: Linux |
-|  | [arrowhead-size](https://github.com/modjolt/excalidraw-arrowhead-size) | Small / Medium / Large arrowheads per arrow, from the properties panel; Medium is stock; saved in the drawing. | v0.18.1 | yes (Linux VM) / verified (VM) | **ready**: Mac via Linux VM, Linux |
-|  | [paste-table](https://github.com/modjolt/excalidraw-paste-table) | Paste cells copied from a spreadsheet (Google Sheets, Excel) as a grouped hand-drawn table; chart pasting, text and elements unchanged. | v0.18.1 | yes (Linux VM) / verified (VM) | **ready**: Mac via Linux VM, Linux |
-|  | [corner-roundness](https://github.com/modjolt/excalidraw-corner-radius) | Small, medium or large corner radius for round rectangles, per rectangle. | v0.18.1 | yes (Linux VM) / verified (VM) | **ready**: Mac via Linux VM, Linux |
-| **[Swagger UI](https://github.com/swagger-api/swagger-ui)** | [oauth-scopes](https://github.com/modjolt/swagger-ui-oauth-scopes) | The OAuth scopes each operation requires, shown next to its padlock in Swagger UI. | v5.36.0 | no / known issue | waiting |
-|  | [model-links](https://github.com/modjolt/swagger-ui-model-links) | Deep links to schemas in Swagger UI: a URL per schema and a jump icon next to every $ref type. | v5.36.0 | no / known issue | waiting |
-|  | [example-placeholders](https://github.com/modjolt/swagger-ui-example-placeholders) | Parameter examples show as placeholders in Try it out instead of being sent as values; defaults still fill in. | v5.36.0 | no / known issue | waiting |
-|  | [lock-icon](https://github.com/modjolt/swagger-ui-lock-icon) | Swagger UI padlocks closed until you authorize, open after, like a real lock. | v5.36.0 | no / known issue | waiting |
-| **[CyberChef](https://github.com/gchq/CyberChef)** | [brotli](https://github.com/modjolt/cyberchef-brotli) | Brotli Compress and Brotli Decompress operations in CyberChef, lazily loaded. | v11.7.0 | no / verified (VM) | **ready**: Linux |
-|  | [zstd](https://github.com/modjolt/cyberchef-zstd) | Zstd Compress and Decompress operations in CyberChef, with Detect File Type and Magic support. | v11.7.0 | no / not yet | waiting |
-|  | [svg](https://github.com/modjolt/cyberchef-svg-render) | Render Image shows SVG safely (as an image, no scripts run), with an optional background. | v11.7.0 | no / verified (VM) | **ready**: Linux |
-| **[ATT&CK Navigator](https://github.com/mitre-attack/attack-navigator)** | [start-view](https://github.com/modjolt/attack-navigator-start-view) | Choose ATT&CK Navigator's matrix layout from the link or config.json, and its starting theme from config.json. | v5.3.2 | no / not yet | waiting |
-| **[ChartDB](https://github.com/chartdb/chartdb)** | [comments-on-diagram](https://github.com/modjolt/chartdb-table-comments) | Table and column comments written on the ChartDB diagram (and in image exports). | v1.21.0 | no / not yet | waiting |
-| **[commitizen](https://github.com/commitizen/cz-cli)** | [hook-first](https://github.com/modjolt/cz-cli-hook-first) | Run the git pre-commit hook before the commitizen prompt, so a failing hook doesn't discard your message. | v6.1.0 | not yet / verified (VM) | **ready**: Linux |
-| **[cryptii](https://github.com/cryptii/cryptii)** | [base58](https://github.com/modjolt/cryptii-base58) | Base58 and Base58Check encoding in cryptii, with Bitcoin, Flickr, Ripple or custom alphabets. | v4.0.11 | yes (Linux VM) / verified (VM) | **ready**: Mac via Linux VM, Linux |
-| **[Docusaurus](https://github.com/facebook/docusaurus)** | [code-wrap-default](https://github.com/modjolt/docusaurus-code-wrap-default) | A site-wide option to wrap Docusaurus code blocks by default, keeping the per-block toggle. | v3.10.2 | no / not yet | waiting |
-| **[drawDB](https://github.com/drawdb-io/drawdb)** | [crows-foot](https://github.com/modjolt/drawdb-crows-foot) | Crow's foot notation for relationships in drawDB (View > Crow's foot notation). | v1.9.0 | no / known issue | waiting |
-| **[fd](https://github.com/sharkdp/fd)** | [config-file](https://github.com/modjolt/fd-config-file) | fd reads default options from a config file named by FD_CONFIG_PATH (opt-in); the command line wins and --no-config skips it. | v10.5.2 | yes / not yet | **ready**: Mac |
-| **[Flame](https://github.com/pawelmalak/flame)** | [simple-icons](https://github.com/modjolt/flame-simple-icons) | Brand icons from Simple Icons (si:github) for Flame apps and bookmarks, drawn like its Material Design icons. | v2.4.0 | no / not yet | waiting |
-| **[GraphQL Voyager](https://github.com/APIs-guru/graphql-voyager)** | [export-image](https://github.com/modjolt/graphql-voyager-export-image) | Export GraphQL Voyager's schema graph as a self-contained SVG or a PNG at 1x/2x/4x. | v2.1.0 | no / verified (VM) | **ready**: Linux |
-| **[Hollama](https://github.com/fmaclen/hollama)** | [edit-reply](https://github.com/modjolt/hollama-edit-reply) | Edit an assistant reply in Hollama, so later turns use the corrected text instead of the wrong answer. | 0.39.0 | no / not yet | waiting |
-| **[Homer](https://github.com/homer-dashboard/homer)** | [collapsible-groups](https://github.com/modjolt/homer-collapsible-groups) | Collapsible service groups in the Homer dashboard, remembered per group; collapsed: true in config. | v26.12.1 | yes (Linux VM) / verified (VM) | **ready**: Mac via Linux VM, Linux |
-| **[IT Tools](https://github.com/CorentinTh/it-tools)** | [uuid-v6-v7](https://github.com/modjolt/it-tools-uuid-v6-v7) | UUID v6 and v7 (RFC 9562) in the IT Tools UUID generator, in creation order. | v2024.10.22-7ca5933 | no / not yet | waiting |
-| **[json-server](https://github.com/typicode/json-server)** | [delay](https://github.com/modjolt/json-server-delay) | A `--delay` option (in milliseconds) for json-server v1, removed upstream, to test front ends against a slow API. | v1.0.0-beta.15 | yes / verified (VM) | **ready**: Mac, Linux |
-| **[Mermaid](https://github.com/mermaid-js/mermaid)** | [er-not-null](https://github.com/modjolt/mermaid-er-not-null) | An NN (NOT NULL) attribute key in Mermaid erDiagram, alongside PK, FK and UK. | mermaid@12.4.1 | no / not yet | waiting |
-| **[mermaid-cli](https://github.com/mermaid-js/mermaid-cli)** | [watch](https://github.com/modjolt/mermaid-cli-watch) | mmdc --watch: re-render a Mermaid diagram every time the input file is saved. | 12.2.0 | yes (Linux VM) / verified (VM) | **ready**: Mac via Linux VM, Linux |
-| **[Netron](https://github.com/lutzroeder/netron)** | [tensor-heatmap](https://github.com/modjolt/netron-tensor-heatmap) | See a weight tensor as a colour heatmap under its values in Netron's sidebar. | v9.4.0 | no / not yet | waiting |
-| **[npm-check-updates](https://github.com/raineorshine/npm-check-updates)** | [changelog-links](https://github.com/modjolt/npm-check-updates-changelog-links) | Changelog or release-notes links for each package npm-check-updates wants to upgrade. | v23.1.1 | yes / verified (VM) | **ready**: Mac, Linux |
-| **[pyenv](https://github.com/pyenv/pyenv)** | [pyproject](https://github.com/modjolt/pyenv-pyproject) | pyenv picks the Python version from pyproject.toml requires-python when a project has no .python-version (opt-in). | v2.9.0 | yes / not yet | **ready**: Mac |
-| **[reveal.js](https://github.com/hakimel/reveal.js)** | [default-background](https://github.com/modjolt/revealjs-default-background) | One default background on .slides for every slide in reveal.js; a slide's own background still wins. | 6.0.2 | yes (Linux VM) / verified (VM) | **ready**: Mac via Linux VM, Linux |
-| **[SVGOMG](https://github.com/jakearchibald/svgomg)** | [remove-data-attrs](https://github.com/modjolt/svgomg-remove-data-attrs) | A Remove data-* attributes switch in SVGOMG, off by default, for the data-name clutter Illustrator and Figma write. | main@f925656 | yes (Linux VM) / verified (VM) | **ready**: Mac via Linux VM, Linux |
-| **[TensorFlow Playground](https://github.com/tensorflow/playground)** | [custom-data](https://github.com/modjolt/playground-custom-data) | Load your own CSV or JSON points into TensorFlow Playground and train on them. | 02469bd | yes (Linux VM) / verified (VM) | **ready**: Mac via Linux VM, Linux |
-| **[Uptime Kuma](https://github.com/louislam/uptime-kuma)** | [status-ping-chart](https://github.com/modjolt/uptime-kuma-status-ping-chart) | Opt-in ping charts on Uptime Kuma status pages, with a public endpoint limited to the page's monitors. | 2.5.13 | no / verified (VM) | **ready**: Linux |
+| App | Mod | What you get | Verified on | On a Mac | On Linux | Ready |
+|---|---|---|---|---|---|---|
+| **[Excalidraw](https://github.com/excalidraw/excalidraw)** | [dot-grid](https://github.com/modjolt/excalidraw-dot-grid) | Dot-grid paper instead of grid lines, switchable from Excalidraw's own menu. | v0.18.1 | inside ModJolt's Linux VM | runs; checked in a Debian VM | **ready**: Mac via Linux VM, Linux |
+|  | [iso-dot-grid](https://github.com/modjolt/excalidraw-isometric-grid) | Isometric dot paper for sketching 3D boxes and isometric diagrams. | v0.18.1 | not a Mac install | runs; checked in a Debian VM | **ready**: Linux |
+|  | [arrowhead-size](https://github.com/modjolt/excalidraw-arrowhead-size) | Small / Medium / Large arrowheads per arrow, from the properties panel; Medium is stock; saved in the drawing. | v0.18.1 | inside ModJolt's Linux VM | runs; checked in a Debian VM | **ready**: Mac via Linux VM, Linux |
+|  | [paste-table](https://github.com/modjolt/excalidraw-paste-table) | Paste cells copied from a spreadsheet (Google Sheets, Excel) as a grouped hand-drawn table; chart pasting, text and elements unchanged. | v0.18.1 | inside ModJolt's Linux VM | runs; checked in a Debian VM | **ready**: Mac via Linux VM, Linux |
+|  | [corner-roundness](https://github.com/modjolt/excalidraw-corner-radius) | Small, medium or large corner radius for round rectangles, per rectangle. | v0.18.1 | inside ModJolt's Linux VM | runs; checked in a Debian VM | **ready**: Mac via Linux VM, Linux |
+| **[Swagger UI](https://github.com/swagger-api/swagger-ui)** | [oauth-scopes](https://github.com/modjolt/swagger-ui-oauth-scopes) | The OAuth scopes each operation requires, shown next to its padlock in Swagger UI. | v5.36.0 | not a Mac install | known issue | waiting |
+|  | [model-links](https://github.com/modjolt/swagger-ui-model-links) | Deep links to schemas in Swagger UI: a URL per schema and a jump icon next to every $ref type. | v5.36.0 | not a Mac install | known issue | waiting |
+|  | [example-placeholders](https://github.com/modjolt/swagger-ui-example-placeholders) | Parameter examples show as placeholders in Try it out instead of being sent as values; defaults still fill in. | v5.36.0 | not a Mac install | known issue | waiting |
+|  | [lock-icon](https://github.com/modjolt/swagger-ui-lock-icon) | Swagger UI padlocks closed until you authorize, open after, like a real lock. | v5.36.0 | not a Mac install | known issue | waiting |
+| **[CyberChef](https://github.com/gchq/CyberChef)** | [brotli](https://github.com/modjolt/cyberchef-brotli) | Brotli Compress and Brotli Decompress operations in CyberChef, lazily loaded. | v11.7.0 | not a Mac install | runs; checked in a Debian VM | **ready**: Linux |
+|  | [zstd](https://github.com/modjolt/cyberchef-zstd) | Zstd Compress and Decompress operations in CyberChef, with Detect File Type and Magic support. | v11.7.0 | not a Mac install | not checked yet | waiting |
+|  | [svg](https://github.com/modjolt/cyberchef-svg-render) | Render Image shows SVG safely (as an image, no scripts run), with an optional background. | v11.7.0 | not a Mac install | runs; checked in a Debian VM | **ready**: Linux |
+| **[ATT&CK Navigator](https://github.com/mitre-attack/attack-navigator)** | [start-view](https://github.com/modjolt/attack-navigator-start-view) | Choose ATT&CK Navigator's matrix layout from the link or config.json, and its starting theme from config.json. | v5.3.2 | not a Mac install | not checked yet | waiting |
+| **[ChartDB](https://github.com/chartdb/chartdb)** | [comments-on-diagram](https://github.com/modjolt/chartdb-table-comments) | Table and column comments written on the ChartDB diagram (and in image exports). | v1.21.0 | not a Mac install | not checked yet | waiting |
+| **[commitizen](https://github.com/commitizen/cz-cli)** | [hook-first](https://github.com/modjolt/cz-cli-hook-first) | Run the git pre-commit hook before the commitizen prompt, so a failing hook doesn't discard your message. | v6.1.0 | not checked yet | runs; checked in a Debian VM | **ready**: Linux |
+| **[cryptii](https://github.com/cryptii/cryptii)** | [base58](https://github.com/modjolt/cryptii-base58) | Base58 and Base58Check encoding in cryptii, with Bitcoin, Flickr, Ripple or custom alphabets. | v4.0.11 | inside ModJolt's Linux VM | runs; checked in a Debian VM | **ready**: Mac via Linux VM, Linux |
+| **[Docusaurus](https://github.com/facebook/docusaurus)** | [code-wrap-default](https://github.com/modjolt/docusaurus-code-wrap-default) | A site-wide option to wrap Docusaurus code blocks by default, keeping the per-block toggle. | v3.10.2 | not a Mac install | not checked yet | waiting |
+| **[drawDB](https://github.com/drawdb-io/drawdb)** | [crows-foot](https://github.com/modjolt/drawdb-crows-foot) | Crow's foot notation for relationships in drawDB (View > Crow's foot notation). | v1.9.0 | not a Mac install | known issue | waiting |
+| **[fd](https://github.com/sharkdp/fd)** | [config-file](https://github.com/modjolt/fd-config-file) | fd reads default options from a config file named by FD_CONFIG_PATH (opt-in); the command line wins and --no-config skips it. | v10.5.2 | runs natively | not checked yet | **ready**: Mac |
+| **[Flame](https://github.com/pawelmalak/flame)** | [simple-icons](https://github.com/modjolt/flame-simple-icons) | Brand icons from Simple Icons (si:github) for Flame apps and bookmarks, drawn like its Material Design icons. | v2.4.0 | not a Mac install | not checked yet | waiting |
+| **[GraphQL Voyager](https://github.com/APIs-guru/graphql-voyager)** | [export-image](https://github.com/modjolt/graphql-voyager-export-image) | Export GraphQL Voyager's schema graph as a self-contained SVG or a PNG at 1x/2x/4x. | v2.1.0 | not a Mac install | runs; checked in a Debian VM | **ready**: Linux |
+| **[Hollama](https://github.com/fmaclen/hollama)** | [edit-reply](https://github.com/modjolt/hollama-edit-reply) | Edit an assistant reply in Hollama, so later turns use the corrected text instead of the wrong answer. | 0.39.0 | not a Mac install | not checked yet | waiting |
+| **[Homer](https://github.com/homer-dashboard/homer)** | [collapsible-groups](https://github.com/modjolt/homer-collapsible-groups) | Collapsible service groups in the Homer dashboard, remembered per group; collapsed: true in config. | v26.12.1 | inside ModJolt's Linux VM | runs; checked in a Debian VM | **ready**: Mac via Linux VM, Linux |
+| **[IT Tools](https://github.com/CorentinTh/it-tools)** | [uuid-v6-v7](https://github.com/modjolt/it-tools-uuid-v6-v7) | UUID v6 and v7 (RFC 9562) in the IT Tools UUID generator, in creation order. | v2024.10.22-7ca5933 | not a Mac install | not checked yet | waiting |
+| **[json-server](https://github.com/typicode/json-server)** | [delay](https://github.com/modjolt/json-server-delay) | A `--delay` option (in milliseconds) for json-server v1, removed upstream, to test front ends against a slow API. | v1.0.0-beta.15 | runs natively | runs; checked in a Debian VM | **ready**: Mac, Linux |
+| **[Mermaid](https://github.com/mermaid-js/mermaid)** | [er-not-null](https://github.com/modjolt/mermaid-er-not-null) | An NN (NOT NULL) attribute key in Mermaid erDiagram, alongside PK, FK and UK. | mermaid@12.4.1 | not a Mac install | not checked yet | waiting |
+| **[mermaid-cli](https://github.com/mermaid-js/mermaid-cli)** | [watch](https://github.com/modjolt/mermaid-cli-watch) | mmdc --watch: re-render a Mermaid diagram every time the input file is saved. | 12.2.0 | inside ModJolt's Linux VM | runs; checked in a Debian VM | **ready**: Mac via Linux VM, Linux |
+| **[Netron](https://github.com/lutzroeder/netron)** | [tensor-heatmap](https://github.com/modjolt/netron-tensor-heatmap) | See a weight tensor as a colour heatmap under its values in Netron's sidebar. | v9.4.0 | not a Mac install | not checked yet | waiting |
+| **[npm-check-updates](https://github.com/raineorshine/npm-check-updates)** | [changelog-links](https://github.com/modjolt/npm-check-updates-changelog-links) | Changelog or release-notes links for each package npm-check-updates wants to upgrade. | v23.1.1 | runs natively | runs; checked in a Debian VM | **ready**: Mac, Linux |
+| **[pyenv](https://github.com/pyenv/pyenv)** | [pyproject](https://github.com/modjolt/pyenv-pyproject) | pyenv picks the Python version from pyproject.toml requires-python when a project has no .python-version (opt-in). | v2.9.0 | runs natively | not checked yet | **ready**: Mac |
+| **[reveal.js](https://github.com/hakimel/reveal.js)** | [default-background](https://github.com/modjolt/revealjs-default-background) | One default background on .slides for every slide in reveal.js; a slide's own background still wins. | 6.0.2 | inside ModJolt's Linux VM | runs; checked in a Debian VM | **ready**: Mac via Linux VM, Linux |
+| **[SVGOMG](https://github.com/jakearchibald/svgomg)** | [remove-data-attrs](https://github.com/modjolt/svgomg-remove-data-attrs) | A Remove data-* attributes switch in SVGOMG, off by default, for the data-name clutter Illustrator and Figma write. | main@f925656 | inside ModJolt's Linux VM | runs; checked in a Debian VM | **ready**: Mac via Linux VM, Linux |
+| **[TensorFlow Playground](https://github.com/tensorflow/playground)** | [custom-data](https://github.com/modjolt/playground-custom-data) | Load your own CSV or JSON points into TensorFlow Playground and train on them. | 02469bd | inside ModJolt's Linux VM | runs; checked in a Debian VM | **ready**: Mac via Linux VM, Linux |
+| **[Uptime Kuma](https://github.com/louislam/uptime-kuma)** | [status-ping-chart](https://github.com/modjolt/uptime-kuma-status-ping-chart) | Opt-in ping charts on Uptime Kuma status pages, with a public endpoint limited to the page's monitors. | 2.5.13 | not a Mac install | runs; checked in a Debian VM | **ready**: Linux |
 
-*macOS / Linux: where this mod works with ModJolt 0.4.0-rc.4 when you add it as someone else's mod. macOS **yes**: verified natively on a Mac. macOS **yes (Linux VM)**: its checks drive a browser, which ModJolt runs for someone else's code only on Linux; verified on a Mac in ModJolt's opt-in Linux VM (`brew install lima`, then `modjolt vm setup` once), labelled VERIFIED (Linux VM on this Mac), not native macOS. macOS **no**: not supported natively (browser checks) and not yet verified in the VM. Linux **verified (VM)**: verified in the maintainers' Debian 13 virtual machine, not on real hardware. **not yet** and **known issue** are explained on the mod's page. **Ready**: verified on at least one of these. Details: [PLATFORMS](docs/PLATFORMS.md).*
+*On a Mac and On Linux say where the app runs when you add the mod as someone else's mod with ModJolt 0.4.0-rc.5. On a Mac, **runs natively**: the app runs on the Mac and its checks passed there. **inside ModJolt's Linux VM**: not a native Mac app; the app and its checks run in ModJolt's opt-in Linux VM on the Mac (`brew install lima`, then `modjolt vm setup` once). **not a Mac install**: its checks drive a browser, which ModJolt starts for someone else's code only on Linux, and it has not been checked in the VM. On Linux, **runs; checked in a Debian VM**: checked in the maintainers' Debian 13 virtual machine, not on hardware. **not checked yet** and **known issue** are explained on the mod's page. **Ready**: checked on at least one of these. Details: [PLATFORMS](docs/PLATFORMS.md).*
 <!-- CATALOG:END -->
 
 **More:** [the full catalog with the requests each mod answers](docs/CATALOG.md) · [community mods by topic](https://github.com/search?q=topic%3Amodjolt-mod+is%3Apublic+fork%3Atrue+-user%3Amodjolt&type=repositories) (made by others, not by ModJolt; read a mod's page before you use it) · [reviewed examples](examples/NOTICE.md) for Prettier, fd and Gotify
@@ -190,7 +235,12 @@ Official mods are published by ModJolt, not made or endorsed by the apps' projec
 
 ## Early access: what is and isn't verified
 
-The plugin was installed and its `modjolt` command run with Claude Code's own plugin tools in a clean configuration, but no signed-in, live Claude Code conversation has been tested yet. Approvals in our tests were given by a labelled test harness, not by a person: acceptance by a real user is still pending. The claude.ai plugin directory refuses plugins that ship a `bin/` folder, so this plugin is installed from GitHub as above. We have not yet measured ModJolt against asking Claude Code to change an app directly. Linux is verified in a Debian virtual machine only, not on real hardware; Intel Macs, Windows, WSL2 and other coding agents are not tested ([PLATFORMS](docs/PLATFORMS.md)).
+- **No signed-in, live Claude Code conversation has been tested.** The plugin was installed and its `modjolt` command run with Claude Code's own plugin tools in a clean configuration.
+- **No real GitHub publication of a community mod through `modjolt publish` has been tested.**
+- **No person outside the project has approved a mod.** Approvals in our tests were given by a labelled test harness.
+- **The claude.ai plugin directory refuses plugins that ship a `bin/` folder**, so this plugin is installed from GitHub as above.
+- **There is no measured comparison with plain Claude Code**, that is, with asking Claude Code to change an app directly.
+- Linux is checked in a Debian virtual machine only, not on hardware; Intel Macs, Windows, WSL2 and other coding agents are not tested ([PLATFORMS](docs/PLATFORMS.md)).
 
 <a name="built-for-trust-not-blind-execution"></a>
 
