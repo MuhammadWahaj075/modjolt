@@ -201,7 +201,9 @@ test('macOS, someone else\'s browser-check mod: without the VM, exactly the refu
   const ex = p.run(['export', 'pagecheck', path.join(TMP, 'exports')]);
   assert.equal(ex.code, 0, ex.out);
   const readme = fs.readFileSync(path.join(TMP, 'exports', 'README.md'), 'utf8');
-  assert.match(readme, /VERIFIED \(Linux VM on this Mac\): browser checks in Debian 13/);
+  // the runtime apart from where the checks ran: a VM check never reads as macOS, nor as the app running in a VM
+  assert.match(readme, /\| Linux \| Debian 13 inside ModJolt's Linux VM on a Mac\. A VM is not hardware and not a desktop session\. \| [^|]*Environment: Linux Debian 13 \(arm64\), inside ModJolt's Linux VM on a Mac\./);
+  assert.match(readme, /\| macOS \| Not recorded\. \| Not recorded on macOS itself\. The checks ran inside ModJolt's Linux VM \(see Linux\)\. \|/);
   const ev = JSON.parse(fs.readFileSync(path.join(TMP, 'exports', 'mod.json'), 'utf8')).evidence;
   assert.equal(ev.on.platform, 'linux-vm');
   assert.doesNotMatch(ev.on.os, /darwin/);

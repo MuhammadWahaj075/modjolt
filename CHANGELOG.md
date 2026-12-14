@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+Candidate `0.4.0-rc.5-cand.3` (not a release): cand.2 with its five test failures fixed, and the export page aligned with the review package's community page.
+
+- **Fixed (publish):** a publication that was interrupted after its repository was created, or that had already finished, was refused as "changed since the plan" (cand.2 counted ModJolt's own push as someone else's change). A plan under way keeps the head it started from, and main as this mod's own last publication left it is not a change by anyone else.
+- **Changed (page, VISUAL-STANDARD.md and the review package):** one generated region (`<!-- modjolt:generated start -->` … `<!-- modjolt:generated end -->`): title; the creator's name on its own line; "A community mod. Not reviewed by ModJolt. Not endorsed by <app>." (an app with no public address: "A mod on this machine. Not published."); the intent and the approved evidence; Use (the plugin command, then the pinned request or "There is no link to paste. The request appears when the mod is published."); Share (unpublished only); "Where it runs, and what was checked" (Application runtime | Check record, the record as Code / Environment / Checks / Date sentences); What it does and does not do; Licence. The optional "Made with ModJolt. This line may be removed. The licence notice stays." line sits outside the region, so deleting it is kept. cand.1 and cand.2 per-section markers are read and replaced by the one region.
+- **Changed (evidence.json):** `{ "approved": [ { "file", "alt", "approved": true, "size", "sha256", "record": { "content", "date" } } ] }`, as the standard asks (each entry names its check record).
+- **Changed (description):** "… Community mod by <name>. Not reviewed by ModJolt. Runs on macOS. Linux not recorded."
+
 Candidate `0.4.0-rc.5-cand.2` (not a release): the founder's corrections to cand.1, and F-C013.
 
 - **Changed (provenance):** a package names its creator first ("By <name>.") and says "A community mod. Not reviewed by ModJolt."; "verified by the author" is gone everywhere. The suggested description is "<what it does>, for <app> <version>. Community mod by <name>. Not reviewed by ModJolt." plus where it was checked, and never "a ModJolt mod" (F-C013). Re-exporting an imported official catalog mod links to the official original ("Based on the official ModJolt mod <repo> at <pin>"); the export itself is community. Export never writes "official".

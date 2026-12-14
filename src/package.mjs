@@ -61,16 +61,17 @@ export function recordOf(meta) {
 }
 
 const NR = 'not recorded';
-/** The four fields in one line: exact content · environment · checks and results · the check's date. */
+/** The four fields as a sentence each: Code (exact content), Environment, Checks and results, Date (the check's own). */
 export function recordText(rec, meta) {
-  const content = rec.ref || rec.commit || rec.content
+  const code = rec.ref || rec.commit || rec.content
     ? `${rec.ref || NR}${rec.commit ? ` (\`${String(rec.commit).slice(0, 12)}\`)` : ''}, mod content \`${rec.content ? String(rec.content).slice(0, 12) : NR}\``
-    : `content ${NR}`;
-  const env = rec.env ? `${systemName({ os: `${rec.env.os}-${rec.env.arch}`, osVersion: rec.env.osVersion }) || NR}, ${rec.env.where === 'linux-vm' ? "inside ModJolt's Linux VM (Debian 13) on a Mac" : 'on the host'}` : `environment ${NR}`;
+    : NR;
+  const env = rec.env ? `${systemName({ os: `${rec.env.os}-${rec.env.arch}`, osVersion: rec.env.osVersion }) || NR}, ${rec.env.where === 'linux-vm' ? "inside ModJolt's Linux VM on a Mac" : 'on the host'}` : NR;
   let checks;
-  if (!rec.exact) checks = rec.legacy ? `check results ${NR}` : 'not checked on this exact code';
-  else checks = (rec.checks || []).map((c) => `${c.name} ${c.result === 'pass' ? '✓' : c.result}`).join(', ') || `checks ${NR}`;
-  return `${content} · ${env} · ${checks} · ${rec.exact && rec.date ? rec.date : `date ${NR}`}${meta?.madeWith && rec.exact ? ` · ${BRAND.product} ${meta.madeWith}` : ''}`;
+  if (!rec.exact) checks = rec.legacy ? NR : 'not checked on this exact code';
+  else checks = (rec.checks || []).map((c) => `${c.name} ${c.result === 'pass' ? 'passed' : c.result}`).join(', ') || NR;
+  const by = meta?.madeWith && rec.exact ? ` ${BRAND.product} ${meta.madeWith}.` : '';
+  return `Code: ${code}. Environment: ${env}. Checks: ${checks}. Date: ${rec.exact && rec.date ? rec.date : NR}.${by}`;
 }
 
 // ---- the suggested GitHub listing (PUBLICATION-CHECKLIST: topics and one-sentence description) -----------
@@ -117,8 +118,8 @@ export function listing(meta, { language = null, kind = null } = {}) {
   if (!verifiedState(meta.evidence?.state)) runtime = `Not verified: ${notVerifiedWhy(meta.evidence?.state)}.`;
   else if (!rec.exact) runtime = 'Not checked on this exact code.';
   else if (rec.env?.where === 'linux-vm') runtime = "Checked in ModJolt's Linux VM on a Mac; not a native Mac check.";
-  else if (rec.env?.os === 'darwin') runtime = 'Checked on macOS. Linux not recorded.';
-  else if (rec.env?.os === 'linux') runtime = 'Checked on Linux. macOS not recorded.';
+  else if (rec.env?.os === 'darwin') runtime = 'Runs on macOS. Linux not recorded.';
+  else if (rec.env?.os === 'linux') runtime = 'Runs on Linux. macOS not recorded.';
   else runtime = 'Check environment not recorded.';
   const title = String(meta.title || meta.id || 'A mod').replace(/\s+/g, ' ').replace(/[.\s]+$/, '').slice(0, 120);
   const who = meta.author ? `Community mod by ${String(meta.author).slice(0, 60)}.` : 'Community mod.';
@@ -126,32 +127,38 @@ export function listing(meta, { language = null, kind = null } = {}) {
   return { description, topics };
 }
 
-// ---- README sections between markers ---------------------------------------------------------------
+// ---- the generated region ---------------------------------------------------------------------------
 
-// VISUAL-STANDARD.md's markers, one pair per section; the older <!-- modjolt:begin/end <name> --> pairs and an
-// unnamed <!-- modjolt:generated start/end --> region are read too
-export const section = (name, lines) => [`<!-- modjolt:generated start ${name} -->`, ...lines, `<!-- modjolt:generated end ${name} -->`].join('\n');
+// VISUAL-STANDARD.md: one region; the creator's text around it is theirs. Named regions (<!-- modjolt:generated
+// start <name> -->, 0.4.0-rc.5-cand.2) and <!-- modjolt:begin/end <name> --> pairs (cand.1) are read too.
+export const GENERATED_START = '<!-- modjolt:generated start -->';
+export const GENERATED_END = '<!-- modjolt:generated end -->';
 const REGION = /<!-- modjolt:generated start( [a-z-]+)? -->[\s\S]*?<!-- modjolt:generated end\1 -->|<!-- modjolt:begin ([a-z-]+) -->[\s\S]*?<!-- modjolt:end \2 -->/g;
-const regionName = (m) => (m[1] ? m[1].trim() : m[2] || '');
 // the README an export made before markers existed (0.4.0-rc.4 and older): ModJolt's own, safe to replace
 const OLD_GENERATED = (t) => /^## Compatibility and verification$/m.test(t) && /^## Credits and license$/m.test(t) && /Made with ModJolt \(this line may be removed/.test(t);
-/** Text that came from a mod (its intent) never closes or opens a section. */
+/** Text that came from a mod (its intent) never closes or opens a region. */
 export const unmark = (s) => String(s || '').replace(/<!--\s*modjolt:[^>]*-->/g, '');
 export const hasMarkers = (t) => [...String(t || '').matchAll(REGION)].length > 0;
+// the older footer sections: ModJolt's, replaced by the line outside the region when the page is remade
+const OLD_FOOTER = /<!-- modjolt:(?:generated start|begin) footer -->[\s\S]*?<!-- modjolt:(?:generated end|end) footer -->\n*/g;
 
 /**
- * A README the creator may have edited (here or on GitHub), and a fresh one: { text, how }. Only ModJolt's marked
- * sections are made again; everything outside them stays, and a section the creator deleted stays deleted. An
- * unnamed region gets the whole generated page. With no markers the README is the creator's own: { text: null, how: 'own' }.
+ * A README the creator may have edited (here or on GitHub), and a fresh one: { text, how }. Only ModJolt's region
+ * is replaced (the first region takes the fresh one; older per-section regions after it go); everything outside it
+ * stays, the optional credit line included or deleted as the creator left it. With no markers the README is the
+ * creator's own: { text: null, how: 'own' }.
  */
 export function mergeReadme(old, fresh) {
   if (old === null || old === undefined || old === fresh) return { text: fresh, how: 'new' };
   if (OLD_GENERATED(old)) return { text: fresh, how: 'replaced' };
   if (!hasMarkers(old)) return { text: null, how: 'own' };
-  const now = new Map([...fresh.matchAll(REGION)].map((m) => [regionName(m), m[0]]));
-  const all = [...fresh.matchAll(REGION)].map((m) => m[0]).join('\n\n');
-  const text = old.replace(REGION, (...m) => { const n = m[1] ? m[1].trim() : m[2] || ''; return n ? (now.get(n) ?? '') : all; }).replace(/\n{3,}/g, '\n\n');
-  return { text, how: 'merged' };
+  const region = (fresh.match(REGION) || [fresh])[0];
+  // an older page's footer section becomes the line outside the region, unless --no-footer left it out
+  const hadFooter = /<!-- modjolt:(?:generated start|begin) footer -->/.test(old);
+  let first = true;
+  let text = old.replace(OLD_FOOTER, '').replace(REGION, () => (first ? ((first = false), region) : ''));
+  if (hadFooter && fresh.includes(FOOTER) && !text.includes(FOOTER)) text = `${text.trimEnd()}\n\n${FOOTER}\n`;
+  return { text: text.replace(/\n{3,}/g, '\n\n'), how: 'merged' };
 }
 
 // ---- what must never be published by accident -------------------------------------------------------

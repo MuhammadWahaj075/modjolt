@@ -195,7 +195,7 @@ test('publish: plan, the user\'s yes, a pinned link; an interrupted push continu
   sh(TMP, `git clone -q https://github.com/alice/counter-double.git ${clone}`);
   const readme = fs.readFileSync(path.join(clone, 'README.md'), 'utf8');
   assert.ok(readme.includes(`this exact mod: ${link} and nothing else`), readme);
-  assert.ok(readme.includes(`pinned to commit \`${link.split("/tree/")[1]}\``), readme);
+  assert.ok(readme.includes(`the mod tree at commit \`${link.split("/tree/")[1]}\``), readme);
   assert.equal(sh(clone, 'git log --format=%ae').trim().split('\n').filter((e) => e !== '1001+alice@users.noreply.github.com').length, 0);
   assert.equal(sh(clone, 'git log --format=%an').trim().split('\n')[0], 'Alice');
   // running the same command again changes nothing
@@ -450,7 +450,7 @@ test('creator: the plan carries the package\'s page, description and topics; any
   signIn('fay');
   // 3. the plan shows the page it publishes; the yes covers the files (README included), description and topics
   const plan = ok(p.run('publish', 'double'));
-  assert.match(plan.out, /description: A --double flag prints twice the count, for an app v1\.0\. Community mod by fay\. Not reviewed by ModJolt\. Checked on /);
+  assert.match(plan.out, /description: A --double flag prints twice the count, for an app v1\.0\. Community mod by fay\. Not reviewed by ModJolt\. Runs on /);
   assert.doesNotMatch(plan.out, /a ModJolt mod|verified by the author/i);
   assert.match(plan.out, /page:\s+README\.md, by fay; a community mod, not reviewed by ModJolt\. Check record: /, 'no --author: their GitHub login');
   assert.match(plan.out, /evidence:\s+none selected; the page says "No evidence has been approved\."/);
@@ -528,7 +528,7 @@ test('creator: the creator\'s README edits on GitHub are kept on an update; a re
   sh(TMP, `git clone -q https://github.com/gus/counter-double.git ${web}`);
   const md = fs.readFileSync(path.join(web, 'README.md'), 'utf8');
   assert.match(md, /!\[counter printing 6\]\(evidence\/gus-demo\.png\)/);
-  fs.writeFileSync(path.join(web, 'README.md'), md.replace('<!-- modjolt:generated start problem -->', 'Written on GitHub by Gus.\n\n<!-- modjolt:generated start problem -->').replace('## The problem', '## The problem\n\nEDITED INSIDE'));
+  fs.writeFileSync(path.join(web, 'README.md'), md.replace('<!-- modjolt:generated start -->', 'Written on GitHub by Gus.\n\n<!-- modjolt:generated start -->').replace('## Use', '## Use\n\nEDITED INSIDE').replace('<!-- modjolt:generated end -->', '<!-- modjolt:generated end -->\n\n## From the author\n\nThanks, from GitHub.'));
   sh(web, `${G} commit -qam "Edit README on GitHub" && git push -q origin main`);
   const webHead = sh(web, 'git rev-parse HEAD').trim();
   // an update of the mod: the plan reads the README there and keeps the creator's text
@@ -550,8 +550,10 @@ test('creator: the creator\'s README edits on GitHub are kept on an update; a re
   ok(p.run('publish', 'double', '--confirm', planId(plan3.out)));
   sh(web, 'git pull -q');
   const now = fs.readFileSync(path.join(web, 'README.md'), 'utf8');
-  assert.match(now, /Written on GitHub by Gus\.\n\n<!-- modjolt:generated start problem -->/, 'the creator\'s text is kept');
-  assert.doesNotMatch(now, /EDITED INSIDE/, 'a marked section is remade');
+  assert.match(now, /^Written on GitHub by Gus\.\n\n<!-- modjolt:generated start -->/, 'the creator\'s text is kept');
+  assert.match(now, /<!-- modjolt:generated end -->\n\n## From the author\n\nThanks, from GitHub\./);
+  assert.match(now, /Made with \[ModJolt\]\(https:\/\/github\.com\/modjolt\/modjolt\)\. This line may be removed\. The licence notice stays\./);
+  assert.doesNotMatch(now, /EDITED INSIDE/, 'the generated region is remade');
   const pin = (now.match(/this exact mod: https:\/\/github\.com\/gus\/counter-double\/tree\/([0-9a-f]{40}) and nothing else/) || [])[1];
   assert.ok(pin, now);
   assert.match(sh(web, `git show ${pin}:mod.json`), /"count"/, 'the pin is the mod commit; the README with its link came after');

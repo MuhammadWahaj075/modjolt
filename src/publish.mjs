@@ -91,8 +91,8 @@ function planOf(root, cfg, id, a, acct, exp, remote = null) {
   // never "a ModJolt mod": the creator's own mod, not reviewed by ModJolt (VISUAL-STANDARD.md, F-C013)
   const description = typeof mod.listing?.description === 'string' ? mod.listing.description : `${String(mod.title || id).slice(0, 120)}, for ${publicApp ? app : 'an app'} ${mod.base?.ref || ''}. ${mod.author ? `Community mod by ${mod.author}. ` : 'Community mod. '}Not reviewed by ${BRAND.product}.`.replace(/\s+\./g, '.');
   // every evidence file the page embeds, by path, size and full SHA-256 (what the yes covers)
-  const evidence = (readJson(path.join(exp, 'evidence.json'), {})?.files || []).filter((e) => typeof e?.path === 'string' && fs.existsSync(path.join(exp, e.path)))
-    .map((e) => ({ path: e.path, size: fs.statSync(path.join(exp, e.path)).size, sha256: sha256(fs.readFileSync(path.join(exp, e.path))), alt: e.alt || '' }));
+  const evidence = (readJson(path.join(exp, 'evidence.json'), {})?.approved || []).filter((e) => e?.approved === true && typeof e.file === 'string' && fs.existsSync(path.join(exp, e.file)))
+    .map((e) => ({ path: e.file, size: fs.statSync(path.join(exp, e.file)).size, sha256: sha256(fs.readFileSync(path.join(exp, e.file))), alt: e.alt || '' }));
   const files = listFiles(exp).sort().map((f) => ({ f, sha: sha256(fs.readFileSync(path.join(exp, f))).slice(0, 16) }));
   const plan = { owner: acct.login, ownerId: String(acct.id), name, visibility, topics, description, mod: id, hash: mod.hash, app, base: mod.base?.ref, author: mod.author || null, requires: mod.requires || [], licenseChecked: !!a['license-checked'], files, evidence, state: mod.evidence?.state || 'unknown', remoteHead: remote?.head || null, removes: remote?.head ? remoteFiles(path.join(path.dirname(exp), 'repo'), remote.head).filter((f) => !files.some((x) => x.f === f)) : [] };
   plan.digest = sha256(JSON.stringify(plan));
@@ -189,8 +189,9 @@ function reconcileReadme(dir, plan0, exp, a, id) {
   const state = readJson(path.join(dir, 'state.json'), {});
   const ours = state.created && state.owner === plan0.owner && state.name === plan0.name;
   const baseFile = path.join(dir, 'readme-base.json');
-  // a publication of a plan that is under way: the base it started from, never the README it pushed itself
-  if (ours && state.planId && !state.done && state.pinned && fs.existsSync(baseFile)) {
+  // a publication of a plan that is under way (the repository may hold its own first commit by now): the base and
+  // head it started from, never the README or the commit it pushed itself
+  if (state.planId && !state.done && state.owner === plan0.owner && state.name === plan0.name && fs.existsSync(baseFile)) {
     const kept = readJson(baseFile, {});
     applyReadme(dir, exp);
     return { head: kept.head || null };
@@ -201,8 +202,9 @@ function reconcileReadme(dir, plan0, exp, a, id) {
   if (ours) {
     const r = remoteMain(dir, `${plan0.owner}/${plan0.name}`);
     if (r.error) throw new ApexError(`Not ready to publish: the README published at github.com/${plan0.owner}/${plan0.name} could not be read (${r.error}), so the creator's edits there could not be kept. Nothing was sent.`, 'try again when GitHub can be reached', 2);
-    head = r.head;
-    if (r.readme !== null) { base = r.readme; where = `the README at github.com/${plan0.owner}/${plan0.name} (main, ${String(head).slice(0, 12)})`; }
+    // main as this mod's own last publication left it is not a change by anyone else: the plan does not depend on it
+    head = state.done && r.head && r.head === state.headAfter ? null : r.head;
+    if (r.readme !== null) { base = r.readme; where = `the README at github.com/${plan0.owner}/${plan0.name} (main, ${String(r.head).slice(0, 12)})`; }
   }
   if (fromFile) {
     if (!fs.existsSync(fromFile)) throw new ApexError(`--readme-file ${fromFile} does not exist.`, `${BRAND.command} publish ${id} --readme-file <your README>`, 2);
@@ -217,7 +219,7 @@ function reconcileReadme(dir, plan0, exp, a, id) {
     }
     writeJson(baseFile, { head, text: base, from: 'remote' });
   } else {
-    fs.rmSync(baseFile, { force: true });
+    writeJson(baseFile, { head, text: null, from: 'none' });
     return { head };
   }
   applyReadme(dir, exp);
@@ -509,7 +511,8 @@ export async function publish(a, out) {
     if (!same) out.lines.push(`  ! the pinned link could not be fetched without credentials yet${f.code !== 0 ? ` (${f.err.trim().split('\n').pop()})` : ' (different content)'}; try the link again in a few minutes before sharing it.`);
     else out.lines.push('  checked: fetched without any login, the pinned link gives exactly this mod (same content hash)');
   }
-  save({ done: true });
+  // what main is after this publication: an update that finds it unchanged builds on it without a new yes for it
+  save({ done: true, headAfter: git(repo, ['rev-parse', 'HEAD'], { ok: true }).out.trim() || null });
   markPublishApprovalUsed(plan.digest);
   out.lines.push(`✓ published "${id}": ${pinnedUrl}`);
   out.lines.push(`  page: https://github.com/${full}   (its README has the request for the next person)`);
