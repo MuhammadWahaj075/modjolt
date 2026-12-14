@@ -8,7 +8,11 @@
   "plugins": [
     {
       "name": "modjolt",
-      "source": "./",
+      "source": {
+        "source": "github",
+        "repo": "modjolt/modjolt",
+        "sha": "e3c42ef1563fbacf0efff1b59ebcc14ea98868c9"
+      },
       "description": "Keep a change your coding agent makes to an open-source app as a mod you can re-check, share, and carry onto the next release. Nothing in the mod runs until you approve it."
     }
   ]
