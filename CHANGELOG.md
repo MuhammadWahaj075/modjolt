@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.4.0-rc.5 (2026-12-14)
+
+The creator release: `modjolt export` and `modjolt publish` make a complete community mod package (README in the published standard, the check record, selected evidence in the approved plan, licences and attribution, suggested description and topics), and one verification state for the exact code feeds status, the page, the record, the listing and the publish plan (F-C013, F-C014). Built from candidate 0.4.0-rc.5-cand.4 (independently accepted) with only the version and the landing-page docs changed. Tested with Node.js 20, 22 and 24.
+
+Not tested: a signed-in live Claude Code conversation; a real GitHub publication of a community mod through `modjolt publish`; approval of a mod by a person outside the project.
 
 Candidate `0.4.0-rc.5-cand.4` (not a release): one verification state (F-C014).
 

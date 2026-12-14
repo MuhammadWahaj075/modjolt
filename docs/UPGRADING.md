@@ -1,5 +1,9 @@
 # Upgrading, rolling back and uninstalling
 
+## From 0.4.0-rc.4 to 0.4.0-rc.5
+
+In Claude Code, update the marketplace and the plugin (`/plugin`, then Marketplaces, then update `modjolt`). Nothing in your mods changes. An exported page now says "Not checked on this exact code" until the mod's checks have run on exactly the code you export: run `modjolt check <mod>`, then export again.
+
 ## Upgrade ModJolt
 
 Download the new release from the official release page and check it against the SHA-256 published there, then run its installer:
