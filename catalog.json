@@ -1,0 +1,1506 @@
+{
+ "format": 1,
+ "updated": "2026-12-13",
+ "note": "Inventory of official ModJolt catalog mods. 'verified' entries name the exact upstream version and date a real activation passed; nothing here is claimed for other versions.",
+ "mods": [
+  {
+   "id": "dot-grid",
+   "repo": "modjolt/excalidraw-dot-grid",
+   "path": "dot-grid",
+   "status": "published",
+   "app": "excalidraw/excalidraw",
+   "benefit": "Dot-grid paper instead of grid lines, switchable from Excalidraw's own menu.",
+   "requests": [
+    "https://github.com/excalidraw/excalidraw/issues/6773"
+   ],
+   "pins": [
+    {
+     "commit": "fe5864ca9d29f920c2625f40c44d5ecaeb20b1f3",
+     "upstream": "v0.18.1",
+     "upstreamCommit": "a2ec2889",
+     "contentHash": "eb3136fa4e8fc0ac",
+     "verified": "2026-12-11",
+     "supported": true
+    },
+    {
+     "commit": "4b01d476e132c40dfe1a016c6b096a44b0748aaa",
+     "upstream": "v0.18.0",
+     "verified": "2026-12-10",
+     "supported": false,
+     "reason": "GHSA-39h7-pwv7-rc3x in Excalidraw 0.18.0 (fixed in 0.18.1); kept so old links resolve"
+    }
+   ],
+   "requires": [],
+   "license": {
+    "upstream": "MIT",
+    "ownFiles": "MIT"
+   },
+   "topics": [
+    "vibe-modding",
+    "modjolt-mod",
+    "excalidraw-mod"
+   ],
+   "maintenance": {
+    "lastChecked": "2026-12-13",
+    "touchedFiles": 10
+   },
+   "environments": {
+    "macos": "supported in ModJolt's Linux VM on a Mac (opt-in, needs Lima and `modjolt vm setup`): VERIFIED (Linux VM on this Mac) with 0.4.0-rc.3, approval given by the maintainers' test harness",
+    "linux": "verified in a Debian 13 VM (maintainers, not real hardware)",
+    "buildNote": "Node.js 22. Yarn via Corepack. Builds the app before its checks.",
+    "vmDate": "2026-12-13"
+   },
+   "readyToUse": true
+  },
+  {
+   "id": "iso-dot-grid",
+   "repo": "modjolt/excalidraw-isometric-grid",
+   "path": "iso-dot-grid",
+   "status": "published",
+   "app": "excalidraw/excalidraw",
+   "benefit": "Isometric dot paper for sketching 3D boxes and isometric diagrams.",
+   "requests": [],
+   "pins": [
+    {
+     "commit": "1c8e343f252e2c7ef6ad4b41dc2f7231f55e4f95",
+     "upstream": "v0.18.1",
+     "upstreamCommit": "a2ec2889",
+     "contentHash": "1a7e05f4da811454",
+     "verified": "2026-12-11",
+     "supported": true
+    },
+    {
+     "commit": "486f63e739c993df6a02d83ce80ef9cf7c4d5768",
+     "upstream": "v0.18.0",
+     "verified": "2026-12-10",
+     "supported": false,
+     "reason": "GHSA-39h7-pwv7-rc3x in Excalidraw 0.18.0 (fixed in 0.18.1); kept so old links resolve"
+    }
+   ],
+   "requires": [
+    "dot-grid"
+   ],
+   "license": {
+    "upstream": "MIT",
+    "ownFiles": "MIT"
+   },
+   "topics": [
+    "vibe-modding",
+    "modjolt-mod",
+    "excalidraw-mod"
+   ],
+   "maintenance": {
+    "lastChecked": "2026-12-13",
+    "touchedFiles": 9
+   },
+   "environments": {
+    "macos": "not supported in 0.4.0-rc.2: browser checks of someone else's mods are refused on macOS",
+    "linux": "verified in a Debian 13 VM (maintainers, not real hardware)",
+    "buildNote": "Node.js 22. Yarn via Corepack. Builds the app before its checks. Builds on the dot-grid mod (fetched with it)."
+   },
+   "readyToUse": true
+  },
+  {
+   "id": "arrowhead-size",
+   "repo": "modjolt/excalidraw-arrowhead-size",
+   "path": "arrowhead-size",
+   "status": "published",
+   "app": "excalidraw/excalidraw",
+   "benefit": "Small / Medium / Large arrowheads per arrow, from the properties panel; Medium is stock; saved in the drawing.",
+   "requests": [
+    "https://github.com/excalidraw/excalidraw/issues/6712"
+   ],
+   "pins": [
+    {
+     "commit": "a2309a628313ad182c3c96d4cdbb04b489ea7be1",
+     "upstream": "v0.18.1",
+     "upstreamCommit": "a2ec2889",
+     "verified": "2026-12-12",
+     "supported": true
+    }
+   ],
+   "requires": [],
+   "license": {
+    "upstream": "MIT",
+    "ownFiles": "MIT"
+   },
+   "topics": [
+    "vibe-modding",
+    "modjolt-mod",
+    "excalidraw-mod"
+   ],
+   "maintenance": {
+    "lastChecked": "2026-12-13",
+    "touchedFiles": 5,
+    "risk": "high: upstream main moved the arrow code to packages/element/src and switched to pnpm; the next release needs a port"
+   },
+   "evidence": "~/ModJoltWork/mods/excalidraw-arrowhead-size (cold: modjolt-cold/mod-excalidraw-arrowhead-size)",
+   "environments": {
+    "macos": "supported in ModJolt's Linux VM on a Mac (opt-in, needs Lima and `modjolt vm setup`): VERIFIED (Linux VM on this Mac) with 0.4.0-rc.3, approval given by the maintainers' test harness",
+    "linux": "verified in a Debian 13 VM (maintainers, not real hardware)",
+    "buildNote": "Node.js 22. Yarn via Corepack. Builds the app before its checks.",
+    "vmDate": "2026-12-13"
+   },
+   "readyToUse": true
+  },
+  {
+   "id": "paste-table",
+   "repo": "modjolt/excalidraw-paste-table",
+   "path": "paste-table",
+   "status": "published",
+   "app": "excalidraw/excalidraw",
+   "benefit": "Paste cells copied from a spreadsheet (Google Sheets, Excel) as a grouped hand-drawn table; chart pasting, text and elements unchanged.",
+   "requests": [
+    "https://github.com/excalidraw/excalidraw/issues/3762",
+    "https://github.com/excalidraw/excalidraw/issues/4847"
+   ],
+   "pins": [
+    {
+     "commit": "abc77b35762e1803ba5049c1e8cb3db7e4361a65",
+     "upstream": "v0.18.1",
+     "upstreamCommit": "a2ec2889",
+     "verified": "2026-12-12",
+     "supported": true
+    }
+   ],
+   "requires": [],
+   "license": {
+    "upstream": "MIT",
+    "ownFiles": "MIT"
+   },
+   "topics": [
+    "vibe-modding",
+    "modjolt-mod",
+    "excalidraw-mod"
+   ],
+   "maintenance": {
+    "lastChecked": "2026-12-13",
+    "touchedFiles": 3,
+    "risk": "medium: paste flow moves upstream; open PRs #12983/#12978 touch chart parsing"
+   },
+   "evidence": "~/ModJoltWork/mods/excalidraw-paste-table (cold: modjolt-cold/mod-excalidraw-paste-table)",
+   "environments": {
+    "macos": "supported in ModJolt's Linux VM on a Mac (opt-in, needs Lima and `modjolt vm setup`): VERIFIED (Linux VM on this Mac) with 0.4.0-rc.3, approval given by the maintainers' test harness",
+    "linux": "verified in a Debian 13 VM (maintainers, not real hardware)",
+    "buildNote": "Node.js 22. Yarn via Corepack. Builds the app before its checks.",
+    "vmDate": "2026-12-13"
+   },
+   "readyToUse": true
+  },
+  {
+   "id": "comments-on-diagram",
+   "repo": "modjolt/chartdb-table-comments",
+   "path": "comments-on-diagram",
+   "status": "published",
+   "app": "chartdb/chartdb",
+   "benefit": "Table and column comments written on the ChartDB diagram (and in image exports).",
+   "requests": [
+    "https://github.com/chartdb/chartdb/issues/186"
+   ],
+   "pins": [
+    {
+     "commit": "e7195cd6212fdbc32bc0d78a69a1fadc127878e7",
+     "upstream": "v1.21.0",
+     "upstreamCommit": "ee95448d",
+     "verified": "2026-12-12",
+     "supported": true
+    }
+   ],
+   "requires": [],
+   "license": {
+    "upstream": "AGPL-3.0",
+    "ownFiles": "MIT (code change AGPL-3.0)"
+   },
+   "topics": [
+    "vibe-modding",
+    "modjolt-mod",
+    "chartdb-mod"
+   ],
+   "maintenance": {
+    "lastChecked": "2026-12-13",
+    "touchedFiles": 3,
+    "risk": "low-medium: table-node code changes rarely; watch open PR #1180"
+   },
+   "evidence": "cold: modjolt-cold/mod-chartdb-comments",
+   "environments": {
+    "macos": "not supported in 0.4.0-rc.2: browser checks of someone else's mods are refused on macOS",
+    "linux": "not yet verified on Linux: the vite build ran out of JavaScript heap in the 8 GB Debian 13 VM (lab limit)",
+    "buildNote": "Node.js 22. Builds the app before its checks."
+   },
+   "readyToUse": false
+  },
+  {
+   "id": "corner-roundness",
+   "repo": "modjolt/excalidraw-corner-radius",
+   "path": "corner-roundness",
+   "status": "published",
+   "app": "excalidraw/excalidraw",
+   "benefit": "Small, medium or large corner radius for round rectangles, per rectangle.",
+   "requests": [
+    "https://github.com/excalidraw/excalidraw/issues/3600"
+   ],
+   "pins": [
+    {
+     "commit": "3de2e478964ae31be4beaf215f7048cbfb924e2b",
+     "upstream": "v0.18.1",
+     "verified": "2026-12-12",
+     "supported": true
+    }
+   ],
+   "requires": [],
+   "license": {
+    "upstream": "MIT",
+    "ownFiles": "MIT"
+   },
+   "topics": [
+    "vibe-modding",
+    "modjolt-mod",
+    "excalidraw-mod"
+   ],
+   "maintenance": {
+    "lastChecked": "2026-12-13",
+    "touchedFiles": 6,
+    "risk": "medium: port needed at next Excalidraw release (excalidraw #12439 moved element/bounds.ts on main); watch PR #12089"
+   },
+   "evidence": "cold: modjolt-cold/mod-excalidraw-roundness",
+   "environments": {
+    "macos": "supported in ModJolt's Linux VM on a Mac (opt-in, needs Lima and `modjolt vm setup`): VERIFIED (Linux VM on this Mac) with 0.4.0-rc.3, approval given by the maintainers' test harness",
+    "linux": "verified in a Debian 13 VM (maintainers, not real hardware)",
+    "buildNote": "Node.js 22. Yarn via Corepack. Builds the app before its checks.",
+    "vmDate": "2026-12-13"
+   },
+   "readyToUse": true
+  },
+  {
+   "id": "uuid-v6-v7",
+   "repo": "modjolt/it-tools-uuid-v6-v7",
+   "path": "uuid-v6-v7",
+   "status": "published",
+   "app": "CorentinTh/it-tools",
+   "benefit": "UUID v6 and v7 (RFC 9562) in the IT Tools UUID generator, in creation order.",
+   "requests": [
+    "https://github.com/CorentinTh/it-tools/issues/1654"
+   ],
+   "pins": [
+    {
+     "commit": "a9c4d6e353bd3a5d09e4fcf291a205ac0ed37595",
+     "upstream": "v2024.10.22-7ca5933",
+     "verified": "2026-12-12",
+     "supported": true
+    }
+   ],
+   "requires": [],
+   "license": {
+    "upstream": "GPL-3.0",
+    "ownFiles": "MIT (code change GPL-3.0)"
+   },
+   "topics": [
+    "vibe-modding",
+    "modjolt-mod",
+    "it-tools-mod"
+   ],
+   "maintenance": {
+    "lastChecked": "2026-12-13",
+    "touchedFiles": 3,
+    "risk": "low: upstream has not released since 2024-10; watch PR #1869; pass the tag explicitly (2.x tags sort above date tags)"
+   },
+   "evidence": "cold: modjolt-cold/mod-it-tools-uuid-v6-v7",
+   "environments": {
+    "macos": "not supported in 0.4.0-rc.2: browser checks of someone else's mods are refused on macOS",
+    "linux": "not yet verified on Linux: the vite build ran out of JavaScript heap in the 8 GB Debian 13 VM (lab limit)",
+    "buildNote": "Node.js 22. pnpm: on macOS use pnpm 10 or 11 (pnpm 12 cannot install isolated). Builds the app before its checks."
+   },
+   "readyToUse": false
+  },
+  {
+   "id": "crows-foot",
+   "repo": "modjolt/drawdb-crows-foot",
+   "path": "crows-foot",
+   "status": "published",
+   "app": "drawdb-io/drawdb",
+   "benefit": "Crow's foot notation for relationships in drawDB (View > Crow's foot notation).",
+   "requests": [
+    "https://github.com/drawdb-io/drawdb/issues/301",
+    "https://github.com/drawdb-io/drawdb/issues/142"
+   ],
+   "pins": [
+    {
+     "commit": "deb16131578d499e7aed98a25b26c1ec64984182",
+     "upstream": "v1.9.0",
+     "upstreamCommit": "a249c7fb730c",
+     "verified": "2026-12-13",
+     "supported": true
+    }
+   ],
+   "requires": [],
+   "license": {
+    "upstream": "AGPL-3.0",
+    "ownFiles": "MIT (code change AGPL-3.0)"
+   },
+   "topics": [
+    "vibe-modding",
+    "modjolt-mod",
+    "drawdb-mod"
+   ],
+   "maintenance": {
+    "lastChecked": "2026-12-13",
+    "touchedFiles": 4,
+    "risk": "low-medium: drawDB releases monthly; watch PR #334"
+   },
+   "evidence": "cold: ModJoltCold/modjolt-cold/mod-drawdb-crows-foot",
+   "environments": {
+    "macos": "not supported in 0.4.0-rc.2: browser checks of someone else's mods are refused on macOS",
+    "linux": "known issue: its guard compares drawing coordinates recorded on a Mac, so it fails on stock drawDB in a Debian 13 VM (fonts differ)",
+    "buildNote": "Node.js 22. Builds the app before its checks."
+   },
+   "readyToUse": false
+  },
+  {
+   "id": "collapsible-groups",
+   "repo": "modjolt/homer-collapsible-groups",
+   "path": "collapsible-groups",
+   "status": "published",
+   "app": "homer-dashboard/homer",
+   "benefit": "Collapsible service groups in the Homer dashboard, remembered per group; collapsed: true in config.",
+   "requests": [
+    "https://github.com/homer-dashboard/homer/issues/161"
+   ],
+   "pins": [
+    {
+     "commit": "f7a3c0ec64f20cc1122fe10a863112a468dfe598",
+     "upstream": "v26.12.1",
+     "verified": "2026-12-13",
+     "supported": true
+    }
+   ],
+   "requires": [],
+   "license": {
+    "upstream": "Apache-2.0",
+    "ownFiles": "MIT"
+   },
+   "topics": [
+    "vibe-modding",
+    "modjolt-mod",
+    "homer-mod"
+   ],
+   "maintenance": {
+    "lastChecked": "2026-12-13",
+    "touchedFiles": 6,
+    "risk": "low: patch applies to main; Homer releases often; watch PR #244"
+   },
+   "evidence": "cold: ModJoltCold/modjolt-cold/mod-homer-collapsible-groups",
+   "environments": {
+    "macos": "supported in ModJolt's Linux VM on a Mac (opt-in, needs Lima and `modjolt vm setup`): VERIFIED (Linux VM on this Mac) with 0.4.0-rc.3, approval given by the maintainers' test harness",
+    "linux": "verified in a Debian 13 VM (maintainers, not real hardware)",
+    "buildNote": "Node.js 22. pnpm: on macOS use pnpm 10 or 11 (pnpm 12 cannot install isolated). Builds the app before its checks.",
+    "vmDate": "2026-12-13"
+   },
+   "readyToUse": true
+  },
+  {
+   "id": "brotli",
+   "repo": "modjolt/cyberchef-brotli",
+   "path": "brotli",
+   "status": "published",
+   "app": "gchq/CyberChef",
+   "benefit": "Brotli Compress and Brotli Decompress operations in CyberChef, lazily loaded.",
+   "requests": [
+    "https://github.com/gchq/CyberChef/issues/914"
+   ],
+   "pins": [
+    {
+     "commit": "7048fe45c5d9ae1d584e832d5e1688b63be53cb1",
+     "upstream": "v11.7.0",
+     "verified": "2026-12-13",
+     "supported": true,
+     "node": "24"
+    }
+   ],
+   "requires": [],
+   "license": {
+    "upstream": "Apache-2.0",
+    "ownFiles": "MIT",
+    "dependencies": "brotli-compress 2.2.2 (Apache-2.0)"
+   },
+   "topics": [
+    "vibe-modding",
+    "modjolt-mod",
+    "cyberchef-mod"
+   ],
+   "maintenance": {
+    "lastChecked": "2026-12-13",
+    "touchedFiles": 6,
+    "risk": "low-medium: CyberChef releases often; watch PR #2833 (we flagged its browser hydration issue)"
+   },
+   "evidence": "cold: ModJoltCold/modjolt-cold/mod-cyberchef-brotli",
+   "environments": {
+    "macos": "not supported in 0.4.0-rc.2: browser checks of someone else's mods are refused on macOS",
+    "linux": "verified in a Debian 13 VM (maintainers, not real hardware) with 0.4.0-rc.3's prefetch code (run on the pre-release branch, same code): chromedriver's download is skipped",
+    "buildNote": "Node.js 24 (CyberChef requires it). Builds the app before its checks."
+   },
+   "readyToUse": true
+  },
+  {
+   "id": "simple-icons",
+   "repo": "modjolt/flame-simple-icons",
+   "path": "simple-icons",
+   "status": "published",
+   "app": "pawelmalak/flame",
+   "benefit": "Brand icons from Simple Icons (si:github) for Flame apps and bookmarks, drawn like its Material Design icons.",
+   "requests": [
+    "https://github.com/pawelmalak/flame/issues/364"
+   ],
+   "pins": [
+    {
+     "commit": "ccf77e23c885a7f4c6d314b9dcee92f80ea42f14",
+     "upstream": "v2.4.0",
+     "verified": "2026-12-13",
+     "supported": true,
+     "node": "22"
+    }
+   ],
+   "requires": [],
+   "license": {
+    "upstream": "MIT",
+    "ownFiles": "MIT",
+    "dependencies": "simple-icons 16.40.0 (CC0-1.0)"
+   },
+   "topics": [
+    "vibe-modding",
+    "modjolt-mod",
+    "flame-mod"
+   ],
+   "maintenance": {
+    "lastChecked": "2026-12-13",
+    "touchedFiles": 4,
+    "risk": "low: Flame releases rarely"
+   },
+   "evidence": "cold: ModJoltCold/modjolt-cold/mod-flame-simple-icons",
+   "environments": {
+    "macos": "not supported in 0.4.0-rc.2: browser checks of someone else's mods are refused on macOS",
+    "linux": "not yet installable for others with 0.4.0-rc.2: its dependencies install in client/; for someone else's code 0.4.0-rc.2 installs dependencies only at the app's top folder, in its two isolated steps, and no accepted install form reaches a second lock file in a subfolder (a cd, --prefix or workspace link is refused; build and checks run without network), so this needs a ModJolt change (backlog E60)",
+    "buildNote": "Node.js 22. Builds the app before its checks."
+   },
+   "readyToUse": false
+  },
+  {
+   "id": "oauth-scopes",
+   "repo": "modjolt/swagger-ui-oauth-scopes",
+   "path": "oauth-scopes",
+   "status": "published",
+   "app": "swagger-api/swagger-ui",
+   "benefit": "The OAuth scopes each operation requires, shown next to its padlock in Swagger UI.",
+   "requests": [
+    "https://github.com/swagger-api/swagger-ui/issues/5062"
+   ],
+   "pins": [
+    {
+     "commit": "0c17f533df26501ca453d0cf61cc848d6de7287b",
+     "upstream": "v5.36.0",
+     "verified": "2026-12-13",
+     "supported": true,
+     "node": "22"
+    }
+   ],
+   "requires": [],
+   "license": {
+    "upstream": "Apache-2.0",
+    "ownFiles": "MIT"
+   },
+   "topics": [
+    "vibe-modding",
+    "modjolt-mod",
+    "swagger-ui-mod"
+   ],
+   "maintenance": {
+    "lastChecked": "2026-12-13",
+    "touchedFiles": 5,
+    "risk": "medium: Swagger UI releases often; watch PR #10571"
+   },
+   "evidence": "cold: ModJoltCold/modjolt-cold/mod-swagger-ui-oauth-scopes",
+   "environments": {
+    "macos": "not supported in 0.4.0-rc.2: browser checks of someone else's mods are refused on macOS",
+    "linux": "known issue: in a Debian 13 VM, `npm ci` (npm 10.9) says Swagger UI v5.36.0's own lock file is out of sync, so it stops before the mod",
+    "buildNote": "Node.js 22. Builds the app before its checks. Same Swagger UI v5.36.0 whose `npm ci` failed in the Debian 13 VM for example-placeholders; its build uses BSD `sed -i \"\"` (not exercised on Linux)."
+   },
+   "readyToUse": false
+  },
+  {
+   "id": "remove-data-attrs",
+   "repo": "modjolt/svgomg-remove-data-attrs",
+   "path": "remove-data-attrs",
+   "status": "published",
+   "app": "jakearchibald/svgomg",
+   "benefit": "A Remove data-* attributes switch in SVGOMG, off by default, for the data-name clutter Illustrator and Figma write.",
+   "requests": [
+    "https://github.com/jakearchibald/svgomg/issues/154"
+   ],
+   "pins": [
+    {
+     "commit": "ddea494a202b79a7ae0f69c89d8aca98724c0ca3",
+     "upstream": "main@f925656",
+     "verified": "2026-12-13",
+     "supported": true,
+     "node": "22"
+    }
+   ],
+   "requires": [],
+   "license": {
+    "upstream": "MIT",
+    "ownFiles": "MIT"
+   },
+   "topics": [
+    "vibe-modding",
+    "modjolt-mod",
+    "svgomg-mod"
+   ],
+   "maintenance": {
+    "lastChecked": "2026-12-13",
+    "touchedFiles": 3,
+    "risk": "low: SVGOMG changes rarely; untagged main"
+   },
+   "evidence": "cold: ModJoltCold/modjolt-cold/mod-svgomg-remove-data-attrs",
+   "environments": {
+    "macos": "supported in ModJolt's Linux VM on a Mac (opt-in, needs Lima and `modjolt vm setup`): VERIFIED (Linux VM on this Mac) with 0.4.0-rc.3, approval given by the maintainers' test harness",
+    "linux": "verified in a Debian 13 VM (maintainers, not real hardware)",
+    "buildNote": "Node.js 22. Builds the app before its checks.",
+    "vmDate": "2026-12-13"
+   },
+   "readyToUse": true
+  },
+  {
+   "id": "model-links",
+   "repo": "modjolt/swagger-ui-model-links",
+   "path": "model-links",
+   "status": "published",
+   "app": "swagger-api/swagger-ui",
+   "benefit": "Deep links to schemas in Swagger UI: a URL per schema and a jump icon next to every $ref type.",
+   "requests": [
+    "https://github.com/swagger-api/swagger-ui/issues/1369"
+   ],
+   "pins": [
+    {
+     "commit": "984415d500ba685a844f035e3c1453b09efcefdc",
+     "upstream": "v5.36.0",
+     "verified": "2026-12-13",
+     "supported": true,
+     "node": "22"
+    }
+   ],
+   "requires": [],
+   "license": {
+    "upstream": "Apache-2.0",
+    "ownFiles": "MIT"
+   },
+   "topics": [
+    "vibe-modding",
+    "modjolt-mod",
+    "swagger-ui-mod"
+   ],
+   "maintenance": {
+    "lastChecked": "2026-12-13",
+    "touchedFiles": 11,
+    "risk": "medium: deep-linking plugin and model components"
+   },
+   "evidence": "cold: ModJoltCold/modjolt-cold/mod-swagger-ui-model-links",
+   "environments": {
+    "macos": "not supported in 0.4.0-rc.2: browser checks of someone else's mods are refused on macOS",
+    "linux": "known issue: in a Debian 13 VM, `npm ci` (npm 10.9) says Swagger UI v5.36.0's own lock file is out of sync, so it stops before the mod",
+    "buildNote": "Node.js 22. Builds the app before its checks. Same Swagger UI v5.36.0 whose `npm ci` failed in the Debian 13 VM for example-placeholders; its build uses BSD `sed -i \"\"` (not exercised on Linux)."
+   },
+   "readyToUse": false
+  },
+  {
+   "id": "status-ping-chart",
+   "repo": "modjolt/uptime-kuma-status-ping-chart",
+   "path": "status-ping-chart",
+   "status": "published",
+   "app": "louislam/uptime-kuma",
+   "benefit": "Opt-in ping charts on Uptime Kuma status pages, with a public endpoint limited to the page's monitors.",
+   "requests": [
+    "https://github.com/louislam/uptime-kuma/issues/637"
+   ],
+   "pins": [
+    {
+     "commit": "c6bb68c8d55395ac972d607ad12fd17b2f67845e",
+     "upstream": "2.5.13",
+     "verified": "2026-12-13",
+     "supported": true,
+     "node": "22"
+    }
+   ],
+   "requires": [],
+   "license": {
+    "upstream": "MIT",
+    "ownFiles": "MIT"
+   },
+   "topics": [
+    "vibe-modding",
+    "modjolt-mod",
+    "uptime-kuma-mod"
+   ],
+   "maintenance": {
+    "lastChecked": "2026-12-13",
+    "touchedFiles": 8,
+    "risk": "medium: DB migration and a public endpoint; upstream PR #7905 may land"
+   },
+   "community": "no reply: Uptime Kuma's AGENTS.md and maintainer ban AI-written comments",
+   "evidence": "cold: ModJoltCold/modjolt-cold/mod-uptime-kuma-status-ping-chart",
+   "environments": {
+    "macos": "not supported in 0.4.0-rc.2: browser checks of someone else's mods are refused on macOS",
+    "linux": "verified in a Debian 13 VM (maintainers, not real hardware) with the released 0.4.0-rc.3: its native sqlite3 build uses Node.js headers prefetched against a pinned hash",
+    "buildNote": "Node.js 22. Builds the app before its checks. Needs a C/C++ compiler and Python 3 for its native sqlite3 build (Debian/Ubuntu: `sudo apt install build-essential python3`); without one the install stops."
+   },
+   "readyToUse": true
+  },
+  {
+   "id": "delay",
+   "repo": "modjolt/json-server-delay",
+   "path": "delay",
+   "status": "published",
+   "app": "typicode/json-server",
+   "benefit": "A `--delay` option (in milliseconds) for json-server v1, removed upstream, to test front ends against a slow API.",
+   "requests": [
+    "https://github.com/typicode/json-server/issues/1545",
+    "https://github.com/typicode/json-server/issues/1534"
+   ],
+   "pins": [
+    {
+     "commit": "9f611c38fc6241fb3a274f8b84bf1296a15449e3",
+     "upstream": "v1.0.0-beta.15",
+     "verified": "2026-12-13",
+     "supported": true,
+     "node": "22"
+    }
+   ],
+   "requires": [],
+   "license": {
+    "upstream": "MIT",
+    "ownFiles": "MIT"
+   },
+   "topics": [
+    "vibe-modding",
+    "modjolt-mod",
+    "json-server-mod"
+   ],
+   "maintenance": {
+    "lastChecked": "2026-12-13",
+    "touchedFiles": 3,
+    "risk": "low: main has no commits after beta.15; upstream removed the option on purpose"
+   },
+   "community": "replied once: R15",
+   "evidence": "cold: ModJoltCold/modjolt-cold/mod-json-server-delay",
+   "environments": {
+    "macos": "supported (no browser checks; pnpm 10 or 11)",
+    "linux": "verified in a Debian 13 VM (maintainers, not real hardware)",
+    "buildNote": "Node.js 22. pnpm: on macOS use pnpm 10 or 11 (pnpm 12 cannot install isolated). Builds the app before its checks."
+   },
+   "readyToUse": true
+  },
+  {
+   "id": "zstd",
+   "repo": "modjolt/cyberchef-zstd",
+   "path": "zstd",
+   "status": "published",
+   "app": "gchq/CyberChef",
+   "benefit": "Zstd Compress and Decompress operations in CyberChef, with Detect File Type and Magic support.",
+   "requests": [
+    "https://github.com/gchq/CyberChef/issues/1470"
+   ],
+   "pins": [
+    {
+     "commit": "4afc8047f7ecf95ba297b16d09f7a257c0434023",
+     "upstream": "v11.7.0",
+     "verified": "2026-12-13",
+     "supported": true,
+     "node": "24"
+    }
+   ],
+   "requires": [],
+   "license": {
+    "upstream": "Apache-2.0",
+    "ownFiles": "MIT"
+   },
+   "topics": [
+    "vibe-modding",
+    "modjolt-mod",
+    "cyberchef-mod"
+   ],
+   "maintenance": {
+    "lastChecked": "2026-12-13",
+    "touchedFiles": 9,
+    "risk": "medium: adds an npm dependency; upstream PR #2373 may land"
+   },
+   "community": "replied once: R16",
+   "evidence": "cold: ModJoltCold/modjolt-cold/mod-cyberchef-zstd",
+   "environments": {
+    "macos": "not supported in 0.4.0-rc.2: browser checks of someone else's mods are refused on macOS",
+    "linux": "not yet verified on Linux: the no-network install-scripts step of 0.4.0-rc.2's isolated install fails in a Debian 13 VM: chromedriver's install script downloads its binary",
+    "buildNote": "Node.js 24 (CyberChef's own requirement). Builds the app before its checks."
+   },
+   "readyToUse": false
+  },
+  {
+   "id": "tensor-heatmap",
+   "repo": "modjolt/netron-tensor-heatmap",
+   "path": "tensor-heatmap",
+   "status": "published",
+   "app": "lutzroeder/netron",
+   "benefit": "See a weight tensor as a colour heatmap under its values in Netron's sidebar.",
+   "requests": [
+    "https://github.com/lutzroeder/netron/issues/65"
+   ],
+   "pins": [
+    {
+     "commit": "d8085f4bded30b18dea93c634ae960d5685998de",
+     "upstream": "v9.4.0",
+     "verified": "2026-12-13",
+     "supported": true,
+     "node": "22"
+    }
+   ],
+   "requires": [],
+   "license": {
+    "upstream": "MIT",
+    "ownFiles": "MIT"
+   },
+   "topics": [
+    "vibe-modding",
+    "modjolt-mod",
+    "netron-mod"
+   ],
+   "maintenance": {
+    "lastChecked": "2026-12-13",
+    "touchedFiles": 2,
+    "risk": "medium: Netron releases near-daily; view.js changes often"
+   },
+   "community": "replied once: R17",
+   "evidence": "cold: ModJoltCold/modjolt-cold/mod-netron-tensor-heatmap",
+   "environments": {
+    "macos": "not supported in 0.4.0-rc.2: browser checks of someone else's mods are refused on macOS",
+    "linux": "not yet verified on Linux: in a Debian 13 VM, 0.4.0-rc.2's isolated install (npm ci, then npm install --no-package-lock) failed without an error message",
+    "buildNote": "Node.js 22. Builds the app before its checks."
+   },
+   "readyToUse": false
+  },
+  {
+   "id": "default-background",
+   "repo": "modjolt/revealjs-default-background",
+   "path": "default-background",
+   "status": "published",
+   "app": "hakimel/reveal.js",
+   "benefit": "One default background on .slides for every slide in reveal.js; a slide's own background still wins.",
+   "requests": [
+    "https://github.com/hakimel/reveal.js/issues/1227"
+   ],
+   "pins": [
+    {
+     "commit": "4e6c3cc891eec5d57024b8873ec45ae3be43c334",
+     "upstream": "6.0.2",
+     "verified": "2026-12-13",
+     "supported": true,
+     "node": "22"
+    }
+   ],
+   "requires": [],
+   "license": {
+    "upstream": "MIT",
+    "ownFiles": "MIT"
+   },
+   "topics": [
+    "vibe-modding",
+    "modjolt-mod",
+    "reveal-js-mod"
+   ],
+   "maintenance": {
+    "lastChecked": "2026-12-13",
+    "touchedFiles": 3,
+    "risk": "low: backgrounds controller changes rarely"
+   },
+   "community": "replied once: R18",
+   "evidence": "cold: ModJoltCold/modjolt-cold/mod-revealjs-default-background",
+   "environments": {
+    "macos": "supported in ModJolt's Linux VM on a Mac (opt-in, needs Lima and `modjolt vm setup`): VERIFIED (Linux VM on this Mac) with 0.4.0-rc.3, approval given by the maintainers' test harness",
+    "linux": "verified in a Debian 13 VM (maintainers, not real hardware)",
+    "buildNote": "Node.js 22. Builds the app before its checks.",
+    "vmDate": "2026-12-13"
+   },
+   "readyToUse": true
+  },
+  {
+   "id": "example-placeholders",
+   "repo": "modjolt/swagger-ui-example-placeholders",
+   "path": "example-placeholders",
+   "status": "published",
+   "app": "swagger-api/swagger-ui",
+   "benefit": "Parameter examples show as placeholders in Try it out instead of being sent as values; defaults still fill in.",
+   "requests": [
+    "https://github.com/swagger-api/swagger-ui/issues/5776"
+   ],
+   "pins": [
+    {
+     "commit": "f3c5249707808463086997588f5268ea676fef14",
+     "upstream": "v5.36.0",
+     "verified": "2026-12-13",
+     "supported": true,
+     "node": "22"
+    }
+   ],
+   "requires": [],
+   "license": {
+    "upstream": "Apache-2.0",
+    "ownFiles": "MIT"
+   },
+   "topics": [
+    "vibe-modding",
+    "modjolt-mod",
+    "swagger-ui-mod"
+   ],
+   "maintenance": {
+    "lastChecked": "2026-12-13",
+    "touchedFiles": 5,
+    "risk": "low: parameter-row changes occasionally"
+   },
+   "community": "replied once: R19",
+   "evidence": "cold: ModJoltCold/modjolt-cold/mod-swagger-ui-example-placeholders",
+   "environments": {
+    "macos": "not supported in 0.4.0-rc.2: browser checks of someone else's mods are refused on macOS",
+    "linux": "known issue: in a Debian 13 VM, `npm ci` (npm 10.9) says Swagger UI v5.36.0's own lock file is out of sync, so it stops before the mod",
+    "buildNote": "Node.js 22. Builds the app before its checks. Its build uses BSD `sed -i \"\"` (not exercised on Linux)."
+   },
+   "readyToUse": false
+  },
+  {
+   "id": "svg",
+   "repo": "modjolt/cyberchef-svg-render",
+   "path": "svg",
+   "status": "published",
+   "app": "gchq/CyberChef",
+   "benefit": "Render Image shows SVG safely (as an image, no scripts run), with an optional background.",
+   "requests": [
+    "https://github.com/gchq/CyberChef/issues/1393"
+   ],
+   "pins": [
+    {
+     "commit": "eff814b924442c9d34240e1b048e6427e5d5aae7",
+     "upstream": "v11.7.0",
+     "verified": "2026-12-13",
+     "supported": true,
+     "node": "24"
+    }
+   ],
+   "requires": [],
+   "license": {
+    "upstream": "Apache-2.0",
+    "ownFiles": "MIT"
+   },
+   "topics": [
+    "vibe-modding",
+    "modjolt-mod",
+    "cyberchef-mod"
+   ],
+   "maintenance": {
+    "lastChecked": "2026-12-13",
+    "touchedFiles": 2,
+    "risk": "low: RenderImage changes rarely"
+   },
+   "community": "replied once: R20",
+   "evidence": "cold: ModJoltCold/modjolt-cold/mod-cyberchef-svg-render",
+   "environments": {
+    "macos": "not supported in 0.4.0-rc.2: browser checks of someone else's mods are refused on macOS",
+    "linux": "verified in a Debian 13 VM (maintainers, not real hardware) with 0.4.0-rc.3's prefetch code (run on the pre-release branch, same code): chromedriver's download is skipped",
+    "buildNote": "Node.js 24 (its checks were recorded with 24.21.0). Builds the app before its checks."
+   },
+   "readyToUse": true
+  },
+  {
+   "id": "start-view",
+   "repo": "modjolt/attack-navigator-start-view",
+   "path": "start-view",
+   "status": "published",
+   "app": "mitre-attack/attack-navigator",
+   "benefit": "Choose ATT&CK Navigator's matrix layout from the link or config.json, and its starting theme from config.json.",
+   "requests": [
+    "https://github.com/mitre-attack/attack-navigator/issues/346",
+    "https://github.com/mitre-attack/attack-navigator/issues/418"
+   ],
+   "pins": [
+    {
+     "commit": "126427d95b21facfc9499618f195eb03f8fe1a12",
+     "upstream": "v5.3.2",
+     "verified": "2026-12-13",
+     "supported": true,
+     "node": "22"
+    }
+   ],
+   "requires": [],
+   "license": {
+    "upstream": "Apache-2.0",
+    "ownFiles": "MIT"
+   },
+   "topics": [
+    "vibe-modding",
+    "modjolt-mod",
+    "attack-navigator-mod"
+   ],
+   "maintenance": {
+    "lastChecked": "2026-12-13",
+    "touchedFiles": 7,
+    "risk": "low: main touched none of the changed files"
+   },
+   "community": "replied once: R21 (#346 only)",
+   "evidence": "cold: ModJoltCold/modjolt-cold/mod-attack-navigator-start-view",
+   "environments": {
+    "macos": "not supported in 0.4.0-rc.2: browser checks of someone else's mods are refused on macOS",
+    "linux": "not yet installable for others with 0.4.0-rc.2: its dependencies install in nav-app/; for someone else's code 0.4.0-rc.2 installs dependencies only at the app's top folder, in its two isolated steps, and no accepted install form reaches a second lock file in a subfolder (a cd, --prefix or workspace link is refused; build and checks run without network), so this needs a ModJolt change (backlog E60)",
+    "buildNote": "Node.js 22. Builds the app before its checks."
+   },
+   "readyToUse": false
+  },
+  {
+   "id": "export-image",
+   "repo": "modjolt/graphql-voyager-export-image",
+   "path": "export-image",
+   "status": "published",
+   "app": "APIs-guru/graphql-voyager",
+   "benefit": "Export GraphQL Voyager's schema graph as a self-contained SVG or a PNG at 1x/2x/4x.",
+   "requests": [
+    "https://github.com/APIs-guru/graphql-voyager/issues/62"
+   ],
+   "pins": [
+    {
+     "commit": "b44200d704ead5be5bedfcb3a9c5fb08d734b6e9",
+     "upstream": "v2.1.0",
+     "verified": "2026-12-13",
+     "supported": true,
+     "node": "22",
+     "staged": "E60: not yet published"
+    },
+    {
+     "commit": "8568a70fb82d7cea4193fcea14aea88350081b30",
+     "upstream": "v2.1.0",
+     "verified": "2026-12-13",
+     "supported": false,
+     "node": "22",
+     "reason": "install `npm ci` plus `npm pack`, refused by 0.4.0-rc.2 for someone else's code; kept so old links resolve"
+    }
+   ],
+   "requires": [],
+   "license": {
+    "upstream": "MIT",
+    "ownFiles": "MIT"
+   },
+   "topics": [
+    "vibe-modding",
+    "modjolt-mod",
+    "graphql-voyager-mod"
+   ],
+   "maintenance": {
+    "lastChecked": "2026-12-13",
+    "touchedFiles": 4,
+    "risk": "low"
+   },
+   "community": "replied once: R22",
+   "evidence": "cold: ModJoltCold/modjolt-cold/mod-graphql-voyager-export-image",
+   "environments": {
+    "macos": "not supported in 0.4.0-rc.2: browser checks of someone else's mods are refused on macOS",
+    "linux": "verified in a Debian 13 VM (2026-12-13): install `npm ci`, 2 proven, 1 guard",
+    "buildNote": "Node.js 22. Install: npm ci (the graphviz worker comes from the graphql-voyager 2.1.0 release, pinned in the lock file as graphql-voyager-release). Builds the app before its checks.",
+    "macosNote": "Linux VM run on a Mac 2026-12-13 (0.4.0-rc.3): its guard check stock-unchanged also fails on the unmodified app in the VM (zoom transform differs between runs); the check needs fixing"
+   },
+   "readyToUse": true
+  },
+  {
+   "id": "custom-data",
+   "repo": "modjolt/playground-custom-data",
+   "path": "custom-data",
+   "status": "published",
+   "app": "tensorflow/playground",
+   "benefit": "Load your own CSV or JSON points into TensorFlow Playground and train on them.",
+   "requests": [
+    "https://github.com/tensorflow/playground/issues/119"
+   ],
+   "pins": [
+    {
+     "commit": "67bd4eb6b8a4032982c32aa55485b8c3f51789d3",
+     "upstream": "02469bd",
+     "verified": "2026-12-13",
+     "supported": true,
+     "node": "22"
+    }
+   ],
+   "requires": [],
+   "license": {
+    "upstream": "Apache-2.0",
+    "ownFiles": "MIT"
+   },
+   "topics": [
+    "vibe-modding",
+    "modjolt-mod",
+    "tensorflow-playground-mod"
+   ],
+   "maintenance": {
+    "lastChecked": "2026-12-13",
+    "touchedFiles": 5,
+    "risk": "low: repo dormant"
+   },
+   "community": "replied once: R23",
+   "evidence": "cold: ModJoltCold/modjolt-cold/mod-playground-custom-data",
+   "environments": {
+    "macos": "supported in ModJolt's Linux VM on a Mac (opt-in, needs Lima and `modjolt vm setup`): VERIFIED (Linux VM on this Mac) with 0.4.0-rc.3, approval given by the maintainers' test harness",
+    "linux": "verified in a Debian 13 VM (maintainers, not real hardware)",
+    "buildNote": "Node.js 22. Builds the app before its checks.",
+    "vmDate": "2026-12-13"
+   },
+   "readyToUse": true
+  },
+  {
+   "id": "base58",
+   "repo": "modjolt/cryptii-base58",
+   "path": "base58",
+   "status": "published",
+   "app": "cryptii/cryptii",
+   "benefit": "Base58 and Base58Check encoding in cryptii, with Bitcoin, Flickr, Ripple or custom alphabets.",
+   "requests": [
+    "https://github.com/cryptii/cryptii/issues/96"
+   ],
+   "pins": [
+    {
+     "commit": "4b254a8b25700e4eaf4942e7f4d8d8ecba61345a",
+     "upstream": "v4.0.11",
+     "verified": "2026-12-13",
+     "supported": true,
+     "node": "22"
+    }
+   ],
+   "requires": [],
+   "license": {
+    "upstream": "MIT",
+    "ownFiles": "MIT"
+   },
+   "topics": [
+    "vibe-modding",
+    "modjolt-mod",
+    "cryptii-mod"
+   ],
+   "maintenance": {
+    "lastChecked": "2026-12-13",
+    "touchedFiles": 3,
+    "risk": "low: repo dormant"
+   },
+   "community": "replied once: R24",
+   "evidence": "cold: ModJoltCold/modjolt-cold/mod-cryptii-base58",
+   "environments": {
+    "macos": "supported in ModJolt's Linux VM on a Mac (opt-in, needs Lima and `modjolt vm setup`): VERIFIED (Linux VM on this Mac) with 0.4.0-rc.3, approval given by the maintainers' test harness",
+    "linux": "verified in a Debian 13 VM (maintainers, not real hardware)",
+    "buildNote": "Node.js 22. Builds the app before its checks.",
+    "vmDate": "2026-12-13"
+   },
+   "readyToUse": true
+  },
+  {
+   "id": "edit-reply",
+   "repo": "modjolt/hollama-edit-reply",
+   "path": "edit-reply",
+   "status": "published",
+   "app": "fmaclen/hollama",
+   "benefit": "Edit an assistant reply in Hollama, so later turns use the corrected text instead of the wrong answer.",
+   "requests": [
+    "https://github.com/fmaclen/hollama/issues/328"
+   ],
+   "pins": [
+    {
+     "commit": "331a23a736ca3b1b45ab614f2955270582ff4c9a",
+     "upstream": "0.39.0",
+     "verified": "2026-12-13",
+     "supported": true,
+     "node": "24"
+    }
+   ],
+   "requires": [],
+   "license": {
+    "upstream": "MIT",
+    "ownFiles": "MIT"
+   },
+   "topics": [
+    "vibe-modding",
+    "modjolt-mod",
+    "hollama-mod"
+   ],
+   "maintenance": {
+    "lastChecked": "2026-12-13",
+    "touchedFiles": 2,
+    "risk": "medium: active app, Svelte 5 components"
+   },
+   "community": "replied once: R25",
+   "evidence": "cold: ModJoltCold/modjolt-cold/mod-hollama-edit-reply",
+   "environments": {
+    "macos": "not supported in 0.4.0-rc.2: browser checks of someone else's mods are refused on macOS",
+    "linux": "not yet verified on Linux: 0.4.0-rc.2's isolated install refuses its recorded install command (npm ci plus a Paraglide warm-up), so the Debian 13 VM run stopped before its checks (before E45)",
+    "buildNote": "Node.js 24 (the app refuses Node 22). Builds the app before its checks. E45 on every system: the isolated build is refused because Paraglide writes a package.json outside the build output."
+   },
+   "readyToUse": false
+  },
+  {
+   "id": "er-not-null",
+   "repo": "modjolt/mermaid-er-not-null",
+   "path": "er-not-null",
+   "status": "published",
+   "app": "mermaid-js/mermaid",
+   "benefit": "An NN (NOT NULL) attribute key in Mermaid erDiagram, alongside PK, FK and UK.",
+   "requests": [
+    "https://github.com/mermaid-js/mermaid/issues/4429"
+   ],
+   "pins": [
+    {
+     "commit": "045de8d49f77fe8f6c408dfe2ece6c0e24d98c62",
+     "upstream": "mermaid@12.4.1",
+     "verified": "2026-12-13",
+     "supported": true,
+     "node": "22"
+    }
+   ],
+   "requires": [],
+   "license": {
+    "upstream": "MIT",
+    "ownFiles": "MIT"
+   },
+   "topics": [
+    "vibe-modding",
+    "modjolt-mod",
+    "mermaid-mod"
+   ],
+   "maintenance": {
+    "lastChecked": "2026-12-13",
+    "touchedFiles": 6,
+    "risk": "medium: develop moved to the v13 package layout"
+   },
+   "community": "replied once: R26",
+   "evidence": "cold: ModJoltCold/modjolt-cold/mod-mermaid-er-not-null",
+   "environments": {
+    "macos": "not supported in 0.4.0-rc.2: browser checks of someone else's mods are refused on macOS",
+    "linux": "not yet verified on Linux: the no-network install-scripts step of 0.4.0-rc.2's isolated install fails in a Debian 13 VM: canvas (node-gyp) needs to download Node headers",
+    "buildNote": "Node.js 22. pnpm: on macOS use pnpm 10 or 11 (pnpm 12 cannot install isolated). Builds the app before its checks."
+   },
+   "readyToUse": false
+  },
+  {
+   "id": "hook-first",
+   "repo": "modjolt/cz-cli-hook-first",
+   "path": "hook-first",
+   "status": "published",
+   "app": "commitizen/cz-cli",
+   "benefit": "Run the git pre-commit hook before the commitizen prompt, so a failing hook doesn't discard your message.",
+   "requests": [
+    "https://github.com/commitizen/cz-cli/issues/604"
+   ],
+   "pins": [
+    {
+     "commit": "2df21563772fe6d6ac61163466e44df562779b52",
+     "upstream": "v6.1.0",
+     "verified": "2026-12-13",
+     "supported": true,
+     "node": "24",
+     "staged": "E60: not yet published"
+    },
+    {
+     "commit": "3395cdecd89916a32986fca95340e5d52e083802",
+     "upstream": "v6.1.0",
+     "verified": "2026-12-13",
+     "supported": false,
+     "node": "22",
+     "reason": "recorded install `HUSKY=0 pnpm install --frozen-lockfile --config.runtime-on-fail=warn`, refused by 0.4.0-rc.2 for someone else's code (same mod content, hash 71d802eb); kept so old links resolve"
+    }
+   ],
+   "requires": [],
+   "license": {
+    "upstream": "MIT",
+    "ownFiles": "MIT"
+   },
+   "topics": [
+    "vibe-modding",
+    "modjolt-mod",
+    "commitizen-mod"
+   ],
+   "maintenance": {
+    "lastChecked": "2026-12-13",
+    "touchedFiles": 7,
+    "risk": "low: repo slow-moving"
+   },
+   "community": "replied once: R27",
+   "evidence": "cold: ModJoltCold/modjolt-cold/mod-cz-cli-hook-first",
+   "environments": {
+    "macos": "not yet verified with 0.4.0-rc.2: cz-cli v6.1.0 requires Node.js ^22.23.5, ^24.22.3 or ^26.13.1 (its devEngines stop pnpm on older Node), and no such Node was on the maintainers' Mac; with 22.22.1 the install stops with ERR_PNPM_BAD_RUNTIME_VERSION",
+    "linux": "verified in a Debian 13 VM (2026-12-13, Node.js 24.24.0): install `pnpm install --frozen-lockfile`, 1 proven, 1 guard",
+    "buildNote": "Node.js 24.22.3 or newer (or 22.23.5+, 26.13.1+): cz-cli requires it. Install: pnpm install --frozen-lockfile (ModJolt sets HUSKY=0 itself). pnpm: on macOS use pnpm 10 or 11 (pnpm 12 cannot install isolated). Builds the app before its checks."
+   },
+   "readyToUse": true
+  },
+  {
+   "id": "code-wrap-default",
+   "repo": "modjolt/docusaurus-code-wrap-default",
+   "path": "code-wrap-default",
+   "status": "published",
+   "app": "facebook/docusaurus",
+   "benefit": "A site-wide option to wrap Docusaurus code blocks by default, keeping the per-block toggle.",
+   "requests": [
+    "https://github.com/facebook/docusaurus/issues/7875"
+   ],
+   "pins": [
+    {
+     "commit": "2870a47ad650b9445bd00010ca99f6beab677bbc",
+     "upstream": "v3.10.2",
+     "verified": "2026-12-13",
+     "supported": true,
+     "node": "22"
+    }
+   ],
+   "requires": [],
+   "license": {
+    "upstream": "MIT (docs CC BY 4.0)",
+    "ownFiles": "MIT"
+   },
+   "topics": [
+    "vibe-modding",
+    "modjolt-mod",
+    "docusaurus-mod"
+   ],
+   "maintenance": {
+    "lastChecked": "2026-12-13",
+    "touchedFiles": 11,
+    "risk": "medium: upstream PR #9349 may revive"
+   },
+   "community": "no reply: repo requires human-submitted, reviewed messages (AGENTS.md)",
+   "evidence": "cold: ModJoltCold/modjolt-cold/mod-docusaurus-code-wrap-default",
+   "environments": {
+    "macos": "not supported in 0.4.0-rc.2: browser checks of someone else's mods are refused on macOS",
+    "linux": "not yet verified on Linux: the Debian 13 VM had no yarn (lab setup), so its install did not run",
+    "buildNote": "Node.js 22. Yarn. Builds the app before its checks."
+   },
+   "readyToUse": false
+  },
+  {
+   "id": "changelog-links",
+   "repo": "modjolt/npm-check-updates-changelog-links",
+   "path": "changelog-links",
+   "status": "published",
+   "app": "raineorshine/npm-check-updates",
+   "benefit": "Changelog or release-notes links for each package npm-check-updates wants to upgrade.",
+   "requests": [
+    "https://github.com/raineorshine/npm-check-updates/issues/570"
+   ],
+   "pins": [
+    {
+     "commit": "1634665d18f1ba2fa8681c3a5e3e4b03b2d9396c",
+     "upstream": "v23.1.1",
+     "verified": "2026-12-13",
+     "supported": true,
+     "node": "24"
+    }
+   ],
+   "requires": [],
+   "license": {
+    "upstream": "Apache-2.0",
+    "ownFiles": "MIT"
+   },
+   "topics": [
+    "vibe-modding",
+    "modjolt-mod",
+    "npm-check-updates-mod"
+   ],
+   "maintenance": {
+    "lastChecked": "2026-12-13",
+    "touchedFiles": 8,
+    "risk": "medium: active repo, frequent releases"
+   },
+   "community": "replied once: R28",
+   "evidence": "cold: ModJoltCold/modjolt-cold/mod-npm-check-updates-changelog-links",
+   "environments": {
+    "macos": "supported (no browser checks)",
+    "linux": "verified in a Debian 13 VM (maintainers, not real hardware)",
+    "buildNote": "Node.js 24 (the app refuses Node 22). Builds the app before its checks."
+   },
+   "readyToUse": true
+  },
+  {
+   "id": "watch",
+   "repo": "modjolt/mermaid-cli-watch",
+   "path": "watch",
+   "status": "published",
+   "app": "mermaid-js/mermaid-cli",
+   "benefit": "mmdc --watch: re-render a Mermaid diagram every time the input file is saved.",
+   "requests": [
+    "https://github.com/mermaid-js/mermaid-cli/issues/930",
+    "https://github.com/mermaid-js/mermaid-cli/issues/1011"
+   ],
+   "pins": [
+    {
+     "commit": "30fef55bbd8464fbe3ca3b7dc6e8c49819121fe8",
+     "upstream": "12.2.0",
+     "verified": "2026-12-13",
+     "supported": true,
+     "node": "22"
+    }
+   ],
+   "requires": [],
+   "license": {
+    "upstream": "MIT",
+    "ownFiles": "MIT"
+   },
+   "topics": [
+    "vibe-modding",
+    "modjolt-mod",
+    "mermaid-cli-mod"
+   ],
+   "maintenance": {
+    "lastChecked": "2026-12-13",
+    "touchedFiles": 3,
+    "risk": "low: single-file change"
+   },
+   "community": "replied once: R29",
+   "evidence": "cold: ModJoltCold/modjolt-cold/mod-mermaid-cli-watch",
+   "environments": {
+    "macos": "supported in ModJolt's Linux VM on a Mac (opt-in, needs Lima and `modjolt vm setup`): VERIFIED (Linux VM on this Mac) with 0.4.0-rc.3, approval given by the maintainers' test harness",
+    "linux": "verified in a Debian 13 VM (maintainers, not real hardware)",
+    "buildNote": "Node.js 22. Builds the app before its checks.",
+    "vmDate": "2026-12-13"
+   },
+   "readyToUse": true
+  },
+  {
+   "id": "lock-icon",
+   "repo": "modjolt/swagger-ui-lock-icon",
+   "path": "lock-icon",
+   "status": "published",
+   "app": "swagger-api/swagger-ui",
+   "benefit": "Swagger UI padlocks closed until you authorize, open after, like a real lock.",
+   "requests": [
+    "https://github.com/swagger-api/swagger-ui/issues/4402"
+   ],
+   "pins": [
+    {
+     "commit": "370642c12a4fb78a8740e31b36dc0d7b3f14890f",
+     "upstream": "v5.36.0",
+     "verified": "2026-12-13",
+     "supported": true,
+     "node": "22"
+    }
+   ],
+   "requires": [],
+   "license": {
+    "upstream": "Apache-2.0",
+    "ownFiles": "MIT"
+   },
+   "topics": [
+    "vibe-modding",
+    "modjolt-mod",
+    "swagger-ui-mod"
+   ],
+   "maintenance": {
+    "lastChecked": "2026-12-13",
+    "touchedFiles": 3,
+    "risk": "low: two small render functions; retire if upstream replaces the padlock"
+   },
+   "evidence": "cold: ModJoltCold/modjolt-cold/mod-swagger-ui-lock-icon",
+   "environments": {
+    "macos": "not supported in 0.4.0-rc.2: browser checks of someone else's mods are refused on macOS",
+    "linux": "known issue: in a Debian 13 VM, `npm ci` (npm 10.9) says Swagger UI v5.36.0's own lock file is out of sync, so it stops before the mod",
+    "buildNote": "Node.js 22. Builds the app before its checks. Same Swagger UI v5.36.0 whose `npm ci` failed in the Debian 13 VM for example-placeholders; its build uses BSD `sed -i \"\"` (not exercised on Linux)."
+   },
+   "readyToUse": false
+  },
+  {
+   "id": "pyproject",
+   "repo": "modjolt/pyenv-pyproject",
+   "path": "pyproject",
+   "status": "published",
+   "app": "pyenv/pyenv",
+   "benefit": "pyenv picks the Python version from pyproject.toml requires-python when a project has no .python-version (opt-in).",
+   "requests": [
+    "https://github.com/pyenv/pyenv/issues/1233"
+   ],
+   "pins": [
+    {
+     "commit": "686e582a12feda02aa734bc4a311f36f35c1ca6c",
+     "upstream": "v2.9.0",
+     "verified": "2026-12-13",
+     "supported": true,
+     "node": "none (bash)"
+    }
+   ],
+   "requires": [],
+   "license": {
+    "upstream": "MIT",
+    "ownFiles": "MIT"
+   },
+   "topics": [
+    "vibe-modding",
+    "modjolt-mod",
+    "pyenv-mod"
+   ],
+   "maintenance": {
+    "lastChecked": "2026-12-13",
+    "touchedFiles": 3,
+    "risk": "low: two small hooks in the version-file fallback; retire when upstream #3673 plus selection lands"
+   },
+   "community": "replied once on pyenv#1233 (2026-12-13)",
+   "evidence": "cold: ModJoltCold/modjolt-cold/mod-pyenv-pyproject",
+   "environments": {
+    "macos": "supported (no browser), verified on macOS with 0.4.0-rc.2",
+    "linux": "not yet verified on Linux",
+    "buildNote": "No install or build step: pyenv is plain bash. Set `PYENV_PYPROJECT=1` in your shell to opt in."
+   },
+   "readyToUse": true
+  },
+  {
+   "id": "config-file",
+   "repo": "modjolt/fd-config-file",
+   "path": "config-file",
+   "status": "published",
+   "app": "sharkdp/fd",
+   "benefit": "fd reads default options from a config file named by FD_CONFIG_PATH (opt-in); the command line wins and --no-config skips it.",
+   "requests": [
+    "https://github.com/sharkdp/fd/issues/362"
+   ],
+   "pins": [
+    {
+     "commit": "0d329d16b89a003c6cc9065f20d5a593281bf5ea",
+     "upstream": "v10.5.2",
+     "verified": "2026-12-14",
+     "supported": true,
+     "node": "none (Rust)"
+    }
+   ],
+   "requires": [],
+   "license": {
+    "upstream": "MIT OR Apache-2.0",
+    "ownFiles": "MIT"
+   },
+   "topics": [
+    "vibe-modding",
+    "modjolt-mod",
+    "fd-mod"
+   ],
+   "maintenance": {
+    "lastChecked": "2026-12-14",
+    "risk": "low: opt-in, reads one file only when FD_CONFIG_PATH is set"
+   },
+   "community": "none (fd's contributing rules forbid an AI-written maintainer comment)",
+   "evidence": "Cursor field run 2026-12-14 on 0.4.0-rc.3: save VERIFIED in 17s on macOS; recipient import on a fresh checkout stops at approval (MOD-QUEUE/fd-config-file.md)",
+   "environments": {
+    "macos": "supported (no browser), verified on macOS with 0.4.0-rc.3",
+    "linux": "not yet verified on Linux",
+    "buildNote": "Builds fd with Cargo (Rust toolchain needed). Set `FD_CONFIG_PATH` to a file with one option per line to opt in."
+   },
+   "readyToUse": true
+  }
+ ],
+ "featured": [
+  "status-ping-chart",
+  "tensor-heatmap",
+  "zstd",
+  "delay",
+  "oauth-scopes",
+  "crows-foot"
+ ]
+}

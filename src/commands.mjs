@@ -98,6 +98,7 @@ function resolveRef(root, remote, ref) {
   throw new ApexError(`"${ref}" is not a version or branch of this app.`, 'modjolt update   (the latest release)');
 }
 
+let lastNotes = [];
 function createProject(root, { remote, url, app, base }) {
   const a = adir(root);
   fs.mkdirSync(path.join(a, 'mods'), { recursive: true });
@@ -106,7 +107,7 @@ function createProject(root, { remote, url, app, base }) {
   const exclude = path.join(root, '.git', 'info', 'exclude');
   fs.mkdirSync(path.dirname(exclude), { recursive: true });
   fs.appendFileSync(exclude, ['', '# modjolt', '.apex/', ''].join('\n'));
-  writeProjectAgentFiles(root); // lists its notes in the same exclude file
+  lastNotes = writeProjectAgentFiles(root); // lists its notes in the same exclude file
   const cfg = {
     version: 1, app, upstream: { remote, url }, base, order: [], open: null,
     commands: guessCommands(root), live: null,
@@ -118,11 +119,13 @@ function createProject(root, { remote, url, app, base }) {
 export async function get(a, out) {
   const target = a._[0];
   if (!target) throw new ApexError('Say which app.', 'modjolt get <github-url | owner/repo | app name>');
+  // the mod this copy is for, when import (run outside a copy) sent the person here: the next step imports it
+  const forRef = typeof a.for === 'string' && /^[\w@%+=:,./~-][\w@%+=:,./~#-]*$/.test(a.for) ? a.for : null;
   const t = await resolveTarget(target);
   const dir = path.resolve(a.dir || path.join(apexHome(), t.name));
   if (fs.existsSync(path.join(dir, '.apex', 'apex.json'))) {
     out.lines.push(`"${t.name}" is already set up at ${dir}`);
-    out.next = `cd ${dir} && modjolt status`;
+    out.next = forRef ? `cd ${dir}   then: modjolt import ${forRef}` : `cd ${dir} && modjolt status`;
     return;
   }
   if (fs.existsSync(dir) && fs.readdirSync(dir).length) {
@@ -138,12 +141,16 @@ export async function get(a, out) {
   const base = want ? resolveRef(dir, 'origin', want) : latestRelease(dir, 'origin');
   git(dir, ['checkout', '-q', '-B', LIVE, base.sha]);
   const cfg = createProject(dir, { remote: 'origin', url: t.url, app: t.app, base });
+  const notes = lastNotes;
   out.lines.push(`✓ ${t.app} is ready at ${dir}   (version ${base.ref}, ${secs(Date.now() - t0)})`);
   { const rs = releases(dir); if (rs.length > 1) out.lines.push(`  releases, newest first: ${rs.join(', ')}   (another one: modjolt update <version>, before the first mod)`); }
   if (t.about) out.lines.push(`  found by name: ${t.app}  ${t.about}. If the user meant another app: delete that folder and run modjolt get <owner/repo>.`);
-  out.lines.push('  ModJolt keeps its records in .apex/ and added agent instructions (AGENTS.md, .claude/, .cursor/) where the app had none; none of that is part of the app.');
+  out.lines.push(`  ModJolt keeps its records in .apex/ and added agent instructions (${notes.length ? notes.join(', ') : 'none needed'}) where the app had none; none of that is part of the app.`);
   describeCommands(cfg, out);
-  out.next = `cd ${dir}   then: ${cfg.commands.install ? 'modjolt install   (once), then ' : ''}for each change the user wants: modjolt new <mod-name> "<what they asked for>"`;
+  const inst = cfg.commands.install ? 'modjolt install   (once), then ' : '';
+  out.next = forRef
+    ? `cd ${dir}   then: ${inst}modjolt import ${forRef}`
+    : `cd ${dir}   then: ${inst}to use a published mod: modjolt find "<what they want>" (or modjolt import <its ref>); to make a new change: modjolt new <mod-name> "<what they asked for>"`;
 }
 
 const COMMAND_USES = {

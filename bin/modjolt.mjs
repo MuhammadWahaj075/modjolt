@@ -53,7 +53,7 @@ const HELP = `modjolt — the features you want in open-source apps you use, mad
 
 Agents: read "modjolt guide" once before the first command. Every command ends with a NEXT: line. Add --json for machine output.`;
 
-const VALUE_FLAGS = new Set(['dir', 'ref', 'on', 'mod', 'reason', 'timeout', 'to', 'note', 'as', 'author', 'url', 'app', 'title', 'repo', 'confirm', 'publish', 'into', 'format', 'match']);
+const VALUE_FLAGS = new Set(['dir', 'ref', 'on', 'mod', 'reason', 'timeout', 'to', 'note', 'as', 'author', 'url', 'app', 'title', 'repo', 'confirm', 'publish', 'into', 'format', 'match', 'for']);
 const FLAGS = new Set([...VALUE_FLAGS, 'json', 'net', 'all', 'tar', 'accept', 'fresh', 'remote', 'help', 'h', 'keep-install', 'link', 'overlay', 'pin', 'off', 'replace', 'preview', 'private', 'license-checked', 'executable', 'file']);
 
 function parse(argv) {

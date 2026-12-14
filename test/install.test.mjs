@@ -131,7 +131,8 @@ test('upgrade from a version before the rename: its own apex command, skill, not
   assert.match(fs.readFileSync(path.join(home, '.claude/skills/modjolt/SKILL.md'), 'utf8'), /^---\nname: modjolt/);
   // the notes ModJolt wrote in the app folder now carry the new names (the app's own AGENTS.md untouched)
   assert.ok(!fs.existsSync(oldNote), 'the old-named note is replaced');
-  assert.match(fs.readFileSync(path.join(app, '.cursor/rules/modjolt.mdc'), 'utf8'), /customised with ModJolt/);
+  // no Cursor on this machine: the Cursor rule ModJolt wrote earlier is not renamed but taken away (F-C007)
+  assert.ok(!fs.existsSync(path.join(app, '.cursor')), 'no Cursor rule for someone who does not use Cursor');
   assert.ok(!fs.existsSync(path.join(app, '.git')), 'no git folder is made in a folder that is not a repository');
   // the apps folder stays where the existing apps and approvals are
   const h = spawnSync(process.execPath, ['-e', `import(${JSON.stringify(path.join(home, '.local/share/modjolt/current/src/project.mjs'))}).then((m) => console.log(m.apexHome()))`], { env: { ...r.env }, encoding: 'utf8' });

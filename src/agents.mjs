@@ -105,6 +105,11 @@ export function writeProjectAgentFiles(root) {
       try { if (ours(fs.readFileSync(f, 'utf8'))) { fs.rmSync(f); pruneEmpty(root, f); } } catch { /* not there */ }
       continue;
     }
+    // a Cursor rule only for someone who uses Cursor; one ModJolt wrote earlier (with its mark) goes
+    if (rel.startsWith('.cursor/') && !usesCursor(root)) {
+      try { if (ours(fs.readFileSync(f, 'utf8'))) { fs.rmSync(f); pruneEmpty(root, f); } } catch { /* not there */ }
+      continue;
+    }
     if (fs.existsSync(f) && !ours(fs.readFileSync(f, 'utf8'))) continue; // the app's own file
     if (git(root, ['ls-files', '--error-unmatch', rel], { ok: true }).code === 0) continue;
     fs.mkdirSync(path.dirname(f), { recursive: true });
@@ -122,6 +127,21 @@ export function writeProjectAgentFiles(root) {
     if (missing.length) { fs.mkdirSync(path.dirname(ex), { recursive: true }); fs.appendFileSync(ex, `${cur && !cur.endsWith('\n') ? '\n' : ''}${missing.join('\n')}\n`); }
   } catch { /* not a plain git folder: nothing to list */ }
   return written;
+}
+
+/** The person uses Cursor: ~/.cursor exists, or the app folder has a .cursor/ with anything ModJolt did not write. */
+export function usesCursor(root) {
+  if (fs.existsSync(path.join(os.homedir(), '.cursor'))) return true;
+  const own = (d) => {
+    let es;
+    try { es = fs.readdirSync(d, { withFileTypes: true }); } catch { return false; }
+    return es.some((e) => {
+      const p = path.join(d, e.name);
+      if (e.isDirectory()) return own(p);
+      try { return !ours(fs.readFileSync(p, 'utf8')); } catch { return true; }
+    });
+  };
+  return own(path.join(root, '.cursor'));
 }
 
 /** Empty folders left by a removed note, up to (not including) root. */
@@ -220,7 +240,7 @@ export async function setup(a, out) {
   if (run('/bin/sh', ['-c', 'command -v corepack || command -v yarn']).code !== 0) out.lines.push('  ! neither Corepack nor yarn was found (Node 25 and later no longer include Corepack): apps that use yarn, such as Excalidraw, cannot be installed. Node 20, 22 or 24 includes it.');
   if (done.length) out.lines.push('✓ These agents now know ModJolt:', ...done.map((d) => `  ${d}`));
   else out.lines.push('No known agent settings folder was found on this machine.');
-  out.lines.push('  Cursor and other agents: every ModJolt project carries its own instructions (AGENTS.md and a Cursor rule),');
+  out.lines.push(`  Other agents: every ModJolt project carries its own instructions (AGENTS.md${has('.cursor') ? ', and a Cursor rule since Cursor is used here' : ''}),`);
   out.lines.push(`  and any agent can read the guide with: ${apexCommand()} guide`);
   out.next = 'ask your agent, in any folder: "use ModJolt to give me <app> with <the change you want>"';
 }

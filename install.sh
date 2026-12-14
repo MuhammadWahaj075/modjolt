@@ -62,7 +62,7 @@ else
   TMP="$DATA/.incoming-$$"
   rm -rf "$TMP"
   mkdir -p "$TMP"
-  for f in bin src skill examples spec docs package.json README.md LICENSE NOTICE SECURITY.md CHANGELOG.md CONTRIBUTING.md install.sh; do
+  for f in bin src skill examples spec docs catalog.json package.json README.md LICENSE NOTICE SECURITY.md CHANGELOG.md CONTRIBUTING.md install.sh; do
     [ -e "$HERE/$f" ] && cp -R "$HERE/$f" "$TMP/"
   done
   mv "$TMP" "$DATA/$DIR"

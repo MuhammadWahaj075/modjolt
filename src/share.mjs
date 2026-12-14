@@ -13,6 +13,7 @@ import { ApexError, git, listFiles, printable, readJson, run, sha256, writeJson 
 import {
   DEPENDENCY_FILE, ID_RE, adir, apexHome, checkId, findRoot, loadCfg, loadMod, modDir, ownContentHash, readIntent, requireRoot, saveCfg, saveMod, unreviewed,
 } from './project.mjs';
+import { byName, catalogMods, describe as describeCatalogMod } from './catalog.mjs';
 import { approveStep, isApproved, lockedChanges, modState, overlayPlansWaiting, proofOf, unsettledLines } from './checks.mjs';
 import { IMAGE as VM_IMAGE, LABEL as VM_LABEL, vmReady } from './vm.mjs';
 import { SIMULATION, agentContext, approvalOf, approvedHash, overlayPlanApproved, recordApprovals, recordOverlayPlanApprovals } from './trust.mjs';
@@ -106,6 +107,8 @@ function exportable(root, cfg, id, { author, title } = {}) {
 }
 // a value as one shell word, for a command printed to copy
 const shq = (v) => (/^[\w@%+=:,./~-]+$/.test(String(v)) ? String(v) : `'${String(v).replace(/'/g, `'\\''`)}'`);
+// an address as a shell word: a '#' inside a word starts no comment, so a pinned folder needs no quotes
+const shRef = (v) => (/^[\w@%+=:,./~-][\w@%+=:,./~#-]*$/.test(String(v)) ? String(v) : shq(v));
 // a version command naming a folder on this machine does not travel (the pattern and pin go with it)
 const publicOverlay = (spec) => (spec.version && privateIn(spec.version) ? (({ version, versionMatch, pins, ...rest }) => rest)(spec) : spec);
 // an app fetched from a folder on this machine travels by its name only
@@ -354,10 +357,13 @@ const isBundled = (src) => {
   if (typeof src === 'string' && !fs.existsSync(src) && !/^[a-z+]+:\/\//.test(src) && bundledExamples().includes(src)) return true;
   try { return fs.realpathSync(src).startsWith(fs.realpathSync(BUNDLED) + path.sep); } catch { return false; }
 };
+const catalogRef = (name) => { const m = byName(name); return `https://github.com/${m.repo}/tree/${m.pins.find((p) => p.supported).commit}/${m.path}`.replace(/\/$/, ''); };
 export const bundledExamples = () => { try { return fs.readdirSync(BUNDLED).filter((d) => fs.existsSync(path.join(BUNDLED, d, 'mod.json'))); } catch { return []; } };
 
 function fetchSource(root, src0) {
   let src = src0;
+  // a mod from the official catalog, by its name: its exact pinned address
+  if (!fs.existsSync(src) && !/^[a-z+]+:\/\//.test(src) && !bundledExamples().includes(path.basename(src)) && byName(src)) src = catalogRef(src);
   let pinned = null;
   if (!fs.existsSync(src) && !/^[a-z+]+:\/\//.test(src) && bundledExamples().includes(path.basename(src))) src = path.join(BUNDLED, path.basename(src));
   const inbox = root ? path.join(adir(root), 'inbox') : path.join(os.tmpdir(), 'modjolt-inbox');
@@ -414,7 +420,42 @@ function fetchSource(root, src0) {
   } else {
     throw new ApexError(`Cannot find "${src}".`, 'modjolt import <folder | file.tgz | git URL | https://…/mod.tgz>');
   }
-  return { work, pinned };
+  // a repository or folder whose root is not a mod: the one mod inside it (one or two levels down)
+  let note = null;
+  const top = path.join(work, 'src');
+  if (fs.existsSync(top) && !isModDir(top)) {
+    const inner = innerMods(top);
+    const refTo = (rel) => (pinned ? (/^https:\/\/github\.com\/[^/]+\/[^/]+\/tree\//.test(pinned) || pinned.includes('#') ? `${pinned}/${rel}` : `${pinned}#${rel}`) : path.join(path.resolve(src), rel));
+    if (inner.length === 1) {
+      const rel = inner[0];
+      const tmp = path.join(work, 'inner');
+      fs.renameSync(path.join(top, rel), tmp);
+      fs.rmSync(top, { recursive: true, force: true });
+      fs.renameSync(tmp, top);
+      pinned = pinned ? refTo(rel) : null;
+      note = `  ${src0} has no mod at its root; it holds one mod, in its folder ${rel}/, which is what was read.${pinned ? ` Its exact address: ${pinned}` : ''}`;
+    } else if (inner.length > 1) {
+      throw new ApexError(`${src0} has no mod at its root; it holds ${inner.length} mods. Import the one the user wants, by its exact address:\n${inner.slice(0, 20).map((rel) => `  modjolt import ${refTo(rel)}`).join('\n')}`, 'ask the user which one they want (nothing was added)');
+    }
+  }
+  return { work, pinned, note };
+}
+
+const isModDir = (d) => fs.existsSync(path.join(d, 'mod.json')) || (fs.existsSync(path.join(d, 'apex.json')) && fs.existsSync(path.join(d, 'mods')));
+/** Folders one or two levels below dir that are a mod or a set of mods (relative paths, sorted). */
+function innerMods(dir) {
+  const found = [];
+  const walk = (d, rel, depth) => {
+    let es = [];
+    try { es = fs.readdirSync(d, { withFileTypes: true }); } catch { return; }
+    for (const e of es.filter((x) => x.isDirectory() && !x.name.startsWith('.') && x.name !== 'node_modules').sort((x, y) => (x.name < y.name ? -1 : 1))) {
+      const r = rel ? `${rel}/${e.name}` : e.name;
+      if (isModDir(path.join(d, e.name))) found.push(r);
+      else if (depth < 2) walk(path.join(d, e.name), r, depth + 1);
+    }
+  };
+  walk(dir, '', 1);
+  return found;
 }
 
 // An archive is checked before anything is unpacked: its size once uncompressed, and every
@@ -669,14 +710,18 @@ function printReview(out, v, flags, intent, base) {
 
 export async function importCmd(a, out) {
   if (!a._[0]) {
-    out.lines.push('Give a folder, a .tgz, a git URL, or the name of an example that comes with ModJolt:');
-    for (const n of bundledExamples()) {
-      const m = readJson(path.join(BUNDLED, n, 'mod.json'), {});
-      out.lines.push(`  ${n.padEnd(30)} ${m.title || ''}`);
-      out.lines.push(`  ${''.padEnd(30)} modjolt get ${m.app} ${m.base?.ref || ''}   then inside that folder: modjolt install && modjolt import ${n}`);
-    }
-    out.next = 'modjolt import <folder | file.tgz | git URL | example name>';
+    const ready = catalogMods().filter((m) => m.readyToUse);
+    out.lines.push(ready.length ? `Published mods ready to use (the official catalog shipped with this release; ${ready.length}), each with its exact pinned address:` : 'This install has no catalog of published mods.');
+    for (const m of ready) out.lines.push(...describeCatalogMod(m));
+    out.lines.push('Also accepted: a folder, a .tgz, or a git URL (a repository whose mod is in a folder is fine: import finds it).');
+    out.next = ready.length ? 'show the user the mods that fit what they asked for; if one fits and they want it: modjolt import <its ref, exactly as printed> (or its name). Outside a copy of the app, that prints the app and version to get first.' : 'modjolt import <folder | file.tgz | git URL>';
     return;
+  }
+  // a catalog mod by name (its id or its repository): said, and then the pinned address is used everywhere
+  if (!fs.existsSync(a._[0]) && !/^[a-z+]+:\/\//.test(a._[0]) && !bundledExamples().includes(path.basename(a._[0])) && byName(a._[0])) {
+    const ref = catalogRef(a._[0]);
+    out.lines.push(`"${a._[0]}" is the catalog mod ${byName(a._[0]).id} (${byName(a._[0]).repo}): ${ref}`);
+    a._[0] = ref;
   }
   if (!findRoot() && a._[0] && !fs.existsSync(a._[0]) && bundledExamples().includes(path.basename(a._[0]))) a._[0] = path.join(BUNDLED, path.basename(a._[0]));
   if (!findRoot() && a._[0] && fs.existsSync(a._[0]) && fs.statSync(a._[0]).isDirectory()) {
@@ -684,11 +729,12 @@ export async function importCmd(a, out) {
     const pack = readJson(path.join(a._[0], 'apex.json'), null) || readJson(path.join(a._[0], 'mod.json'), null);
     const app = pack?.app || pack?.origin?.app;
     const ref = pack?.base?.ref || pack?.madeOn?.ref;
-    if (app) throw new ApexError(`This export is for ${app}${ref ? ` ${ref}` : ''}, and this folder is not a ModJolt copy of it.`, `modjolt get ${app}${ref ? ` ${ref}` : ''}   then, inside the folder it prints: modjolt install && modjolt import ${a._[0].startsWith(BUNDLED) ? path.basename(a._[0]) : path.resolve(a._[0])}`);
+    if (app) throw new ApexError(`This export is for ${app}${ref ? ` ${ref}` : ''}, and this folder is not a ModJolt copy of it.`, (() => { const w = shRef(a._[0].startsWith(BUNDLED) ? path.basename(a._[0]) : path.resolve(a._[0])); return `modjolt get ${app}${ref ? ` ${ref}` : ''} --for ${w}   then, inside the folder it prints: modjolt install && modjolt import ${w}`; })());
   }
   if (!findRoot()) {
     // arriving with only a link: say which app and version it is for, and the one way forward
-    const { work, pinned } = fetchSource(null, a._[0]);
+    const { work, pinned, note } = fetchSource(null, a._[0]);
+    if (note) out.lines.push(note);
     try {
       const found = locate(work);
       const first = found.pack || readJson(path.join(found.mods[found.mods.length - 1], 'mod.json'), {});
@@ -698,7 +744,7 @@ export async function importCmd(a, out) {
       const name = String(app).split('/').pop().replace(/\.git$/, '');
       out.lines.push(`This mod is for ${app}${ref ? ` ${ref}` : ''}: "${first.title || first.id || 'a mod'}".`);
       out.lines.push(`  It has not been run or added; first a copy of the app is needed.${pinned ? ` (fetched from commit ${pinned.match(/[0-9a-f]{40}/)?.[0]?.slice(0, 12) || ''})` : ''}`);
-      out.next = `modjolt get ${app}${ref ? ` ${ref}` : ''}   then, inside the folder it prints (…/${name}): modjolt install && modjolt import ${src}`;
+      out.next = `modjolt get ${app}${ref ? ` ${ref}` : ''} --for ${shRef(src)}   then, inside the folder it prints (…/${name}): modjolt install && modjolt import ${shRef(src)}`;
       out.code = 2;
       return;
     } finally { fs.rmSync(work, { recursive: true, force: true }); }
@@ -718,8 +764,9 @@ export async function importCmd(a, out) {
   const stage = (source, depth, pin = null) => {
     if (depth > 5) throw new ApexError('The mods depend on each other too deeply.');
     if (++fetched > 20) throw new ApexError('Refused: the mods name too many dependencies.');
-    const { work, pinned } = fetchSource(root, source);
+    const { work, pinned, note } = fetchSource(root, source);
     cleanup.push(work);
+    if (note) out.lines.push(note);
     const found = locate(work);
     // A whole set-up records how its author installs, tests and starts the app.
     // Test and start commands are taken over when this copy has none. The install

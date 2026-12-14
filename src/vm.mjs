@@ -366,7 +366,7 @@ export async function vm(a, out) {
     step('start', d.start(BASE));
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'modjolt-vm-'));
     try {
-      step('pack ModJolt', run('/usr/bin/tar', ['-czf', path.join(tmp, 'modjolt.tgz'), '-C', MJ_ROOT, ...['bin', 'src', 'skill', 'examples', 'spec', 'package.json', 'LICENSE', 'NOTICE'].filter((f) => fs.existsSync(path.join(MJ_ROOT, f)))], { env: TAR_ENV }));
+      step('pack ModJolt', run('/usr/bin/tar', ['-czf', path.join(tmp, 'modjolt.tgz'), '-C', MJ_ROOT, ...['bin', 'src', 'skill', 'examples', 'spec', 'catalog.json', 'package.json', 'LICENSE', 'NOTICE'].filter((f) => fs.existsSync(path.join(MJ_ROOT, f)))], { env: TAR_ENV }));
       step('prepare', d.shell(BASE, ['mkdir', '-p', '/tmp/mjvm']));
       for (const f of [path.join(HERE, 'vm', 'provision.sh'), path.join(HERE, 'vm', 'egress.nft'), path.join(tmp, 'modjolt.tgz')]) step(`copy ${path.basename(f)}`, d.copyIn(BASE, f, `/tmp/mjvm/${path.basename(f)}`));
     } finally { fs.rmSync(tmp, { recursive: true, force: true }); }

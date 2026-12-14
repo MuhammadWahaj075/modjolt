@@ -1,0 +1,68 @@
+// The official catalog, shipped with this release (catalog.json, copied in by scripts/sync-catalog.sh):
+// the published mods, each with its repository, its folder and the commit it is pinned to.
+// Read offline; it is the first place `find` and `import` look.
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const FILE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'catalog.json');
+
+/** The catalog's mods with a usable pin, or [] when this install has no catalog. */
+export function catalogMods(file = process.env.MODJOLT_CATALOG || FILE) {
+  let d;
+  try { d = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return []; }
+  if (!d || d.format !== 1 || !Array.isArray(d.mods)) return [];
+  return d.mods.filter((m) => m && /^[a-z0-9][a-z0-9-]*$/.test(m.id || '') && /^[\w.-]+\/[\w.-]+$/.test(m.repo || '') && typeof m.path === 'string' && pinOf(m));
+}
+
+/** The supported pin (the first one marked supported). */
+export const pinOf = (m) => (Array.isArray(m.pins) ? m.pins.find((p) => p && p.supported && /^[0-9a-f]{40}$/.test(p.commit || '')) : null);
+
+/** The exact address `modjolt import` takes: the repository, pinned to the commit, and the mod's folder. */
+export const refOf = (m) => `https://github.com/${m.repo}/tree/${pinOf(m).commit}/${m.path}`.replace(/\/$/, '');
+
+const OS = process.platform === 'darwin' ? 'macos' : process.platform === 'linux' ? 'linux' : process.platform;
+const OS_NAME = { macos: 'macOS', linux: 'Linux' }[OS] || OS;
+
+/** Ready to use on this system: marked ready, and this system's note does not say "not". */
+export function readyHere(m) {
+  const env = m.environments && m.environments[OS];
+  return !!m.readyToUse && typeof env === 'string' && !/^not\b/i.test(env.trim());
+}
+
+/** Short lines describing one catalog mod: what it is, the app version, readiness here, and the import. */
+export function describe(m) {
+  const pin = pinOf(m);
+  return [
+    `  - ${m.id}   for ${m.app}${pin.upstream ? ` ${pin.upstream}` : ''}   ready on ${OS_NAME}: ${readyHere(m) ? 'yes' : 'no'}${readyHere(m) ? '' : ` (${String(m.environments?.[OS] || 'not verified here').slice(0, 100)})`}`,
+    `      ${String(m.benefit || '').replace(/\s+/g, ' ').slice(0, 160)}`,
+    `      ref: ${refOf(m)}`,
+    `      modjolt import ${refOf(m)}`,
+  ];
+}
+
+/** A catalog mod named by its id, its repository (owner/repo) or the repository's name. */
+export function byName(name) {
+  const n = String(name || '').toLowerCase().replace(/^https:\/\/github\.com\//, '').replace(/\/$/, '');
+  if (!n || n.includes(' ')) return null;
+  const all = catalogMods();
+  return all.find((m) => m.id === n) || all.find((m) => m.repo.toLowerCase() === n || m.repo.split('/')[1].toLowerCase() === n) || null;
+}
+
+const STOP = new Set(['a', 'an', 'the', 'my', 'me', 'i', 'to', 'for', 'in', 'of', 'and', 'or', 'with', 'when', 'want', 'it', 'is', 'on', 'from', 'by', 'that', 'this', 'mod', 'modjolt']);
+const words = (s) => String(s || '').toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 0);
+
+/** Simple word matching over id, repository, app, benefit and topics; best first. */
+export function searchCatalog(query, { app = '' } = {}) {
+  const q = [...new Set(words(query).filter((w) => !STOP.has(w)))];
+  if (!q.length) return [];
+  const need = Math.max(1, Math.ceil(q.length * 0.6));
+  const hits = [];
+  for (const m of catalogMods()) {
+    if (app && m.app.toLowerCase() !== app.toLowerCase()) continue;
+    const hay = new Set(words([m.id, m.repo, m.app, m.benefit, ...(m.topics || []).filter((t) => !['vibe-modding', 'modjolt-mod'].includes(t))].join(' ')));
+    const score = q.filter((t) => hay.has(t) || (t.length >= 4 && [...hay].some((h) => h.startsWith(t)))).length;
+    if (score >= need) hits.push({ m, score: score + (readyHere(m) ? 0.5 : 0) });
+  }
+  return hits.sort((x, y) => y.score - x.score).map((h) => h.m);
+}

@@ -30,6 +30,7 @@
     "src",
     "skill",
     "examples",
+    "catalog.json",
     "spec",
     "docs",
     "README.md",

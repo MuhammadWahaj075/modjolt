@@ -5,7 +5,7 @@ Each example changes someone else's app. Its code change (`patch.diff`, `patches
 | Example | App | App licence |
 |---|---|---|
 | prettier-html-void-no-slash | prettier/prettier | MIT |
-| fd-config-file | sharkdp/fd | MIT or Apache-2.0 |
+| example-fd-config-file | sharkdp/fd | MIT or Apache-2.0 |
 | gotify-message-retention | gotify/server | MIT |
 | omarchy-global-workspaces | omacom/omarchy | MIT |
 

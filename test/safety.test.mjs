@@ -664,7 +664,8 @@ test('find: candidates only, never installed; a private app is never searched; n
   assert.match(r2.out, /not a public GitHub project/);
   // search down: the direct link path is named
   const down = spawnSync('node', [BIN, 'find', 'x', '--app', 'a/b'], { cwd: TMP, env: { ...process.env, MODJOLT_SEARCH_URL: 'file:///nonexistent.json' }, encoding: 'utf8' });
-  assert.match(down.stdout, /search unavailable/);
+  assert.match(down.stdout, /online search failed/);
+  assert.doesNotMatch(down.stdout, /NEXT:.*modjolt new/);
   fs.writeFileSync(res, JSON.stringify({ items: [] }));
   assert.match(run(TMP, 'find', 'x', '--app', 'a/b').out, /does not mean none exists/);
 });

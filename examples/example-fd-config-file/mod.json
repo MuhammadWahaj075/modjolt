@@ -1,6 +1,6 @@
 {
   "apexMod": 1,
-  "id": "config-file",
+  "id": "example-config-file",
   "title": "I always want fd to include hidden files and follow symlinks",
   "app": "sharkdp/fd",
   "base": {
