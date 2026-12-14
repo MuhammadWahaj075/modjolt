@@ -1,4 +1,4 @@
-<!-- ModJolt public landing page. The FEATURED_MODS and CATALOG blocks are generated from the catalog (render-catalog.py); the VERIFIED_INSTALL request is the pyenv one verified on macOS with 0.4.0-rc.2 (2026-12-13); do not put a browser-check mod back in that block until a Mac can finish it. Positioning: docs/brand (hero, signature visual, demo) are made by positioning.py from real verification screenshots. -->
+<!-- ModJolt public landing page. The FEATURED_MODS and CATALOG blocks are generated from the catalog (render-catalog.py); the VERIFIED_INSTALL request is the pyenv one verified on macOS (2026-12-13); install text names no version or hash: the plugin is pinned to the release by its marketplace, and the CLI-only request reads the release's own published SHA-256 file (scripts/check-release-docs.sh enforces this); do not put a browser-check mod back in that block until a Mac can finish it. Positioning: docs/brand (hero, signature visual, demo) are made by positioning.py from real verification screenshots. -->
 <p align="center">
   <img src="docs/brand/landing/hero.png" alt="ModJolt, vibe modding. Make the feature. Keep the change. Don't rebuild it. Make it yours. Shown: real screenshots of Uptime Kuma, Swagger UI and drawDB, each with a ModJolt mod." width="100%">
 </p>
@@ -188,33 +188,35 @@ Pick a mod from the [gallery](#real-requests-working-solutions) or the [catalog]
 
 **The pictures above are real.** A card that says **macOS: yes** finishes on a Mac the same way pyenv does. A card that says **macOS: yes (VM)** needs one extra step: install Lima yourself (`brew install lima`), then `modjolt vm setup` once (about 0.4 GB, about 3.5 minutes). Those checks then run in ModJolt's Linux VM and are labelled **VERIFIED (Linux VM on this Mac)**, never as native macOS. Nobody outside the project has completed that VM path yet. Without Lima, that import stops after your approval and `modjolt abort` leaves the mod out. A card that says **macOS: no** is not a Mac install. Linux support is verified in virtual machines only, not on real hardware or a desktop. Details: [docs/PLATFORMS.md](docs/PLATFORMS.md).
 
-**What you need:** Claude Code, Node.js 22 (not 25), git, and the GitHub CLI (`gh`, signed in to any GitHub account, so the release can be verified). There is no ModJolt account. A few hundred MB for the pyenv request. On Linux, bubblewrap, and Chromium from your distribution for browser checks. WSL2 and Windows are not supported. **Time for pyenv:** under half a minute to the approval prompt on an Apple silicon Mac, then however long you spend reading the change, then about 40 seconds of checks.
+**What you need:** Claude Code, Node.js 22 (20 or newer; 25 is not supported), and git. There is no ModJolt account. A few hundred MB for the pyenv request. On Linux, bubblewrap, and Chromium from your distribution for browser checks. WSL2 and Windows are not supported. **Time for pyenv:** under half a minute to the approval prompt on an Apple silicon Mac, then however long you spend reading the change, then about 40 seconds of checks.
 
-**Already in Claude Code?** Add the workflow with no directory listing and no extra account:
+**1. Install ModJolt in Claude Code** (once). Type:
 
 ```text
-/plugin install modjolt --marketplace modjolt/plugin
+/plugin install modjolt --marketplace modjolt/modjolt
 ```
 
-That installs instructions from [modjolt/plugin](https://github.com/modjolt/plugin). It does not install the `modjolt` command, and it does not download an app. The request below still does, and you still approve the mod yourself.
+That is the whole install: one plugin brings ModJolt's skill and its `modjolt` command, pinned to the current release. If Node.js is missing or too old, Claude tells you what to install.
+
+**2. Paste this request:**
 
 <!-- VERIFIED_INSTALL:BEGIN -->
 ```text
-Give me pyenv/pyenv with this exact mod: https://github.com/modjolt/pyenv-pyproject/tree/686e582a12feda02aa734bc4a311f36f35c1ca6c/pyproject and nothing else. If ModJolt is not installed, get it only from its official release https://github.com/modjolt/modjolt/releases/tag/v0.4.0-rc.4 and, before installing, verify the release and asset attestations with gh and check that the archive's SHA-256 is 0157dd5af28eb511f6777d3ef3fb35b0e6e86d9928a8ddb3c059999b18410053. Use a fresh copy of the pyenv version the mod names. Show me what the mods change and stop for my own approval before any third-party code runs. Then open the working app. Stop if any verification fails.
+Give me pyenv/pyenv with this exact mod: https://github.com/modjolt/pyenv-pyproject/tree/686e582a12feda02aa734bc4a311f36f35c1ca6c/pyproject and nothing else. Use ModJolt from the Claude Code plugin. Use a fresh copy of the pyenv version the mod names. Show me what the mod changes and stop for my own approval before any third-party code runs. Then show me it working.
 ```
 
-Your agent verifies and installs ModJolt, downloads pyenv v2.9.0 into a new folder, fetches this mod, and shows you what it changes. **You approve it yourself, in your own Terminal window.** Nothing in the mod runs before that. Then the checks run. With `PYENV_PYPROJECT=1`, `pyenv version` names the Python it picked from `pyproject.toml`. Without that variable, pyenv behaves as it does today. `.python-version` still wins.
+Claude downloads pyenv v2.9.0 into a new folder, fetches this mod, and shows you what it changes. **You approve it yourself, in your own Terminal window.** Nothing in the mod runs before that. Then the checks run. With `PYENV_PYPROJECT=1`, `pyenv version` names the Python it picked from `pyproject.toml`. Without that variable, pyenv behaves as it does today. `.python-version` still wins.
 
-**Using the [Claude Code plugin](#claude-code-plugin)?** Then ModJolt is already installed and the request skips that part. **Want a different mod?** Every mod's page has its own copy-paste request, pinned to that exact mod. Want only ModJolt? Use the [install-only request](docs/QUICKSTART.md#install-only). New to this? The [step-by-step first-time guide](docs/QUICKSTART.md) walks through every screen.
+**Want a different mod?** Every mod's page has its own copy-paste request, pinned to that exact mod. Want only ModJolt? Step 1 is all it takes (CLI-only install: [QUICKSTART](docs/QUICKSTART.md#install-only)). New to this? The [step-by-step first-time guide](docs/QUICKSTART.md) walks through every screen.
 
 <details>
 <summary><strong>What you need, and how long it takes</strong></summary>
 
 <br>
 
-**Tested on:** this mod's checks passed on the maintainers' Apple silicon Mac on 2026-12-13. This page installs ModJolt 0.4.0-rc.3. The clean-home timing that day was macOS 27.2, Node.js 22.22.1, git, and `gh` signed in. This mod is not yet verified on Linux. Chrome is not used. Node 25 and newer are not supported. Intel Macs, Linux on real hardware, Windows, WSL2 and other coding agents are not tested. ModJolt itself is free; your AI agent may have its own subscription or usage costs.
+**Tested on:** this mod's checks passed on the maintainers' Apple silicon Mac on 2026-12-13. The clean-home timing that day was macOS 27.2, Node.js 22.22.1 and git. This mod is not yet verified on Linux. Chrome is not used. Node 25 and newer are not supported. Intel Macs, Linux on real hardware, Windows, WSL2 and other coding agents are not tested. ModJolt itself is free; your AI agent may have its own subscription or usage costs.
 
-**Time:** under half a minute from a clean home to the approval prompt (download and verify the release, install ModJolt, fetch pyenv v2.9.0). The import then stops and prints `modjolt approve pyproject`. The checks themselves took about 40 seconds when timed on the published patch (5 seconds for the new behaviour, 32 seconds to confirm 346 existing commands stay unchanged). You still read the three changed files and approve them yourself; that approval is not timed and cannot be skipped.
+**Time:** under half a minute from a clean home to the approval prompt (fetch pyenv v2.9.0 and the mod). The import then stops and prints `modjolt approve pyproject`. The checks themselves took about 40 seconds when timed on the published patch (5 seconds for the new behaviour, 32 seconds to confirm 346 existing commands stay unchanged). You still read the three changed files and approve them yourself; that approval is not timed and cannot be skipped.
 
 > **Excalidraw 0.18.0 is affected by [GHSA-39h7-pwv7-rc3x](https://github.com/excalidraw/excalidraw/security/advisories/GHSA-39h7-pwv7-rc3x), fixed in 0.18.1.** Earlier links to the grid mods (commits `4b01d47` and `486f63e`) were made on 0.18.0 and are kept only so old links keep resolving: don't use them for new copies. The README inside the v0.3.0-rc.18 release still shows the old link: use this page, or the README of a newer release.
 
@@ -227,13 +229,13 @@ Your agent verifies and installs ModJolt, downloads pyenv v2.9.0 into a new fold
 
 You don't need an existing mod or anyone's permission. Two steps in Claude Code, with the same setup as [above](#before-you-start).
 
-<a name="claude-code-plugin"></a>**1. Install the ModJolt plugin** (recommended). In Claude Code, type:
+<a name="claude-code-plugin"></a>**1. Install the ModJolt plugin**, if you haven't. In Claude Code, type:
 
 ```text
 /plugin install modjolt --marketplace modjolt/modjolt
 ```
 
-That is the whole install: the plugin brings ModJolt's skill and its `modjolt` command. It needs Node.js 20 or newer and git; if Node.js is missing, Claude tells you what to install. From then on you just ask Claude, as in step 2. (Installed it earlier from `modjolt/plugin`? That also works; it is the older name.)
+From then on you just ask Claude, as in step 2. (Installed it earlier from `modjolt/plugin`? That keeps working and now brings the same plugin; nothing to change.)
 
 **Early access, what has not been checked yet:** the plugin was installed and its `modjolt` command run with Claude Code's own plugin tools in a clean configuration, but no signed-in, live Claude Code conversation has been tested yet. Approvals in our tests were given by a labelled test harness, not by a person: acceptance by a real user is still pending. The claude.ai plugin directory refuses plugins that ship a `bin/` folder, so this plugin is installed from GitHub as above, not from that directory. We have not yet measured ModJolt against asking Claude Code to change an app directly.
 
@@ -245,7 +247,7 @@ That is the whole install: the plugin brings ModJolt's skill and its `modjolt` c
 Without the plugin, for the `modjolt` command in your own terminal or for other agents: install from the release with its `install.sh`. In Claude Code, this request does it with the same release checks as the request above:
 
 ```text
-Install ModJolt from its official release https://github.com/modjolt/modjolt/releases/tag/v0.4.0-rc.4 and, before installing, verify the release and the downloaded file with gh (gh release verify v0.4.0-rc.4 -R modjolt/modjolt, then gh release verify-asset v0.4.0-rc.4 <the file> -R modjolt/modjolt) and check the file against the release's published SHA-256 file. Stop if any check fails. Don't change my shell profile; tell me if a PATH change is needed.
+Install ModJolt from its latest official release https://github.com/modjolt/modjolt/releases/latest and, before installing, verify the release and the downloaded file with gh (gh release verify <its tag> -R modjolt/modjolt, then gh release verify-asset <its tag> <the file> -R modjolt/modjolt) and check the file against the release's own published SHA-256 file (`modjolt-<version>.tar.gz.sha256` on the release page), not a hash copied from anywhere else. Stop if any check fails. Don't change my shell profile; tell me if a PATH change is needed.
 ```
 
 </details>

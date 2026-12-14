@@ -131,3 +131,22 @@ test('a CLI install next to the Claude Code plugin writes no second skill', asyn
   fs.writeFileSync(path.join(d, 'plugins', 'installed_plugins.json'), JSON.stringify({ version: 2, plugins: { 'modjolt@modjolt': [{}] } }));
   assert.equal(claudeHasPlugin(d), true);
 });
+
+test('F-C011: release onboarding names one install, this version only, and no copied SHA-256', () => {
+  const chk = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'scripts', 'check-release-docs.mjs');
+  const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+  const ok = spawnSync(process.execPath, [chk, root], { encoding: 'utf8' });
+  assert.equal(ok.status, 0, ok.stderr);
+  // a copy with the faults F-C011 found is refused, naming each
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'mj-docs-'));
+  for (const f of ['package.json', '.claude-plugin/plugin.json', '.claude-plugin/marketplace.json', 'docs/QUICKSTART.md', 'README.md']) {
+    fs.mkdirSync(path.dirname(path.join(d, f)), { recursive: true });
+    fs.copyFileSync(path.join(root, f), path.join(d, f));
+  }
+  fs.appendFileSync(path.join(d, 'README.md'), '\n/plugin install modjolt --marketplace modjolt/plugin\nverify that the SHA-256 is ' + '0157dd5af28eb511f6777d3ef3fb35b0e6e86d9928a8ddb3c059999b18410053' + '\nThis page installs ModJolt 0.4.0-rc.3.\n');
+  const r = spawnSync(process.execPath, [chk, d], { encoding: 'utf8' });
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /modjolt\/plugin/);
+  assert.match(r.stderr, /SHA-256 in onboarding/);
+  assert.match(r.stderr, /names ModJolt 0\.4\.0-rc\.3/);
+});

@@ -9,6 +9,7 @@ OUT="${1:-dist}"
 NAME="modjolt-$VERSION"
 [ -z "$(git status --porcelain)" ] || { echo "✗ uncommitted changes: commit first, so the archive is exactly a commit" >&2; exit 1; }
 sh scripts/gen-plugin.sh --check >&2 || exit 1
+node scripts/check-release-docs.mjs >&2 || exit 1
 COMMIT=$(git rev-parse HEAD)
 STAGE=$(mktemp -d)
 mkdir "$STAGE/$NAME"

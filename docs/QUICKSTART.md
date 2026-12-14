@@ -31,18 +31,16 @@ Then install ModJolt as a Claude Code plugin (recommended; once per machine). Ty
 /plugin install modjolt --marketplace modjolt/modjolt
 ```
 
-The plugin brings ModJolt's skill and its `modjolt` command; nothing else to set up. If Node.js is missing or too old, Claude says so and what to install. (`modjolt/plugin` also works; it is the older name.)
+The plugin brings ModJolt's skill and its `modjolt` command; nothing else to set up. If Node.js is missing or too old, Claude says so and what to install. (Installed it earlier from `modjolt/plugin`? That keeps working and brings the same plugin.)
 
 ## 2. Paste the request
 
 Paste the request from the page of the mod you want (each mod's page has its own), or the one in the [README](../README.md#try-a-mod), and press Return. Claude Code asks your permission before it runs commands; read what it wants to run and allow it.
 
-It will (with the plugin installed, it skips steps 1 and 2):
+It will:
 
-1. download ModJolt from its official GitHub release, check GitHub's attestations for the release and the file, and check the file's SHA-256 against the value in the request (stop if any of them fails),
-2. install it for your user only (no password, nothing outside your home folder),
-3. download the app version the mod names into a new folder (normally `~/modjolt/<app>`; it never reuses a folder that has other things in it). This pyenv request has no install or build step,
-4. fetch the mod and **show you what it changes**, then stop. (A mod that builds on another one fetches that one too. This pyenv mod does not.)
+1. download the app version the mod names into a new folder (normally `~/modjolt/<app>`; it never reuses a folder that has other things in it). This pyenv request has no install or build step,
+2. fetch the mod and **show you what it changes**, then stop. (A mod that builds on another one fetches that one too. This pyenv mod does not.)
 
 ## 3. Approve it yourself, in your own Terminal window
 
@@ -95,7 +93,7 @@ In Claude Code, the plugin is all you need: `/plugin install modjolt --marketpla
 **CLI only / other agents (advanced):** to install the `modjolt` command for your own terminal or for other agents, from the release with its `install.sh`, paste this into Claude Code:
 
 ```text
-Install ModJolt from its official release https://github.com/modjolt/modjolt/releases/tag/v0.4.0-rc.4 and, before installing, verify the release and the downloaded file with gh (gh release verify v0.4.0-rc.4 -R modjolt/modjolt, then gh release verify-asset v0.4.0-rc.4 <the file> -R modjolt/modjolt) and check the file against the release's published SHA-256 file. Stop if any check fails. Don't change my shell profile; tell me if a PATH change is needed.
+Install ModJolt from its latest official release https://github.com/modjolt/modjolt/releases/latest and, before installing, verify the release and the downloaded file with gh (gh release verify <its tag> -R modjolt/modjolt, then gh release verify-asset <its tag> <the file> -R modjolt/modjolt) and check the file against the release's own published SHA-256 file (`modjolt-<version>.tar.gz.sha256` on the release page), not a hash copied from anywhere else. Stop if any check fails. Don't change my shell profile; tell me if a PATH change is needed.
 ```
 
 If anyone gives you a ModJolt link from somewhere else, check that it really is `github.com/modjolt/modjolt` before you use it. An attestation shows the file came from that release; it doesn't make the code safe.

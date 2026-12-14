@@ -4,6 +4,8 @@
 
 Claude Code first: the main repository is the Claude Code plugin (`/plugin install modjolt --marketplace modjolt/modjolt`), with one skill and the `modjolt` command; discovery finds published mods and hands back their exact pinned import; field-reported fixes (F-E002, F-E003, F-E006, F-E007, F-E009, F-E010, F-C001 to F-C010), each with a regression test. Built from candidate 0.4.0-rc.4-cand.9 with only the version changed; cand.8 was accepted by an independent re-test (CONDITIONAL GO) and the cand.9 delta re-tested on its own.
 
+The landing page and guide give one install, the plugin (`/plugin install modjolt --marketplace modjolt/modjolt`), and name no release version or SHA-256: the plugin is pinned to the release commit by the marketplace, and the CLI-only request uses the release's own `.sha256` file and GitHub attestations. `scripts/check-release-docs.mjs` (run by `scripts/release.sh`) refuses a release whose onboarding names another version, a copied hash or the `modjolt/plugin` install (F-C011).
+
 **Known limitations (early access):** no signed-in, live Claude Code conversation has been tested; approvals in tests were a labelled harness, so acceptance by a real user is pending; the claude.ai directory refuses plugins with `bin/`, so install from GitHub; no measured comparison against plain Claude Code yet; Linux results come from a Debian 13 VM, not real hardware.
 
 
