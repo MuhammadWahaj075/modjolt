@@ -23,7 +23,7 @@ import { ApexError, git, listFiles, printable, readJson, run, sha256, writeJson 
 import { agentContext, markPublishApprovalUsed, publishApproval, recordPublishApproval, SIMULATION } from './trust.mjs';
 import { adir, checkId, loadCfg, requireRoot } from './project.mjs';
 import { requireNoOp } from './stack.mjs';
-import { exportCmd, hashOfDir } from './share.mjs';
+import { PUBLISHING, exportCmd, hashOfDir } from './share.mjs';
 import { anonymouslyPublic, ghRepoOf, hasMarkers, mergeReadme, unrelatedFiles } from './package.mjs';
 import { BRAND } from './brand.mjs';
 
@@ -71,7 +71,7 @@ async function exportInto(id, dest, { author, title, url, footer = true, ownLice
   // always a fresh folder: a file the mod no longer has must never be published from an earlier export
   fs.rmSync(dest, { recursive: true, force: true });
   const sub = { lines: [], next: null, code: 0 };
-  await exportCmd({ _: [id, dest], ...(author ? { author } : {}), ...(title ? { title } : {}), ...(url ? { url } : {}), ...(footer ? {} : { 'no-footer': true }), ...(ownLicense ? { 'own-license': ownLicense } : {}) }, sub);
+  await exportCmd({ _: [id, dest], ...(author ? { author } : {}), ...(title ? { title } : {}), ...(url ? { url } : {}), ...(footer ? {} : { 'no-footer': true }), ...(ownLicense ? { 'own-license': ownLicense } : {}), [PUBLISHING]: true }, sub);
   if (sub.code !== 0) {
     const e = new ApexError(`Not published: the export was refused.\n${sub.lines.join('\n')}`, sub.next || 'fix the mod, then ask again', 2);
     throw e;

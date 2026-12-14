@@ -205,7 +205,8 @@ export function addedDeps(root, cfg, id) {
  * the region, the optional "Made with ModJolt" line. A later export or publish replaces only the region. Always
  * community (or a mod on this machine), never official; verification only as a check record of four fields.
  */
-export function modReadme(meta, intent, { url, review: flags = [], license, evidence = [], deps: added = [], node, footer = true, ownLicense, basedOn = null } = {}) {
+export const PUBLISHING = Symbol('publishing');
+export function modReadme(meta, intent, { url, review: flags = [], license, evidence = [], deps: added = [], node, footer = true, ownLicense, basedOn = null, publishing = false } = {}) {
   // Node, npm and install-script text only for an app that has them (a pure shell app has none: F-E007)
   const install = typeof meta.setup?.install === 'string' ? meta.setup.install : '';
   const nodeApp = node ?? (/\b(npm|npx|pnpm|yarn|corepack|bun)\b/.test(install) || (meta.files || []).some((f) => /(^|\/)package\.json$/.test(f)));
@@ -226,7 +227,8 @@ export function modReadme(meta, intent, { url, review: flags = [], license, evid
 
   // the title, then the creator's name first, then what it is (never official, never "verified by the author")
   P.push(`# ${appShown}: ${unmark(meta.title || meta.id).replace(/\n/g, ' ')}`, '', `**${author || 'Author not named'}**`, '');
-  P.push(local && !url ? `A mod on this machine. Not published. Not reviewed by ${BRAND.product}.` : `${COMMUNITY} Not endorsed by ${appName}.`);
+  const onThisMachine = local && !url && !publishing;
+  P.push(onThisMachine ? `A mod on this machine. Not published. Not reviewed by ${BRAND.product}.` : `${COMMUNITY} Not endorsed by ${appName}.`);
   if (basedOn) P.push('', `Based on the official ${BRAND.product} mod [${basedOn.repo}](${basedOn.url}) at \`${basedOn.pin}\`. This page and its package are not official.`);
   if (!verified) P.push('', `**Not verified:** ${notVerifiedWhy(ev.state)}.`);
   else if (!rec.exact) P.push('', `**Not checked on this exact code${rec.legacy ? ' (no check record with its own date)' : ''}.**`);
@@ -251,7 +253,7 @@ export function modReadme(meta, intent, { url, review: flags = [], license, evid
     P.push('**2.** There is no link to paste. The request appears when the mod is published. Until then this copy is the mod.', '', `To run it yourself: approve it in your own terminal, then \`${BRAND.command} use\`.`, '');
   }
   P.push(`Nothing from the mod runs until you approve it in your own terminal. ${testedNode()}.`, '');
-  if (!url) P.push('## Share', '', `Nothing is sent until you approve a publish plan in your own terminal. The repository would be under your GitHub account. The description would not call it an official ${BRAND.product} mod.`, '');
+  if (!url && !publishing) P.push('## Share', '', `Nothing is sent until you approve a publish plan in your own terminal. The repository would be under your GitHub account. The description would not call it an official ${BRAND.product} mod.`, '');
 
   // Where it runs, and what was checked: the runtime apart from where the checks ran
   const vm = rec.env?.where === 'linux-vm';
@@ -394,7 +396,7 @@ function writeMod(root, cfg, id, dest, opts) {
   let deps = [];
   try { deps = addedDeps(root, cfg, id); } catch { /* the mod's commit is not on this branch: the files say it */ }
   const basedOn = officialOrigin(loadMod(root, id));
-  fs.writeFileSync(path.join(dest, 'README.md'), modReadme(meta, intent, { url: opts.url, review: review(v), license, evidence, deps, node: fs.existsSync(path.join(root, 'package.json')) || undefined, footer: opts.footer !== false, ownLicense, basedOn }));
+  fs.writeFileSync(path.join(dest, 'README.md'), modReadme(meta, intent, { url: opts.url, review: review(v), license, evidence, deps, node: fs.existsSync(path.join(root, 'package.json')) || undefined, footer: opts.footer !== false, ownLicense, basedOn, publishing: !!opts.publishing }));
   return { ...meta, evidenceFiles: evidence, staleEvidence: sel.stale };
 }
 /**
@@ -505,6 +507,8 @@ export async function exportCmd(a, out) {
   const opts = {
     author: typeof a.author === 'string' ? a.author.slice(0, 100) : undefined, url: typeof a.url === 'string' ? a.url : undefined, title: typeof a.title === 'string' && !all ? a.title.slice(0, 120) : undefined,
     footer: !a['no-footer'], ownLicense: typeof a['own-license'] === 'string' ? a['own-license'] : undefined,
+    // set by modjolt publish (never a command-line flag): the page goes to GitHub, so it is never "a mod on this machine"
+    publishing: a[PUBLISHING] === true,
   };
   let made = null;
   if (all) {
@@ -580,7 +584,7 @@ export async function exportCmd(a, out) {
   if (made) {
     const ev = made.evidence || {};
     const rec = recordOf(made);
-    out.lines.push(`  page: README.md, by ${made.author || 'an unnamed author (add --author "<name>")'}; a community mod, not reviewed by ${BRAND.product}. ${!verifiedState(ev.state) ? `Not verified: ${notVerifiedWhy(ev.state)}.` : rec.exact ? `Check record: ${recordText(rec, made)}.` : `Not checked on this exact code: the page says so (run ${BRAND.command} check ${id}, then export again, for a dated check record).`}`);
+    out.lines.push(`  page: README.md, by ${made.author || 'an unnamed author (add --author "<name>")'}; ${/^[\w.-]+\/[\w.-]+$/.test(String(made.app || '')) || opts.publishing ? 'a community mod' : 'a mod on this machine (its app has no public address)'}, not reviewed by ${BRAND.product}. ${!verifiedState(ev.state) ? `Not verified: ${notVerifiedWhy(ev.state)}.` : rec.exact ? `Check record: ${recordText(rec, made)}` : `Not checked on this exact code: the page says so (run ${BRAND.command} check ${id}, then export again, for a dated check record).`}`);
     out.lines.push(`  evidence on the page: ${made.evidenceFiles.length ? made.evidenceFiles.map((e) => `${e.path} (${e.size} bytes, sha256 ${e.sha256.slice(0, 16)}…)`).join(', ') : `none ("No evidence has been approved."; ${BRAND.command} check ${id} --transcript, or ${BRAND.command} evidence add ${id} <picture> --alt "<what it shows>", selects some)`}.`);
     for (const f of made.staleEvidence) out.lines.push(`  ! the selected evidence ${f} is of an earlier version of the mod, so it is left out; select it again if it still shows this one.`);
     if (readmeHow === 'merged') out.lines.push('  README.md: only ModJolt\'s marked sections were made again; your own text around them was kept.');

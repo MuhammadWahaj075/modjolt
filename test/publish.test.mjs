@@ -557,6 +557,9 @@ test('creator: the creator\'s README edits on GitHub are kept on an update; a re
   const pin = (now.match(/this exact mod: https:\/\/github\.com\/gus\/counter-double\/tree\/([0-9a-f]{40}) and nothing else/) || [])[1];
   assert.ok(pin, now);
   assert.match(sh(web, `git show ${pin}:mod.json`), /"count"/, 'the pin is the mod commit; the README with its link came after');
+  // the page in the pinned tree goes to GitHub too: a community page, never "a mod on this machine, not published"
+  assert.match(sh(web, `git show ${pin}:README.md`), /\*\*gus\*\*\n\nA community mod\. Not reviewed by ModJolt\./);
+  assert.doesNotMatch(sh(web, `git show ${pin}:README.md`), /A mod on this machine|## Share/);
   sh(web, `git merge-base --is-ancestor ${webHead} ${pin}`);
   // the markers are gone on GitHub: refused, nothing overwritten, three ways out
   fs.writeFileSync(path.join(web, 'README.md'), '# All mine now\n');
