@@ -200,7 +200,10 @@ export function nodeSatisfies(range, version) {
 export function nodeMismatch(root, version = process.versions.node) {
   const pkg = readJson(path.join(root, 'package.json'), {}) || {};
   const asks = [];
-  if (typeof pkg.engines?.node === 'string') asks.push(['engines.node', pkg.engines.node]);
+  // engines.node only stops an install where the package manager enforces it (engine-strict); otherwise npm only warns: nodeAdvice
+  let strict = false;
+  try { strict = /^\s*engine-strict\s*=\s*true\s*$/m.test(fs.readFileSync(path.join(root, '.npmrc'), 'utf8')); } catch { /* no .npmrc */ }
+  if (strict && typeof pkg.engines?.node === 'string') asks.push(['engines.node', pkg.engines.node]);
   // devEngines.runtime: one entry or a list; one that only warns (onFail warn or ignore) does not stop anything
   const rt = pkg.devEngines?.runtime;
   for (const e of Array.isArray(rt) ? rt : rt ? [rt] : []) {
@@ -210,6 +213,14 @@ export function nodeMismatch(root, version = process.versions.node) {
     if (nodeSatisfies(range, version) === false) return `this app's package.json (${where}) asks for Node ${range}; this machine runs Node ${version}`;
   }
   return '';
+}
+
+/** engines.node rules out this Node but nothing enforces it (npm only warns): a sentence to show, else ''. */
+export function nodeAdvice(root, version = process.versions.node) {
+  const pkg = readJson(path.join(root, 'package.json'), {}) || {};
+  const range = pkg.engines?.node;
+  return typeof range === 'string' && nodeSatisfies(range, version) === false && !nodeMismatch(root, version)
+    ? `this app's package.json (engines.node) asks for Node ${range}; this machine runs Node ${version}. Installing anyway, as npm does; if the install or the app fails, use a Node in that range` : '';
 }
 
 // yarn as the project itself pins it (a copy inside the repo, or through corepack), so it need not be installed
@@ -946,6 +957,7 @@ export async function installIfChanged(root, cfg, before, { force = false } = {}
   }
   // a Node the app's own range rules out: say so now, not halfway through the install (E64)
   const node = /\b(npm|npx|pnpm|yarn|corepack|bun)\b|\.yarn(rc\.yml|\/releases)/.test(cmd) && !process.env.MODJOLT_IGNORE_NODE_RANGE ? nodeMismatch(root) : '';
+  if (!node && /\b(npm|npx|pnpm|yarn|corepack|bun)\b/.test(cmd)) { const adv = nodeAdvice(root); if (adv) process.stderr.write(`  ! ${adv}\n`); }
   if (node) throw new ApexError(`Dependencies were not installed: ${node}. Nothing ran.`, 'run ModJolt with a Node in that range (with nvm, say: nvm install <version>), then: modjolt install   (to try anyway: MODJOLT_IGNORE_NODE_RANGE=1 modjolt install)', 2);
   const logFile = path.join(adir(root), 'logs', 'install.log');
   const t0 = Date.now();
