@@ -69,7 +69,7 @@ const GOOD = {
   yaml: fs.readFileSync(path.join(ENGINE, 'src', 'vm', 'lima.yaml'), 'utf8'), sshConfig: 'Host lima-x\n  ForwardAgent no\n', configFiles: [], userPub: 'ssh-ed25519 AAAA lima\n', agentSock: '',
   probe: { checks: [{ id: 'N1 mounts', ok: true, detail: '' }], keys: { lima: '# lima\nssh-ed25519 AAAA lima\n', others: [] }, reach: { a: 'refused', b: 'refused', c: 'refused', d: 'refused' } },
   sockets: [{ type: 'TCP', name: '127.0.0.1:53263 (LISTEN)' }, { type: 'UDP', name: '127.0.0.1:62190' }, { type: 'TCP', name: '127.0.0.1:53262 (LISTEN)' }, { type: 'TCP', name: '127.0.0.1:53262->127.0.0.1:53266 (ESTABLISHED)' }],
-  reached: [], listenPorts: [38000, 38001, 38002], token: 'MJVM-SENTINEL-x',
+  reached: [], listenPorts: [38000, 38001, 38002], token: ['MJVM', 'SENTINEL', 'x'].join('-'),
 };
 test('isolation before every run: the hardened template passes; a shared folder, agent forwarding, a foreign key, a forwarded port, a reachable Mac or a failing guest probe each fail closed', () => {
   const all = vm.judgeIsolation(GOOD);

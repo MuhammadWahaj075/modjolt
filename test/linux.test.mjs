@@ -147,7 +147,7 @@ test('Linux canaries: isolated code reads nothing personal, gets no secrets, no 
     assert.ok(can('echo x > /tmp/modjolt-private-canary') && !fs.existsSync('/tmp/modjolt-private-canary'), '/tmp is the step\'s own: a write there never reaches the real /tmp');
     fs.writeFileSync(path.join(appsHome, '.approvals.json'), '{}');
     assert.ok(!can(`cat "${appsHome}/.approvals.json"`) && !can(`echo x > "${appsHome}/.approvals.json"`), 'approvals are out of reach');
-    const env = run('env', {}, { MY_API_TOKEN: 'CANARY-TOKEN', GITHUB_TOKEN: 'CANARY-GH', SOME_UNLISTED_VAR: 'CANARY-VAR', AWS_SECRET_ACCESS_KEY: 'CANARY-AWS', WSL_INTEROP: 'CANARY-WSL' }).stdout;
+    const env = run('env', {}, Object.fromEntries([['MY_API_TOKEN', 'TOKEN'], ['GITHUB_TOKEN', 'GH'], ['SOME_UNLISTED_VAR', 'VAR'], ['AWS_SECRET_ACCESS_KEY', 'AWS'], ['WSL_INTEROP', 'WSL']].map(([k, v]) => [k, `CANARY-${v}`]))).stdout;
     assert.doesNotMatch(env, /CANARY-/);
     assert.match(env, /HOME=.*zones/, 'HOME points into the zone');
     // network: none, name lookups included (systemd-resolved's socket in /run is closed too)

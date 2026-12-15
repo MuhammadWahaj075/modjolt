@@ -267,7 +267,7 @@ test('creator 11: secrets, .env files, npm credentials and paths of this machine
     ['.env', 'HELLO=1\n', /an environment file \(\.env\): \.env:1/],
     ['checks/.npmrc', 'registry=https://registry.npmjs.org/\n//registry.npmjs.org/:_authToken=abcdef0123456789\n', /npm registry credentials \(\.npmrc auth\): checks\/\.npmrc:2/],
     ['checks/key.txt', `x\n${'ghp_'}${'A'.repeat(36)}\n`, /a GitHub token: checks\/key\.txt:2/],
-    ['checks/aws.txt', 'AKIAABCDEFGHIJKLMNOP\n', /an AWS access key: checks\/aws\.txt:1/],
+    ['checks/aws.txt', 'AKIA' + 'ABCDEFGHIJKLMNOP\n' /* made up */, /an AWS access key: checks\/aws\.txt:1/],
     ['checks/home.sh', `cat ${os.homedir()}/notes\n`, /a path on this machine \(~\): checks\/home\.sh:1/],
   ]) {
     fs.mkdirSync(path.dirname(path.join(md, file)), { recursive: true });

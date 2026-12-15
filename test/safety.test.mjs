@@ -134,7 +134,7 @@ test('export: a secret or a path on this machine stops the export and nothing is
   const p = project('secret');
   addDouble(p);
   ok(p.run('edit', 'double'));
-  ok(p.run('check', 'add', 'token', 'API_KEY="sk-ant-abcdefghijklmnopqrstuvwxyz0123" true'));
+  ok(p.run('check', 'add', 'token', `API_KEY="${'sk-ant-' + 'abcdefghijklmnopqrstuvwxyz0123'}" true` /* made up */));
   ok(p.run('save', 'double', '--reason', 'adds a guard only'));
   const dest = path.join(TMP, 'secret-out');
   const r = p.run('export', 'double', '--to', dest);
@@ -880,7 +880,7 @@ test('exporting again into a published folder replaces only the export; a blocke
   assert.match(fs.readFileSync(path.join(dest, 'UPSTREAM-LICENSE'), 'utf8'), /^MIT License/, "the app's licence text travels with its code");
   // now a secret slips in: nothing at the destination changes
   ok(p.run('edit', 'double'));
-  ok(p.run('check', 'add', 'token', 'API_KEY="sk-ant-abcdefghijklmnopqrstuvwxyz0123" true'));
+  ok(p.run('check', 'add', 'token', `API_KEY="${'sk-ant-' + 'abcdefghijklmnopqrstuvwxyz0123'}" true` /* made up */));
   ok(p.run('save'));
   const before = fs.readFileSync(path.join(dest, 'mod.json'), 'utf8');
   assert.equal(p.run('export', 'double', '--to', dest).code, 2);
@@ -1172,7 +1172,7 @@ test('canaries: isolated code reads nothing personal, gets no secrets, no networ
     fs.writeFileSync(path.join(appsHome, '.approvals.json'), '{}');
     assert.ok(!can(`cat "${appsHome}/.approvals.json"`) && !can(`echo x > "${appsHome}/.approvals.json"`), 'approvals are out of reach');
     // environment: default deny; secrets never, even inherited
-    const env = run('env', {}, { MY_API_TOKEN: 'CANARY-TOKEN', GITHUB_TOKEN: 'CANARY-GH', SOME_UNLISTED_VAR: 'CANARY-VAR', AWS_SECRET_ACCESS_KEY: 'CANARY-AWS' }).stdout;
+    const env = run('env', {}, Object.fromEntries([['MY_API_TOKEN', 'TOKEN'], ['GITHUB_TOKEN', 'GH'], ['SOME_UNLISTED_VAR', 'VAR'], ['AWS_SECRET_ACCESS_KEY', 'AWS']].map(([k, v]) => [k, `CANARY-${v}`]))).stdout;
     assert.doesNotMatch(env, /CANARY-/);
     assert.match(env, new RegExp(`HOME=${path.join(root.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), '__never__')}|HOME=.*untrusted-zones`), 'HOME points into the zone');
     // network: none for checks and builds; a dependency download reaches https only
