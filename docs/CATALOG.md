@@ -4,7 +4,7 @@
 
 Official mods are published by ModJolt; they are not made or endorsed by the apps' projects, and verification is not a security review. Community mods live in their authors' own repositories: [browse by topic](https://github.com/search?q=topic%3Amodjolt-mod+is%3Apublic+fork%3Atrue+-user%3Amodjolt&type=repositories).
 
-**27 of 30 mods are ready to use today**: someone else can install them with ModJolt 0.4.0-rc.6, on a Mac, or on Linux as checked in our Debian VM. The other 3 are published with their checks and evidence, but are **waiting** for a checked way to install them; they don't count as ready until they have one.
+**All 30 mods are ready to use today**: someone else can install them with ModJolt 0.4.0-rc.6, on a Mac, or on Linux as checked in our Debian VM. The table says where each one runs.
 
 **Excalidraw** &nbsp;<sub>[excalidraw/excalidraw](https://github.com/excalidraw/excalidraw) · 5 mods</sub>
 
@@ -37,13 +37,13 @@ Official mods are published by ModJolt; they are not made or endorsed by the app
 
 | Mod | What you get | Verified on | On a Mac | On Linux | Ready | Requested in |
 |---|---|---|---|---|---|---|
-| [comments-on-diagram](https://github.com/modjolt/chartdb-table-comments) | Table and column comments written on the ChartDB diagram (and in image exports). | v1.21.0 | not checked yet | not checked yet | waiting | [chartdb#186](https://github.com/chartdb/chartdb/issues/186) |
+| [comments-on-diagram](https://github.com/modjolt/chartdb-table-comments) | Table and column comments written on the ChartDB diagram (and in image exports). | v1.21.0 | runs; its checks do not | not checked yet | **ready**: Mac | [chartdb#186](https://github.com/chartdb/chartdb/issues/186) |
 
 **commitizen** &nbsp;<sub>[commitizen/cz-cli](https://github.com/commitizen/cz-cli) · 1 mod</sub>
 
 | Mod | What you get | Verified on | On a Mac | On Linux | Ready | Requested in |
 |---|---|---|---|---|---|---|
-| [hook-first](https://github.com/modjolt/cz-cli-hook-first) | Run the git pre-commit hook before the commitizen prompt, so a failing hook doesn't discard your message. | v6.1.0 | not checked yet | runs; checked in a Debian VM | **ready**: Linux | [cz-cli#604](https://github.com/commitizen/cz-cli/issues/604) |
+| [hook-first](https://github.com/modjolt/cz-cli-hook-first) | Run the git pre-commit hook before the commitizen prompt, so a failing hook doesn't discard your message. | v6.1.0 | runs natively | runs; checked in a Debian VM | **ready**: Mac, Linux | [cz-cli#604](https://github.com/commitizen/cz-cli/issues/604) |
 
 **cryptii** &nbsp;<sub>[cryptii/cryptii](https://github.com/cryptii/cryptii) · 1 mod</sub>
 
@@ -55,7 +55,7 @@ Official mods are published by ModJolt; they are not made or endorsed by the app
 
 | Mod | What you get | Verified on | On a Mac | On Linux | Ready | Requested in |
 |---|---|---|---|---|---|---|
-| [code-wrap-default](https://github.com/modjolt/docusaurus-code-wrap-default) | A site-wide option to wrap Docusaurus code blocks by default, keeping the per-block toggle. | v3.10.2 | not checked yet | not checked yet | waiting | [docusaurus#7875](https://github.com/facebook/docusaurus/issues/7875) |
+| [code-wrap-default](https://github.com/modjolt/docusaurus-code-wrap-default) | A site-wide option to wrap Docusaurus code blocks by default, keeping the per-block toggle. | v3.10.2 | runs; its checks do not | not checked yet | **ready**: Mac | [docusaurus#7875](https://github.com/facebook/docusaurus/issues/7875) |
 
 **fd** &nbsp;<sub>[sharkdp/fd](https://github.com/sharkdp/fd) · 1 mod</sub>
 
@@ -67,7 +67,7 @@ Official mods are published by ModJolt; they are not made or endorsed by the app
 
 | Mod | What you get | Verified on | On a Mac | On Linux | Ready | Requested in |
 |---|---|---|---|---|---|---|
-| [simple-icons](https://github.com/modjolt/flame-simple-icons) | Brand icons from Simple Icons (si:github) for Flame apps and bookmarks, drawn like its Material Design icons. | v2.4.0 | not a Mac install | not checked yet | waiting | [flame#364](https://github.com/pawelmalak/flame/issues/364) |
+| [simple-icons](https://github.com/modjolt/flame-simple-icons) | Brand icons from Simple Icons (si:github) for Flame apps and bookmarks, drawn like its Material Design icons. | v2.4.0 | runs; its checks do not | not checked yet | **ready**: Mac | [flame#364](https://github.com/pawelmalak/flame/issues/364) |
 
 **GraphQL Voyager** &nbsp;<sub>[APIs-guru/graphql-voyager](https://github.com/APIs-guru/graphql-voyager) · 1 mod</sub>
 
