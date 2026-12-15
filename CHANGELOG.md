@@ -11,7 +11,7 @@ A check this machine cannot run no longer stops a mod.
 - **Catalog:** a Mac entry can say "runs on macOS; its checks need a browser, so they do not run on a Mac" (`compat.macos: "runs"`), for mods installed, built and tried on a Mac. 20 mods were tried this way (2026-12-15); 27 of the 30 are now ready on a Mac or on Linux, up from 20.
 - Catalog (2026-12-14): four mods that were not installable were archived and removed from the catalog: attack-navigator-start-view, hollama-edit-reply, it-tools-uuid-v6-v7 and drawdb-crows-foot. Their repositories stay public and read-only, and their pinned commits still resolve. The catalog bundled inside the released 0.4.0-rc.5 is unchanged and still lists them, marked not ready, so `modjolt find` on 0.4.0-rc.5 can still show them; the next release ships the 30-mod catalog.
 
-Tested: the test suite on macOS with Node.js 22; 23 mods added on a Mac with approvals given by a labelled test harness; one mod made by Claude Code from one plain request, run non-interactively by the maintainers. Not tested: an interactive Claude Code conversation by a person outside the project; a real GitHub publication of a community mod through `modjolt publish`; approval of a mod by a person outside the project; this version on Linux.
+Tested: the test suite on macOS with Node.js 22; 24 mods added on a Mac with approvals given by a labelled test harness; one mod made by Claude Code from one plain request, run non-interactively by the maintainers. Not tested: an interactive Claude Code conversation by a person outside the project; a real GitHub publication of a community mod through `modjolt publish`; approval of a mod by a person outside the project; this version on Linux.
 
 ## 0.4.0-rc.5 (2026-12-14)
 

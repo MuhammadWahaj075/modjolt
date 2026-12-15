@@ -72,12 +72,15 @@ test('import with no argument lists the published mods with pinned refs, not the
   const r = mj(TMP, ['import']);
   assert.equal(r.code, 0, r.out);
   assert.ok(r.out.includes(PYENV) && r.out.includes(FD), r.out);
-  assert.doesNotMatch(r.out, /example-|I always want fd/);
+  assert.doesNotMatch(r.out, /I always want fd/);
   // no bundled example carries the id of a published mod
   const ids = new Set(JSON.parse(fs.readFileSync(path.join(REPO, 'catalog.json'), 'utf8')).mods.map((m) => m.id));
   for (const d of fs.readdirSync(path.join(REPO, 'examples'))) {
     const f = path.join(REPO, 'examples', d, 'mod.json');
-    if (fs.existsSync(f)) assert.ok(!ids.has(JSON.parse(fs.readFileSync(f, 'utf8')).id), `${d} reuses a catalog id`);
+    if (!fs.existsSync(f)) continue;
+    const id = JSON.parse(fs.readFileSync(f, 'utf8')).id;
+    assert.ok(!ids.has(id), `${d} reuses a catalog id`);
+    assert.ok(!r.out.includes(`  - ${id} `), `the bundled example ${id} is listed as a published mod`);
   }
 });
 
@@ -179,6 +182,8 @@ test('compatibility wording: native macOS, the opt-in Linux VM on a Mac, Linux a
     assert.equal(compatHere(mk(undefined, { macos: 'supported (no browser)' })), 'native');
     assert.equal(compatHere(mk(undefined, { macos: 'not supported natively on macOS' })), 'unsupported');
     assert.equal(readyHere(mk({ macos: 'vm' }, {})), true);
+    assert.equal(readyHere(mk({ macos: 'runs' }, {})), true, 'tried on a Mac, its browser checks do not run there');
+    assert.equal(readyHere(mk({ macos: 'runs' }, {}, false)), false);
     assert.equal(readyHere(mk({ macos: 'unsupported', linux: 'verified' }, {})), false, 'Linux-only mods are not ready on a Mac');
   }
   assert.equal(readyHere(mk({ macos: 'native', linux: 'verified' }, {}, false)), false, 'readyToUse false is never ready');
@@ -186,7 +191,7 @@ test('compatibility wording: native macOS, the opt-in Linux VM on a Mac, Linux a
   const cat = JSON.parse(fs.readFileSync(new URL('../catalog.json', import.meta.url), 'utf8'));
   for (const m of cat.mods) {
     for (const k of ['macos', 'linux']) assert.doesNotMatch(String(m.environments?.[k] || ''), /rc\.2(:|'s)/, `${m.repo} ${k}`);
-    assert.ok(['native', 'vm', 'unverified', 'unsupported'].includes(m.compat?.macos), `${m.repo} compat.macos`);
+    assert.ok(['native', 'runs', 'vm', 'unverified', 'unsupported'].includes(m.compat?.macos), `${m.repo} compat.macos`);
     assert.ok(['verified', 'known-issue', 'unverified', 'unsupported'].includes(m.compat?.linux), `${m.repo} compat.linux`);
   }
 });
