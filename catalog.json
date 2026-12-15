@@ -1316,14 +1316,15 @@
    "community": "replied once: R29",
    "evidence": "cold: ModJoltCold/modjolt-cold/mod-mermaid-cli-watch",
    "environments": {
-    "macos": "supported in ModJolt's Linux VM on a Mac (opt-in, needs Lima and `modjolt vm setup`): VERIFIED (Linux VM on this Mac) with 0.4.0-rc.3, approval given by the maintainers' test harness",
+    "macos": "supported: the app runs on macOS. Installed and built on a Mac with 0.4.0-rc.6, approval given by the maintainers' test harness; the maintainer then ran it on that Mac with Google Chrome, and saving the file redrew the picture. Its checks need a browser, so they do not run on a Mac. Also VERIFIED in ModJolt's opt-in Linux VM on a Mac with 0.4.0-rc.3.",
     "linux": "verified in a Debian 13 VM (maintainers, not real hardware)",
-    "buildNote": "Node.js 22. Builds the app before its checks.",
-    "vmDate": "2026-12-13"
+    "buildNote": "Node.js 22. Builds the app before its checks. It draws with a browser and the isolated install downloads none, so on a Mac start it with your own: `PUPPETEER_EXECUTABLE_PATH=\"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome\"`.",
+    "vmDate": "2026-12-13",
+    "macDate": "2026-12-15"
    },
    "readyToUse": true,
    "compat": {
-    "macos": "vm",
+    "macos": "runs",
     "linux": "verified"
    }
   },

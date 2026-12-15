@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-- Catalog (2026-12-15): four more mods run on a Mac, each tried there with 0.4.0-rc.6. commitizen hook-first is VERIFIED natively (Node.js 24.24.0). ChartDB comments-on-diagram, Docusaurus code-wrap-default and Flame simple-icons were installed, built and their feature tried; their checks need a browser and do not run on a Mac. Flame needs the install command `npm ci && npm ci --prefix client`; its icons were tried in the built page with sample data, without its server. All 30 mods are now ready on a Mac or on Linux, 28 of them on a Mac without a Linux VM. Approvals were given by a labelled test harness. The catalog inside the released 0.4.0-rc.6 is unchanged, so `modjolt find` there still shows these four as it did at release.
+- Catalog (2026-12-15): five more mods run on a Mac, each tried there with 0.4.0-rc.6. commitizen hook-first is VERIFIED natively (Node.js 24.24.0). ChartDB comments-on-diagram, Docusaurus code-wrap-default and Flame simple-icons were installed, built and their feature tried; their checks need a browser and do not run on a Mac. Flame needs the install command `npm ci && npm ci --prefix client`; its icons were tried in the built page with sample data, without its server. mermaid-cli watch was run by the maintainer with Google Chrome: saving the file redrew the picture. All 30 mods are now ready on a Mac or on Linux, 29 of them on a Mac without a Linux VM. Approvals were given by a labelled test harness. The catalog inside the released 0.4.0-rc.6 is unchanged, so `modjolt find` there still shows these five as it did at release.
+- Repository: `package-lock.json` (ModJolt has no npm dependencies, so it lists none), Dependabot, and the HOL plugin scanner on every push. Made-up credentials in the tests are written in parts.
 
 ## 0.4.0-rc.6 (2026-12-15)
 

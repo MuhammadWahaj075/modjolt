@@ -97,7 +97,7 @@ Official mods are published by ModJolt; they are not made or endorsed by the app
 
 | Mod | What you get | Verified on | On a Mac | On Linux | Ready | Requested in |
 |---|---|---|---|---|---|---|
-| [watch](https://github.com/modjolt/mermaid-cli-watch) | mmdc --watch: re-render a Mermaid diagram every time the input file is saved. | 12.2.0 | inside ModJolt's Linux VM | runs; checked in a Debian VM | **ready**: Mac via Linux VM, Linux | [mermaid-cli#930](https://github.com/mermaid-js/mermaid-cli/issues/930), [mermaid-cli#1011](https://github.com/mermaid-js/mermaid-cli/issues/1011) |
+| [watch](https://github.com/modjolt/mermaid-cli-watch) | mmdc --watch: re-render a Mermaid diagram every time the input file is saved. | 12.2.0 | runs; its checks do not | runs; checked in a Debian VM | **ready**: Mac, Linux | [mermaid-cli#930](https://github.com/mermaid-js/mermaid-cli/issues/930), [mermaid-cli#1011](https://github.com/mermaid-js/mermaid-cli/issues/1011) |
 
 **Netron** &nbsp;<sub>[lutzroeder/netron](https://github.com/lutzroeder/netron) · 1 mod</sub>
 
