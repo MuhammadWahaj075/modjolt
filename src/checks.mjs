@@ -256,9 +256,9 @@ export async function runChecks(root, cfg, ids, { only = null, useCache = true, 
           res.status = 'fail';
           res.reason = `the check changed the app's own files (${changed.slice(0, 5).join(', ')}${changed.length > 5 ? ', …' : ''}); a check must write only to $TMPDIR. Undo those changes (git status shows them) before going on`;
         }
-        // macOS: no browser where someone else's code is or was (macBrowserRefusal): the check did not run, so it
+        // no browser for this check here (macOS: macBrowserRefusal; Linux: none to isolate): the check did not run, so it
         // is no answer about the code (never a proof, never remembered as a failure)
-        if (res.status === 'fail' && browserRefused([res]).length) { res.status = 'notrun'; res.reason = 'no browser for checks on this Mac'; }
+        if (res.status === 'fail' && noBrowserHere(res)) { res.status = 'notrun'; res.refused = true; res.reason = `not run on ${HERE}: it needs a browser`; }
         if (key && !isDirty(root)) {
           if (res.status === 'pass') cache[key] = { at: Date.now(), ms: r.ms };
           // a clear failure on a known code state is remembered too: it is what proves a mod later
@@ -406,7 +406,7 @@ export function verification(root, mod) {
 }
 
 /** The word status shows for a verification: the saved proof history's word only when it holds for this code. */
-export const statusWord = (v) => (v.status === 'failed' ? 'FAILED' : v.status === 'not-checked' ? 'NOT CHECKED' : stateWord(v.st));
+export const statusWord = (v) => (v.status === 'failed' ? 'FAILED' : v.status === 'not-checked' && v.st.state !== 'not-run-here' ? 'NOT CHECKED' : stateWord(v.st));
 
 export const failures = (results) =>
   Object.entries(results).flatMap(([id, list]) => list.filter((r) => r.status !== 'pass').map((r) => ({ id, ...r })));
@@ -414,11 +414,31 @@ export const failures = (results) =>
 // several checks stopped by one and the same build failure are one message, not one per check
 // macOS: checks that drive a browser get none where someone else's code is or was in the project (sandbox.mjs
 // macBrowserRefusal). Such a failure says nothing about the code: it is told apart, so no one is sent to "fix" it.
+// The same on Linux when no browser is installed there, or none can be isolated: the check did not run.
 const MAC_BROWSER_REFUSED = "no browser for checks on macOS where someone else's code is or was in the project";
-export function browserRefused(list) {
-  return list.filter((f) => { try { return !!f.log && fs.readFileSync(f.log, 'utf8').includes(MAC_BROWSER_REFUSED); } catch { return false; } });
+const LINUX_NO_BROWSER = ['no browser is available to isolated checks on this Linux machine', 'the browser for checks cannot be isolated here'];
+const logHas = (f, words) => { try { const t = f.log ? fs.readFileSync(f.log, 'utf8') : ''; return words.some((w) => t.includes(w)); } catch { return false; } };
+export const browserRefused = (list) => list.filter((f) => logHas(f, [MAC_BROWSER_REFUSED]));
+const noBrowserHere = (f) => logHas(f, [MAC_BROWSER_REFUSED, ...LINUX_NO_BROWSER]);
+/** "this Mac" | "this computer": where checks run, as a person calls it. */
+export const HERE = process.platform === 'darwin' ? 'this Mac' : 'this computer';
+/** Checks this machine could not run (no browser for them): no answer about the code, so nothing is stopped because of them. */
+export const notRunHere = (list) => list.filter((f) => f.refused);
+
+/** Put on record, per mod, the checks that could not run on this machine (local bookkeeping; never exported). */
+export function recordNotRun(root, mod, names) {
+  const kept = Object.fromEntries(mod.checks.filter((c) => names.includes(c.name)).map((c) => [c.name, defHash(c)]));
+  if (Object.keys(kept).length) mod.notRunHere = kept; else delete mod.notRunHere;
 }
-export const BROWSER_REFUSED_NOTE = "  ! These checks need a browser, and on macOS ModJolt starts none where someone else's code is or was in this project (Chrome's own sandbox cannot run inside ModJolt's; see SECURITY.md, Browsers). They cannot pass on this Mac, and nothing in the code or the checks is wrong because of it. They run on Linux; on this Mac, the user's own mods keep the browser in a fresh copy (modjolt get).";
+
+/** What to say about checks that could not run here: plain words, never as verified. */
+export function notRunLines(id, st) {
+  const u = st.names.notRun || [];
+  if (!u.length) return [];
+  return [`  ! "${id}": NOT CHECKED ON ${HERE.toUpperCase()}: ${u.join(', ')} ${u.length === 1 ? 'needs' : 'need'} a browser, and checks get none here${process.platform === 'darwin' ? " (on a Mac, ModJolt starts no browser for someone else's code)" : ' (modjolt doctor says why)'}.${st.proven ? ` Its other checks ran here (${st.names.proven.join(', ')}).` : ''} The mod can be used; start the app and try the feature. To take it out again: modjolt remove ${id}`];
+}
+
+export const BROWSER_REFUSED_NOTE = `  ! These checks need a browser, and ${process.platform === 'darwin' ? "on macOS ModJolt starts none where someone else's code is or was in this project (see SECURITY.md, Browsers)" : 'checks get none on this computer (modjolt doctor says why)'}. They did not run, and nothing in the code or the checks is wrong because of it. This does not stop anything: the mod can be saved and used, marked NOT CHECKED ON ${HERE.toUpperCase()}.`;
 
 export function describeFailures(list) {
   const isBuild = (f) => String(f.reason || '').startsWith('the build failed');
@@ -479,6 +499,7 @@ export async function proveChecks(root, cfg, mod, parentSha, { skip = [] } = {})
     if (r.status === 'notrun' || r.status === 'timeout' || r.build) continue;
     const kind = r.status === 'pass' ? 'guard' : 'proven';
     mod.proven[r.name] = { kind, def: defHash(c), files: now.files };
+    if (mod.notRunHere) delete mod.notRunHere[r.name];
     if (kind === 'proven') proven.push(r.name);
   }
   return proven;
@@ -535,12 +556,20 @@ export function modState(root, mod, lastResults) {
     names.vmGuards = vm.guards;
     unsettled = names.unsettled = [];
   } else vm = null;
+  // checks this machine could not run (they need a browser, and get none here): a state of its own.
+  // Nothing is wrong, nothing was verified either; it never reads as VERIFIED.
+  if (!vm && unsettled.length && (state === 'incomplete' || state === 'unverified')
+    && unsettled.every((n) => mod.notRunHere?.[n] && mod.notRunHere[n] === defHash(mod.checks.find((c) => c.name === n)))) {
+    state = 'not-run-here';
+    names.notRun = unsettled;
+    unsettled = names.unsettled = [];
+  }
   if (lastResults?.some((r) => r.status === 'fail' || r.status === 'timeout')) state = 'broken';
   return { state, proven: proven + (vm ? vm.proven.filter((n) => !names.proven.includes(n)).length : 0), guards: guards + (vm ? vm.guards.filter((n) => !names.guards.includes(n)).length : 0), total: mod.checks.length, names, ...(vm ? { vm: { chromium: vm.chromium, at: vm.at } } : {}) };
 }
 
 /** A state as it is shown: the VM's is never VERIFIED alone. */
-export const stateWord = (st) => (st.state === 'vm-verified' ? VM_LABEL : st.state === 'partly' ? 'PARTLY' : st.state.toUpperCase());
+export const stateWord = (st) => (st.state === 'vm-verified' ? VM_LABEL : st.state === 'not-run-here' ? `NOT CHECKED ON ${HERE.toUpperCase()}` : st.state === 'partly' ? 'PARTLY' : st.state.toUpperCase());
 
 /** What to tell about checks that are neither proven nor a guard: named, with what to do. Empty when there are none. */
 export function unsettledLines(id, st) {

@@ -510,6 +510,7 @@ export async function exportCmd(a, out) {
     if (modState(root, mod).state === 'incomplete') out.lines.push(...unsettledLines(m, modState(root, mod)), `  note: whoever imports "${m}" sees it as not verified (author's evidence: INCOMPLETE).`);
     else if (modState(root, mod).state === 'partly') out.lines.push(`  note: the newest change to "${m}" is NOT proven by any check; whoever imports it sees the same mark.`);
     else if (modState(root, mod).state === 'vm-verified') out.lines.push(`  note: "${m}" is ${VM_LABEL}: its browser checks ran in ModJolt's Linux VM, not on macOS; the export says so.`);
+    else if (modState(root, mod).state === 'not-run-here') out.lines.push(`  note: "${m}" was not checked on this computer (${modState(root, mod).names.notRun.join(', ')}); its page says "Not checked on this exact code".`);
     else if (modState(root, mod).state !== 'verified') out.lines.push(`  note: "${m}" is UNVERIFIED (no check detects it); whoever imports it will see that.`);
   }
   const name = all ? `${appName}-mods` : id;

@@ -660,7 +660,7 @@ test('modjolt test killed while the copy is at the untouched version: the next c
   sh(p.root, 'git checkout -q apex/live');
 });
 
-test('macOS: when browser checks are refused (someone else\'s code is or was in the project), check and save say so and send no one to fix the code', { skip: process.platform !== 'darwin' }, () => {
+test('macOS: when browser checks are refused (someone else\'s code is or was in the project), check says so, save keeps the mod as NOT CHECKED, and no one is sent to fix the code', { skip: process.platform !== 'darwin' }, () => {
   const p = project('mac-nobrowser');
   ok(p.run('new', 'pagecheck', 'the page shows a greeting'));
   ok(p.run('check', 'add', 'page', '"$CHROME" --headless=new about:blank'));
@@ -668,15 +668,27 @@ test('macOS: when browser checks are refused (someone else\'s code is or was in 
   process.env.MODJOLT_TEST_MAC_BROWSER = 'refuse';
   try {
     const c = p.run('check', 'pagecheck');
-    assert.equal(c.code, 2, c.out);
-    assert.match(c.out, /cannot pass on this Mac/);
+    assert.equal(c.code, 0, c.out);
+    assert.match(c.out, /They did not run/);
     assert.doesNotMatch(c.out, /fail as expected/);
     assert.doesNotMatch(c.out.split('NEXT:').pop(), /fix the code/);
     fs.writeFileSync(path.join(p.root, 'greet'), fs.readFileSync(path.join(p.root, 'greet'), 'utf8') + '# changed\n');
     const s = p.run('save');
-    assert.equal(s.code, 2, s.out);
-    assert.match(s.out, /cannot pass on this Mac/);
+    assert.equal(s.code, 0, s.out);
+    assert.match(s.out, /saved, NOT CHECKED ON THIS MAC/);
+    assert.doesNotMatch(s.out, /VERIFIED —|done and verified/);
     assert.doesNotMatch(s.out.split('NEXT:').pop(), /fix the code/);
+    const st = ok(p.run('status'));
+    assert.match(st.out, /pagecheck\s+NOT CHECKED ON THIS MAC/);
+    assert.equal(JSON.parse(p.run('status', '--json').out).mods[0].state, 'not-run-here');
+    const ex = ok(p.run('export', 'pagecheck', path.join(TMP, 'mac-nobrowser-out')));
+    assert.doesNotMatch(fs.readFileSync(path.join(TMP, 'mac-nobrowser-out', 'README.md'), 'utf8'), /\*\*Verified|fails without the mod, passed/i, ex.out);
+    // a real failure beside it still stops the save
+    ok(p.run('edit', 'pagecheck'));
+    ok(p.run('check', 'add', 'broken', 'exit 1'));
+    const b = p.run('save');
+    assert.equal(b.code, 1, b.out);
+    assert.match(b.out, /not working yet/);
   } finally {
     if (was === undefined) delete process.env.MODJOLT_TEST_MAC_BROWSER; else process.env.MODJOLT_TEST_MAC_BROWSER = was;
   }

@@ -15,7 +15,7 @@ import { selectEvidence, selectedEvidence, transcriptFile, unselectEvidence } fr
 import { cleanTranscript } from './package.mjs';
 import { configOverlay } from './overlay.mjs';
 import {
-  approveStep, BROWSER_REFUSED_NOTE, browserRefused, checkLeftovers, checksChanged, executionBlocked, describeFailure, describeFailures, failures, isApproved, lockedChanges, modState, relock, rememberPasses, resultsAt, runChecks, stateWord, statusWord, unsettledLines, verification,
+  approveStep, BROWSER_REFUSED_NOTE, HERE, checkLeftovers, checksChanged, executionBlocked, describeFailure, describeFailures, failures, isApproved, lockedChanges, modState, notRunHere, notRunLines, recordNotRun, relock, rememberPasses, resultsAt, runChecks, stateWord, statusWord, unsettledLines, verification,
 } from './checks.mjs';
 import {
   abortOp, commitMod, continueOp, foldInto, loadOp, proveAll, regenPatch, requireClean, requireNoOp,
@@ -309,15 +309,19 @@ export async function check(a, out) {
   const results = await runChecks(root, { ...cfg, order: all.filter((i) => i !== cfg.open || cfg.order.includes(i)) }, ids, { useCache: !a.fresh && !a.transcript });
   printResults(results, out);
   if (a.transcript) writeTranscript(root, cfg, sub, results, out);
-  const bad = failures(results);
+  let bad = failures(results);
   const total = Object.values(results).flat().length;
   // a build that failed, or a check stopped without an answer, says nothing about the behaviour: never "as expected"
   const noAnswer = bad.filter((b) => b.build || b.status === 'timeout' || b.status === 'notrun');
-  if (browserRefused(bad).length) {
-    out.lines.push(...describeFailures(bad), BROWSER_REFUSED_NOTE);
-    out.code = 2;
-    out.next = 'tell the user these checks cannot run on this Mac in this project (no browser where someone else\'s code is or was); do not change the code or the checks because of it';
-    return;
+  // checks this machine cannot run: said, and nothing stops because of them
+  const unrun = notRunHere(bad);
+  if (unrun.length) {
+    out.lines.push(...unrun.map((b) => `  ? ${b.id} / ${b.name}: ${b.reason}`), BROWSER_REFUSED_NOTE);
+    if (unrun.length === bad.length) {
+      out.next = cfg.open ? 'go on with the change, then: modjolt save (it is saved as NOT CHECKED here); start the app and look at the feature with the user' : `tell the user these checks did not run on ${HERE}; start the app and look at the feature with them`;
+      return;
+    }
+    bad = bad.filter((b) => !b.refused);
   }
   const before = cfg.open && !cfg.order.includes(cfg.open) && !isDirty(root) && bad.length > 0 && !noAnswer.length && bad.every((b) => b.id === cfg.open);
   if (before) {
@@ -529,18 +533,15 @@ export async function save(a, out) {
   // 1. green: this mod's checks, then everyone else's, on the tree as it is now
   const order = existing ? cfg.order : [...cfg.order, id];
   const results = await runChecks(root, { ...cfg, order }, [id, ...order.filter((o) => o !== id)], { useCache: !dirty });
-  const bad = failures(results);
+  const all = failures(results);
+  // a check this machine cannot run does not stop a save: the mod is kept, marked as not checked here
+  const unrun = notRunHere(all);
+  const bad = all.filter((b) => !b.refused);
   if (bad.length) {
     const own = bad.filter((b) => b.id === id);
     out.lines.push(own.length ? `✗ "${id}" is not working yet:` : `✗ "${id}" works, but it breaks another mod:`);
     out.lines.push(...describeFailures(bad));
     out.code = 1;
-    if (browserRefused(bad).length) {
-      out.lines.push(BROWSER_REFUSED_NOTE);
-      out.code = 2;
-      out.next = 'tell the user this mod cannot be verified on this Mac in this project (no browser where someone else\'s code is or was); do not change the code or the checks because of it';
-      return;
-    }
     out.next = (own.length ? (existing ? 'fix the code (not the saved checks), then: modjolt save' : 'fix the code, or the check if it is the check that is wrong (allowed until the mod is saved), then: modjolt save') : 'change the code so both mods work, then: modjolt save'
       ) + '   (to give up this change instead: modjolt discard, which returns to the last verified state)';
     return;
@@ -567,7 +568,8 @@ export async function save(a, out) {
   rememberPasses(root, results);
 
   // 3. proof: checks without proof must fail when the mod is taken out
-  await proveAll(root, cfg, [id]);
+  for (const o of order) { const m = loadMod(root, o); recordNotRun(root, m, unrun.filter((b) => b.id === o).map((b) => b.name)); saveMod(root, m); }
+  await proveAll(root, cfg, [id], { skip: { [id]: unrun.filter((b) => b.id === id).map((b) => b.name) } });
   mod = loadMod(root, id);
   let ext = null;
   if (extending) {
@@ -598,7 +600,10 @@ export async function save(a, out) {
   const st = modState(root, mod);
   const others = order.length - 1;
   const ms = Date.now() - t0;
-  if (st.state === 'incomplete') {
+  if (st.state === 'not-run-here') {
+    out.lines.push(`? ${id}: saved, ${stateWord(st)}. (${secs(ms)})`, ...notRunLines(id, st));
+    out.next = `start the app and look at the feature with the user; tell them it was not checked on ${HERE}, never that it is verified. To put it in use: modjolt use`;
+  } else if (st.state === 'incomplete') {
     // a check whose run without the mod was not run or timed out is never dropped in silence (E56)
     out.lines.push(`⚠ ${id}: saved, but NOT VERIFIED — ${st.names.unsettled.length} of its ${st.total} check(s) gave no clear answer without the mod${st.proven ? ` (${st.proven} proven: ${st.names.proven.join(', ')}` + (st.guards ? `; guards: ${st.names.guards.join(', ')}` : '') + ')' : ''}. (${secs(ms)})`);
     out.lines.push(...unsettledLines(id, st));
@@ -785,10 +790,11 @@ export async function status(a, out) {
     if (st.vm) bits.push(`browser checks (${[...st.names.vmProven, ...st.names.vmGuards].join(', ')}) ran in ModJolt's Linux VM on this Mac (${st.vm.chromium}), not on macOS`);
     if (mod.sameBehaviour?.length) bits.push(`${mod.sameBehaviour.length} change(s) recorded as not altering behaviour`);
     if (st.state === 'partly') bits.push(`its newest change is NOT proven (no check tells it from the mod as it was before): modjolt edit ${id}, add such a check, modjolt save`);
+    if (st.state === 'not-run-here') bits.push(`${st.names.notRun.join(', ')} ${st.names.notRun.length === 1 ? 'needs' : 'need'} a browser and did not run here; the mod can be used`);
     if (st.state === 'incomplete') bits.push(`NOT VERIFIED: ${st.names.unsettled.join(', ')} neither proven nor a guard (no clear answer without the mod: not run or timed out): modjolt save ${id} on a quieter machine, or raise its time limit`);
     // a VM verdict holds only for exactly the code here now (checks.mjs modState): that is checked on this code
     if (v.status === 'failed' && !op) bits.push(`FAILED on this exact code: ${v.checks.filter((c) => c.result === 'fail').map((c) => c.name).join(', ')} (modjolt check)`);
-    else if (mod.checks.length && !v.exact && !op) bits.push('not checked on this exact code yet (modjolt check)');
+    else if (mod.checks.length && !v.exact && !op && st.state !== 'not-run-here') bits.push('not checked on this exact code yet (modjolt check)');
     if (mod.requires.length) bits.push(`on top of ${mod.requires.map((r) => r.id || r).join(', ')}`);
     if (mod.origin) bits.push(isApproved(root, mod) ? (mod.origin.firstParty ? 'shipped with the tool' : (approvalOf(mod.origin.approval || mod.origin.hash)?.by === 'simulated' ? 'imported, approved in a SIMULATION (not by you)' : 'imported, approved by you')) : `imported; its checks run isolated. To run it as your app, approve it in your own terminal: ${approveStep(root, id)}`);
     if (lockedChanges(root, mod).length) bits.push(`saved checks were changed: modjolt check edit ${id} --reason "<why>", then modjolt save ${id}`);
@@ -825,7 +831,7 @@ export async function show(a, out) {
   const id = checkId(a._[0]);
   const mod = loadMod(root, id);
   const st = modState(root, mod);
-  out.lines.push(`${id}: ${st.state === 'vm-verified' ? `${stateWord(st)} (browser checks ran in Debian in ModJolt's VM, ${st.vm.chromium}; not on macOS)` : st.state}`, ...unsettledLines(id, st));
+  out.lines.push(`${id}: ${st.state === 'vm-verified' ? `${stateWord(st)} (browser checks ran in Debian in ModJolt's VM, ${st.vm.chromium}; not on macOS)` : st.state === 'not-run-here' ? stateWord(st) : st.state}`, ...unsettledLines(id, st), ...notRunLines(id, st));
   out.lines.push(...readIntent(root, id).split('\n').map((l) => `  ${l}`));
   for (const c of mod.checks) out.lines.push(`  check ${c.name}: ${c.run}`);
   out.lines.push(`  files: ${(mod.files || []).join(', ')}`);

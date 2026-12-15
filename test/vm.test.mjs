@@ -162,7 +162,7 @@ function project(name) {
 }
 const macOnly = (process.platform !== 'darwin' || NO_SANDBOX || !fs.existsSync('/usr/bin/expect')) && 'macOS with its sandbox and expect only';
 
-test('macOS, someone else\'s browser-check mod: without the VM, exactly the refusal as before plus the opt-in hint; with it, VERIFIED (Linux VM on this Mac), never VERIFIED alone, in status, show, export and use', { skip: macOnly, timeout: 5 * 60 * 1000 }, () => {
+test('macOS, someone else\'s browser-check mod: without the VM, added and NOT CHECKED ON THIS MAC, with the opt-in named; with it, VERIFIED (Linux VM on this Mac), never VERIFIED alone, in status, show, export and use', { skip: macOnly, timeout: 5 * 60 * 1000 }, () => {
   const p = project('flow');
   const src = theirMod();
   let r = p.run(['import', src]);
@@ -174,16 +174,23 @@ test('macOS, someone else\'s browser-check mod: without the VM, exactly the refu
   assert.match(r.out, /refuses approvals it can tell come from an agent/);
   assert.match(p.approve(), /approved: pagecheck/);
   r = p.run(['import', src]);
-  assert.equal(r.code, 2, r.out);
-  assert.match(r.out, /cannot pass on this Mac/);
+  assert.equal(r.code, 0, r.out);
+  assert.match(r.out, /"pagecheck": NOT CHECKED ON THIS MAC: page needs a browser/);
   assert.match(r.out, /modjolt vm setup/, 'the opt-in is named');
   assert.doesNotMatch(r.out, /✓ "pagecheck": VERIFIED/);
+  assert.match(p.run(['status']).out, /pagecheck\s+NOT CHECKED ON THIS MAC/);
+  assert.match(p.run(['show', 'pagecheck']).out, /^pagecheck: NOT CHECKED ON THIS MAC/m);
+  assert.match(p.run(['use']).out, /NOT CHECKED ON THIS MAC/);
+  // one command takes it out again
+  r = p.run(['remove', 'pagecheck']);
+  assert.equal(r.code, 0, r.out);
+  assert.ok(!fs.existsSync(path.join(p.root, 'page.html')));
   // the person sets up the VM (stand-in driver), then the import goes on
   r = p.run(['vm', 'setup']);
   assert.equal(r.code, 0, r.out);
   assert.match(r.out, /N1 .*\n[\s\S]*N10 /);
   assert.match(r.out, /✓ ModJolt's Linux VM is set up/);
-  r = p.run(['continue']);
+  r = p.run(['import', src]);
   assert.equal(r.code, 0, r.out);
   if (process.env.SHOW_VM_FLOW) console.log(r.out);
   assert.match(r.out, /✓ "pagecheck": VERIFIED \(Linux VM on this Mac\) — proven page/);
@@ -228,7 +235,7 @@ test('macOS, someone else\'s browser-check mod: without the VM, exactly the refu
   assert.ok(!fs.existsSync(path.join(p.home, 'vmhome')));
 });
 
-test('macOS, fail closed: a report for other inputs, a report too large, a VM that is NOT VERIFIED, or a clone that is not isolated: not verified, and the import stays stopped', { skip: macOnly, timeout: 5 * 60 * 1000 }, () => {
+test('macOS: a VM report for other inputs, a report too large, or a clone that is not isolated counts for nothing (added, NOT CHECKED); a mod that did not pass in the VM stops the import; never a verdict', { skip: macOnly, timeout: 5 * 60 * 1000 }, () => {
   fs.rmSync(path.join(process.env.MODJOLT_STATE_HOME, 'vm-verdicts.json'), { force: true });
   for (const [mode, re] of [['wrongH', /report was not accepted: the report is for other inputs/], ['oversize', /larger than 64 KB/], ['notverified', /in the VM, "pagecheck" is NOT-VERIFIED/], ['mount', /isolation not as required: N1 mounts/]]) {
     const p = project(`closed-${mode}`);
@@ -237,15 +244,16 @@ test('macOS, fail closed: a report for other inputs, a report too large, a VM th
     assert.match(p.approve(), /approved: pagecheck/);
     assert.equal(p.run(['vm', 'setup']).code, 0);
     const r = p.run(['import', src], { FAKE_VM_MODE: mode });
-    assert.equal(r.code, 2, `${mode}: ${r.out}`);
+    const failed = mode === 'notverified';
+    assert.equal(r.code, failed ? 2 : 0, `${mode}: ${r.out}`);
     assert.match(r.out, re, mode);
     assert.match(r.out, /✗ "pagecheck" is not verified in ModJolt's Linux VM/);
-    assert.match(r.out, /cannot pass on this Mac/);
     const st = p.run(['status']).out;
-    assert.match(st, /IN PROGRESS: import/, `${mode}: the import is not finished`);
+    if (failed) assert.match(st, /IN PROGRESS: import/, `${mode}: the import is not finished`);
+    else assert.match(st, /pagecheck\s+NOT CHECKED ON THIS MAC/, mode);
     assert.doesNotMatch(st, /Linux VM on this Mac\)/);
     assert.ok(!fs.existsSync(path.join(process.env.MODJOLT_STATE_HOME, 'vm-verdicts.json')), `${mode}: no verdict recorded`);
-    assert.equal(p.run(['abort']).code, 0);
+    if (failed) assert.equal(p.run(['abort']).code, 0);
   }
 });
 
