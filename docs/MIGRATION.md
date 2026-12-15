@@ -8,6 +8,8 @@
 
 ### macOS: browser checks of someone else's mods are refused (fails closed)
 
+> **Since 0.4.0-rc.6** this no longer stops an import, an update or a save: the checks still do not run on macOS, and the mod is added after your approval, marked **NOT CHECKED ON THIS MAC**. The rest of this section describes 0.4.0-rc.1 to rc.5. See [UPGRADING.md](UPGRADING.md).
+
 This is the change most likely to affect you.
 
 - **Your own mods** (made in a copy where no one else's code ran) are not affected. Their checks still get the browser.

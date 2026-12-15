@@ -1,5 +1,11 @@
 # Upgrading, rolling back and uninstalling
 
+## From 0.4.0-rc.5 to 0.4.0-rc.6
+
+In Claude Code, update the marketplace and the plugin (`/plugin`, then Marketplaces, then update `modjolt`). Nothing in your mods changes.
+
+On a Mac, a mod whose checks need a browser can now be added: after your approval it is in place, marked **NOT CHECKED ON THIS MAC**, and you try it yourself. Before, the import stopped. An import that stopped under rc.5 goes on with `modjolt continue`. The Linux VM (`modjolt vm setup`) is optional.
+
 ## From 0.4.0-rc.4 to 0.4.0-rc.5
 
 In Claude Code, update the marketplace and the plugin (`/plugin`, then Marketplaces, then update `modjolt`). Nothing in your mods changes. An exported page now says "Not checked on this exact code" until the mod's checks have run on exactly the code you export: run `modjolt check <mod>`, then export again.

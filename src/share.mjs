@@ -28,6 +28,8 @@ import {
 
 const MAX_BYTES = 20 * 1024 * 1024;
 const MAX_FILES = 500;
+// a set-up command longer than this is shown, never taken over (real web apps need builds of several steps)
+const MAX_COMMAND = 4000;
 
 // ---- export ---------------------------------------------------------------------
 
@@ -1050,14 +1052,14 @@ export async function importCmd(a, out) {
         // a build decides what the user's command will run, so someone else's is shown, not taken
         if (k === 'build') { if (typeof ps.build === 'string' && ps.build !== cfg.commands.build) out.lines.push(`  the export builds the app with ${JSON.stringify(ps.build.slice(0, 200))} (not taken over: what it builds is what you would run; to use it, read it, then: modjolt config build '<command>')`); continue; }
         // someone else's test command is shown, never taken: it would run before and outside any approval
-        if (typeof ps[k] === 'string' && ps[k].length < 500 && !cfg.commands[k] && !a.preview) {
+        if (typeof ps[k] === 'string' && ps[k].length < MAX_COMMAND && !cfg.commands[k] && !a.preview) {
           if (isBundled(source)) { cfg.commands[k] = ps[k]; out.lines.push(`  ${k} command taken from the example (it runs isolated): ${JSON.stringify(ps[k])}`); }
           else out.lines.push(`  the export tests the app with ${JSON.stringify(ps[k].slice(0, 200))} (not taken over; to use it, read it, then: modjolt config test '<command>')`);
         }
       }
       if (typeof ps.run === 'string' && ps.run !== cfg.commands.run) out.lines.push(`  the export starts the app with ${JSON.stringify(ps.run.slice(0, 200))} (not taken over: it would run with your rights; to use it, read it, then: modjolt config run '<command>')`);
       if (!a.preview) saveCfg(root, cfg);
-      if (typeof ps.install === 'string' && ps.install.length < 500 && ps.install !== cfg.commands.install && !a['keep-install']) {
+      if (typeof ps.install === 'string' && ps.install.length < MAX_COMMAND && ps.install !== cfg.commands.install && !a['keep-install']) {
         out.lines.push('✋ This export was made on a copy that installs the app differently:');
         out.lines.push(`    theirs: ${JSON.stringify(ps.install)}`);
         out.lines.push(`    yours:  ${JSON.stringify(cfg.commands.install || '(none)')}`);
@@ -1122,7 +1124,7 @@ export async function importCmd(a, out) {
       // produces. Only a first-party example's build is taken over (and said): what a build makes is what
       // the user's command runs, so anyone else's is shown and left to the user. Install is never taken over.
       // The same holds while no mod is installed yet: nothing here depends on this copy's own (guessed) build.
-      if (!a.preview && isBundled(source) && typeof theirs.build === 'string' && theirs.build.length < 500 && sandboxKind() && (!cfg.commands?.build || (!cfg.order.length && theirs.build !== cfg.commands.build))) {
+      if (!a.preview && isBundled(source) && typeof theirs.build === 'string' && theirs.build.length < MAX_COMMAND && sandboxKind() && (!cfg.commands?.build || (!cfg.order.length && theirs.build !== cfg.commands.build))) {
         const had = cfg.commands.build;
         cfg.commands.build = theirs.build;
         fs.rmSync(path.join(adir(root), 'cache.json'), { force: true });
@@ -1210,7 +1212,7 @@ export async function importCmd(a, out) {
     // exact command), so it is set now, where the copy has no build command or no mods yet (as for a first-party
     // example). Elsewhere it is shown, as before. An approval given before builds were applied this way does not set it.
     for (const s of staged) {
-      if (isBundled(s.source) || typeof s.build !== 'string' || s.build.length >= 500 || !sandboxKind()) continue;
+      if (isBundled(s.source) || typeof s.build !== 'string' || s.build.length >= MAX_COMMAND || !sandboxKind()) continue;
       const rec = approvalOf(s.approval);
       if (!approvedHash(s.approval) || !rec || rec.build !== s.build) continue;
       const theirs = local(s.build, root);
@@ -1346,7 +1348,7 @@ export async function approve(a, out) {
       if (identity !== rec.hash || approvalHash(identity, v.mod) !== rec.approval) {
         throw new ApexError(`"${id}" changed after it arrived; it is not the content that was screened. Nothing was approved.`, 'modjolt import <its source> again, then show it to the user', 2);
       }
-      const it = { id, hash: rec.approval, source: rec.source, v, build: typeof v.mod.setup?.build === 'string' && v.mod.setup.build.length < 500 ? v.mod.setup.build : null, intent: fs.existsSync(path.join(pend, 'intent.md')) ? fs.readFileSync(path.join(pend, 'intent.md'), 'utf8').trim() : '', where: path.join(pend, 'patch.diff') };
+      const it = { id, hash: rec.approval, source: rec.source, v, build: typeof v.mod.setup?.build === 'string' && v.mod.setup.build.length < MAX_COMMAND ? v.mod.setup.build : null, intent: fs.existsSync(path.join(pend, 'intent.md')) ? fs.readFileSync(path.join(pend, 'intent.md'), 'utf8').trim() : '', where: path.join(pend, 'patch.diff') };
       // a config overlay: the plan it writes into the user's own configuration, with the settings this copy will use
       const eff = effectiveOverlay(cfgA, v.mod.overlay);
       if (eff) {
@@ -1392,7 +1394,7 @@ export async function approve(a, out) {
       for (const [k, c] of Object.entries(setup)) {
         if (typeof c !== 'string') continue;
         // its build command is applied with the approval (import, above), in a copy with no build command or no mods yet
-        if (k === 'build' && c.length < 500) say(`  builds the app with this command, set as this copy's build command when it is imported into a copy that has no build command or no mods yet (it runs isolated, like the checks; what it builds is what your command runs, with your rights): ${c}`);
+        if (k === 'build' && c.length < MAX_COMMAND) say(`  builds the app with this command, set as this copy's build command when it is imported into a copy that has no build command or no mods yet (it runs isolated, like the checks; what it builds is what your command runs, with your rights): ${c}`);
         else say(`  suggests a ${k} command (shown only; not run unless you set it yourself): ${c}`);
       }
       const dir = path.dirname(it.where);

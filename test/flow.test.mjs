@@ -750,7 +750,7 @@ test('build output never enters a mod: an export with files under target/ (or a 
 
 test('import: someone else\'s build command is shown in the approval as the one this copy will build with, and set with it; an approval that did not show it leaves it shown only', { skip: NO_SANDBOX }, () => {
   const a = project('build-author');
-  const cmd = 'mkdir -p "$MODJOLT_BUILD" && cp greet lib "$MODJOLT_BUILD/"';
+  const cmd = 'mkdir -p "$MODJOLT_BUILD" && cp greet lib "$MODJOLT_BUILD/"' + ` && : "${'a build of several steps '.repeat(30)}"`; // longer than 500 characters, as real web apps have
   ok(a.run('config', 'build', cmd));
   addShout(a);
   const dest = path.join(TMP, 'build-share');

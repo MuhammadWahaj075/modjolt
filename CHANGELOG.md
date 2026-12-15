@@ -1,7 +1,14 @@
 # Changelog
 
-## Unreleased
+## 0.4.0-rc.6 (2026-12-15)
 
+A check this machine cannot run no longer stops a mod.
+
+- **Changed:** when a check needs a browser and gets none here (on macOS for someone else's code; on Linux when no browser is installed or it cannot be isolated), `import`, `update`, `remove`, `continue` and `save` go on. The mod is in place and reads **NOT CHECKED ON THIS MAC** (on Linux: ON THIS COMPUTER) in `status`, `show` and `use`, with the checks named and the command that removes it. It never reads as VERIFIED, and an export says "Not checked on this exact code". Before, such an import stopped after the approval and the mod could not be kept.
+- **Unchanged:** a check that runs and fails still stops. So does a failed build, a mod the user has not approved, and a mod that does not pass in the Linux VM when that VM is set up. The isolation of checks, builds and installs is the same, and no browser is started where none was before. Config overlays still need every check to pass before `modjolt use --overlay` writes anything.
+- **Fixed:** a mod's build command of 500 characters or more was shown in the approval but then not used, so the import stopped with "no built app" (TensorFlow Playground custom-data). The limit is now 4,000; a longer one is still only shown.
+- **Changed:** ModJolt's Linux VM on a Mac is optional: it runs those checks for people who want that, and nobody needs it to use a mod. If it is set up but cannot be used, the mod is added as not checked.
+- **Catalog:** a Mac entry can say "runs on macOS; its checks need a browser and ran on Linux, not on this Mac" (`compat.macos: "runs"`), for mods installed, built and tried on a Mac.
 - Catalog (2026-12-14): four mods that were not installable were archived and removed from the catalog: attack-navigator-start-view, hollama-edit-reply, it-tools-uuid-v6-v7 and drawdb-crows-foot. Their repositories stay public and read-only, and their pinned commits still resolve. The catalog bundled inside the released 0.4.0-rc.5 is unchanged and still lists them, marked not ready, so `modjolt find` on 0.4.0-rc.5 can still show them; the next release ships the 30-mod catalog.
 
 ## 0.4.0-rc.5 (2026-12-14)
