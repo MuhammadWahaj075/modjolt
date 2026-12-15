@@ -623,13 +623,14 @@
    "community": "no reply: Uptime Kuma's AGENTS.md and maintainer ban AI-written comments",
    "evidence": "cold: ModJoltCold/modjolt-cold/mod-uptime-kuma-status-ping-chart",
    "environments": {
-    "macos": "not yet verified on macOS: it installed and built on a Mac with 0.4.0-rc.6 (2026-12-15), but the feature was not tried there. Its checks need a browser, so they do not run on a Mac",
-    "linux": "verified in a Debian 13 VM (maintainers, not real hardware) with the released 0.4.0-rc.3: its native sqlite3 build uses Node.js headers prefetched against a pinned hash",
-    "buildNote": "Node.js 22. Builds the app before its checks. Needs a C/C++ compiler and Python 3 for its native sqlite3 build (Debian/Ubuntu: `sudo apt install build-essential python3`); without one the install stops."
+    "macos": "supported: the app runs on macOS. Installed and built on a Mac with 0.4.0-rc.6, approval given by the maintainers' test harness; the maintainer then ran it on that Mac with made-up monitors and opened the chart on the status page. Its checks need a browser, so they do not run on a Mac.",
+    "linux": "verified in a Debian 13 VM (2026-12-13, maintainers, not real hardware) with the released 0.4.0-rc.3: its native sqlite3 build uses Node.js headers prefetched against a pinned hash",
+    "buildNote": "Node.js 22. Builds the app before its checks. Needs a C/C++ compiler and Python 3 for its native sqlite3 build (Debian/Ubuntu: `sudo apt install build-essential python3`); without one the install stops.",
+    "macDate": "2026-12-15"
    },
    "readyToUse": true,
    "compat": {
-    "macos": "unverified",
+    "macos": "runs",
     "linux": "verified"
    }
   },

@@ -139,7 +139,7 @@ Official mods are published by ModJolt; they are not made or endorsed by the app
 
 | Mod | What you get | Verified on | On a Mac | On Linux | Ready | Requested in |
 |---|---|---|---|---|---|---|
-| [status-ping-chart](https://github.com/modjolt/uptime-kuma-status-ping-chart) | Opt-in ping charts on Uptime Kuma status pages, with a public endpoint limited to the page's monitors. | 2.5.13 | not checked yet | runs; checked in a Debian VM | **ready**: Linux | [uptime-kuma#637](https://github.com/louislam/uptime-kuma/issues/637) |
+| [status-ping-chart](https://github.com/modjolt/uptime-kuma-status-ping-chart) | Opt-in ping charts on Uptime Kuma status pages, with a public endpoint limited to the page's monitors. | 2.5.13 | runs; its checks do not | runs; checked in a Debian VM | **ready**: Mac, Linux | [uptime-kuma#637](https://github.com/louislam/uptime-kuma/issues/637) |
 
 *On a Mac and On Linux say where the app runs when you add the mod as someone else's mod with ModJolt 0.4.0-rc.6. On a Mac, **runs natively**: the app runs on the Mac and its checks passed there. **runs; its checks do not**: we installed and built it on a Mac and tried the feature there. Its checks need a browser, which ModJolt does not start for someone else's code on a Mac, so ModJolt marks it NOT CHECKED ON THIS MAC. **not a Mac install**: it did not install, build or work when we tried it on a Mac. On Linux, **runs; checked in a Debian VM**: checked in the maintainers' Debian 13 virtual machine, not on hardware. **not checked yet** and **known issue** are explained on the mod's page. **Ready**: checked on at least one of these. Details: [PLATFORMS](PLATFORMS.md).*
 
