@@ -24,12 +24,12 @@ export const refOf = (m) => `https://github.com/${m.repo}/tree/${pinOf(m).commit
 const OS = process.platform === 'darwin' ? 'macos' : process.platform === 'linux' ? 'linux' : process.platform;
 const OS_NAME = { macos: 'macOS', linux: 'Linux' }[OS] || OS;
 
-// How a mod stands on each system (catalog field compat): macOS native | runs (installed, built and started on a Mac; its
-// browser checks ran on Linux only) | vm (ModJolt's opt-in Linux VM on a Mac)
+// How a mod stands on each system (catalog field compat): macOS native | runs (installed, built and tried on a Mac; its
+// checks need a browser, so they do not run there) | vm (ModJolt's opt-in Linux VM on a Mac)
 // | unverified | unsupported; Linux verified | known-issue | unverified | unsupported.
 const COMPAT = {
   native: 'verified on macOS',
-  runs: 'runs on macOS; its checks need a browser and ran on Linux, not on this Mac',
+  runs: 'runs on macOS; its checks need a browser, so they do not run on a Mac',
   vm: "verified in ModJolt's opt-in Linux VM on this Mac (needs Lima: brew install lima, then modjolt vm setup)",
   verified: 'verified on Linux (Debian 13 VM, not real hardware)',
   unverified: 'not yet verified here',

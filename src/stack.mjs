@@ -224,7 +224,7 @@ export async function advanceOp(root, cfg, op, out) {
       bad = [];
     }
   } else if (notRunHere(bad).length && process.platform === 'darwin' && bad.every((b) => b.refused)) {
-    out.lines.push(`  (optional, for who wants these checks run: ModJolt's own Linux VM on this Mac, about 3 GB, needs Lima: modjolt vm setup, then import again; docs/PLATFORMS.md)`);
+    out.lines.push(`  (optional, to run these checks too: modjolt vm setup; see docs/PLATFORMS.md)`);
   }
   // a check this machine cannot run is no reason to refuse the mod: it goes on, marked as not checked here. Only
   // real failures stop it (a check that ran, here or in the VM the user set up, and did not pass).
