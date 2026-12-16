@@ -1504,11 +1504,12 @@
     "risk": "low: one fallback in nvm_rc_version; retire if upstream PR 3351 or an equivalent lands"
    },
    "environments": {
-    "macos": "supported (no browser), verified on macOS with 0.4.0-rc.6",
+    "macos": "supported (no browser), verified on macOS with 0.4.0-rc.6, installed from the public link and approved by a person in their own terminal. Needs one extra command before the import, which the install request on its page includes.",
     "linux": "not yet verified on Linux",
-    "buildNote": "No install or build step: nvm is plain shell."
+    "buildNote": "No install or build step: nvm is plain shell.",
+    "requestNote": "Before the import, run modjolt config install \"\" in that copy: nvm has nothing to install, and ModJolt 0.4.0-rc.6 would otherwise stop at npm install."
    },
-   "readyToUse": false,
+   "readyToUse": true,
    "compat": {
     "macos": "native",
     "linux": "unverified"
@@ -1547,12 +1548,12 @@
     "touchedFiles": 14
    },
    "environments": {
-    "macos": "supported: the app runs on macOS. Made, built and tried on a Mac with 0.4.0-rc.6. Its checks need a browser, so for someone else's copy they do not run on a Mac.",
+    "macos": "supported: the app runs on macOS. Installed from the public link, built and the feature tried on a Mac with 0.4.0-rc.6, approved by a person in their own terminal. Its checks need a browser, so for someone else's copy they do not run on a Mac.",
     "linux": "not yet verified on Linux",
     "buildNote": "Node.js 22. Yarn via Corepack. Builds the app before its checks.",
     "macDate": "2026-12-16"
    },
-   "readyToUse": false,
+   "readyToUse": true,
    "compat": {
     "macos": "runs",
     "linux": "unverified"

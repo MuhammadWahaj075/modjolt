@@ -43,7 +43,7 @@ Each of these requests is still open in its project. Each has a working mod: the
 | 23 | Docusaurus | [Wrap code blocks by default](https://github.com/meta/docusaurus/issues/7875) | 4.4 years | [docusaurus-code-wrap-default](https://github.com/modjolt/docusaurus-code-wrap-default) |
 | 21 | Excalidraw | [Arrowhead size](https://github.com/excalidraw/excalidraw/issues/6712) | 3.5 years | [excalidraw-arrowhead-size](https://github.com/modjolt/excalidraw-arrowhead-size) |
 
-Where each one runs, and what was checked, is on its page. The nvm one is new: its checks pass, but nobody has been through its whole install as a user yet. The [full catalog](../CATALOG.md) has more.
+Where each one runs, and what was checked, is on its page. The nvm one needs one extra command with ModJolt 0.4.0-rc.6; the install request on its page includes it. The [full catalog](../CATALOG.md) has more.
 
 To install one, open its page and paste the request you find there into Claude Code.
 
