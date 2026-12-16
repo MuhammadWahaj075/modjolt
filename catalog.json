@@ -1650,6 +1650,57 @@
     "macos": "native",
     "linux": "unverified"
    }
+  },
+  {
+   "id": "sequence-style",
+   "repo": "modjolt/mermaid-sequence-style",
+   "path": "sequence-style",
+   "status": "published",
+   "app": "mermaid-js/mermaid",
+   "benefit": "Colors for participants, arrows, notes and frames in Mermaid sequence diagrams, bold and italic text, links, and participants created later inside a box.",
+   "requests": [
+    "https://github.com/mermaid-js/mermaid/issues/523",
+    "https://github.com/mermaid-js/mermaid/issues/1279",
+    "https://github.com/mermaid-js/mermaid/issues/5023",
+    "https://github.com/mermaid-js/mermaid/issues/1844",
+    "https://github.com/mermaid-js/mermaid/issues/2079",
+    "https://github.com/mermaid-js/mermaid/issues/2687"
+   ],
+   "pins": [
+    {
+     "commit": "062499d56311abc9013b61e189dcffb99cb1cde0",
+     "upstream": "mermaid@12.4.1",
+     "verified": "2026-12-16",
+     "supported": true,
+     "node": "22"
+    }
+   ],
+   "requires": [],
+   "license": {
+    "upstream": "MIT",
+    "ownFiles": "MIT"
+   },
+   "topics": [
+    "vibe-modding",
+    "modjolt-mod",
+    "mermaid-mod"
+   ],
+   "maintenance": {
+    "lastChecked": "2026-12-16",
+    "touchedFiles": 11
+   },
+   "environments": {
+    "macos": "verified on macOS with 0.4.0-rc.6 when the mod was saved",
+    "macDate": "2026-12-16",
+    "linux": "not yet verified on Linux",
+    "buildNote": "Node.js 22. The build makes one file, packages/mermaid/dist/mermaid.min.js, in a few seconds.",
+    "requestNote": "Before the install, run modjolt config install \"corepack pnpm install --frozen-lockfile --ignore-scripts\" in that copy, and set the build command with modjolt config build to exactly this: node --import tsx --input-type=module -e \"import { build } from 'esbuild'; const { defaultOptions, getBuildConfig } = await import('./.esbuild/util.ts'); const { packageOptions: p } = await import('./.build/common.ts'); const { generateLangium } = await import('./.build/generateLangium.ts'); await generateLangium(); for (const core of [false, true]) await build(getBuildConfig({ ...defaultOptions, options: p.parser, core })); await build(getBuildConfig({ ...defaultOptions, options: p.mermaid, format: 'iife', minify: true }))\" (Mermaid's own build script also writes to a package.json, which ModJolt's isolation refuses)."
+   },
+   "readyToUse": false,
+   "compat": {
+    "macos": "runs",
+    "linux": "unverified"
+   }
   }
  ],
  "featured": [

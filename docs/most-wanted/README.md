@@ -6,7 +6,7 @@ We looked through 131 well-known open-source projects on GitHub for the feature 
 
 None of this is a complaint about maintainers. They owe nobody a feature, and often have good reasons: the cost of looking after it, the design, other priorities. The list shows something else: how often one person's must-have is not right for everyone. Those are the changes worth being able to make for yourself, and keep.
 
-**Two of them now exist as mods, including number 1:** the [font and size of the VS Code interface](https://github.com/modjolt/vscode-ui-font), and [tasks in `uv run`](https://github.com/modjolt/uv-tasks).
+**Three of them now exist as mods, including number 1:** the [font and size of the VS Code interface](https://github.com/modjolt/vscode-ui-font), [tasks in `uv run`](https://github.com/modjolt/uv-tasks), and [colors in Mermaid's sequence diagrams](https://github.com/modjolt/mermaid-sequence-style).
 
 ![The VS Code window while settings.json changes the font and the size of the interface, and the code stays as it was](images/vscode-font-size.gif)
 
@@ -22,24 +22,36 @@ Excalidraw with five added features, in one file. People asked for four of them:
 
 It is an unofficial modified copy of Excalidraw 0.18.1, not made or endorsed by the Excalidraw team. [How the file is built](demo-source/README.md), with its SHA-256.
 
+### Mermaid, with colors in sequence diagrams
+
+![Typing in the diagram text on the left; on the right arrows, participants and notes get colors, text turns bold, a link appears and a worker is created later inside its box](images/mermaid-sequence-style.gif)
+
+Four requests answered together: [colors](https://github.com/mermaid-js/mermaid/issues/523), [links](https://github.com/mermaid-js/mermaid/issues/1279), [bold text](https://github.com/mermaid-js/mermaid/issues/1844) and [participants created later inside a box](https://github.com/mermaid-js/mermaid/issues/5023).
+
+**[Download mermaid-sequence-style.html](https://github.com/modjolt/mermaid-sequence-style/releases/latest/download/mermaid-sequence-style.html)** (6 MB) and open it. Write a diagram, save it as SVG or PNG. It is an unofficial modified copy of Mermaid 12.4.1, not made or endorsed by the Mermaid project. GitHub's own diagrams do not know this syntax, so there you use the saved picture.
+
 ## The ones you can have today
 
-Each of these requests is still open in its project. Each has a working mod: the change, checks that fail without it and pass with it, and the exact version it was made for. The first two are from the top 50. The others have fewer votes: we started with changes small enough to do well.
+Each of these requests is still open in its project. Each has a working mod: the change, checks that fail without it and pass with it, and the exact version it was made for. The first three are from the top 50. The others have fewer votes: we started with changes small enough to do well.
 
 | Votes | App | Feature | Open for | Mod |
 |--:|---|---|--:|---|
 | 3,817 | VS Code | [Font and size of the interface](https://github.com/microsoft/vscode/issues/519) | 11.1 years | [vscode-ui-font](https://github.com/modjolt/vscode-ui-font) |
 | 724 | uv | [Use uv run as a task runner](https://github.com/astral-sh/uv/issues/5903) | 2.4 years | [uv-tasks](https://github.com/modjolt/uv-tasks) |
+| 475 | Mermaid | [Style parts of a sequence diagram](https://github.com/mermaid-js/mermaid/issues/523) | 9.7 years | [mermaid-sequence-style](https://github.com/modjolt/mermaid-sequence-style) |
 | 295 | nvm | [Use .node-version](https://github.com/nvm-sh/nvm/issues/794) | 11.4 years | [nvm-node-version-file](https://github.com/modjolt/nvm-node-version-file) |
 | 261 | Excalidraw | [Paste a spreadsheet as a table](https://github.com/excalidraw/excalidraw/issues/4847) | 4.8 years | [excalidraw-paste-table](https://github.com/modjolt/excalidraw-paste-table) |
 | 100 | pyenv | [Python version from pyproject.toml](https://github.com/pyenv/pyenv/issues/1233) | 8.1 years | [pyenv-pyproject](https://github.com/modjolt/pyenv-pyproject) |
 | 98 | Swagger UI | [Show the OAuth scopes of each operation](https://github.com/swagger-api/swagger-ui/issues/5062) | 8.0 years | [swagger-ui-oauth-scopes](https://github.com/modjolt/swagger-ui-oauth-scopes) |
 | 85 | Uptime Kuma | [Ping charts on status pages](https://github.com/louislam/uptime-kuma/issues/637) | 5.2 years | [uptime-kuma-status-ping-chart](https://github.com/modjolt/uptime-kuma-status-ping-chart) |
 | 83 | Excalidraw | [Dot grid](https://github.com/excalidraw/excalidraw/issues/6773) | 3.4 years | [excalidraw-dot-grid](https://github.com/modjolt/excalidraw-dot-grid) |
+| 77 | Mermaid | [Links in sequence diagrams](https://github.com/mermaid-js/mermaid/issues/1279) | 6.8 years | [mermaid-sequence-style](https://github.com/modjolt/mermaid-sequence-style) |
 | 67 | Swagger UI | [Link to a schema](https://github.com/swagger-api/swagger-ui/issues/1369) | 11.5 years | [swagger-ui-model-links](https://github.com/modjolt/swagger-ui-model-links) |
 | 64 | Swagger UI | [Padlocks that show the real state](https://github.com/swagger-api/swagger-ui/issues/4402) | 8.7 years | [swagger-ui-lock-icon](https://github.com/modjolt/swagger-ui-lock-icon) |
+| 59 | Mermaid | [Create a participant inside a box](https://github.com/mermaid-js/mermaid/issues/5023) | 3.1 years | [mermaid-sequence-style](https://github.com/modjolt/mermaid-sequence-style) |
 | 59 | Swagger UI | [Examples as placeholders](https://github.com/swagger-api/swagger-ui/issues/5776) | 6.9 years | [swagger-ui-example-placeholders](https://github.com/modjolt/swagger-ui-example-placeholders) |
 | 51 | Mermaid | [NOT NULL in ER diagrams](https://github.com/mermaid-js/mermaid/issues/4429) | 3.6 years | [mermaid-er-not-null](https://github.com/modjolt/mermaid-er-not-null) |
+| 48 | Mermaid | [Bold text in sequence diagrams](https://github.com/mermaid-js/mermaid/issues/1844) | 5.9 years | [mermaid-sequence-style](https://github.com/modjolt/mermaid-sequence-style) |
 | 40 | fd | [A config file](https://github.com/sharkdp/fd/issues/362) | 8.1 years | [fd-config-file](https://github.com/modjolt/fd-config-file) |
 | 36 | commitizen | [Run the pre-commit hook first](https://github.com/commitizen/cz-cli/issues/604) | 7.9 years | [cz-cli-hook-first](https://github.com/modjolt/cz-cli-hook-first) |
 | 27 | Excalidraw | [Corner radius](https://github.com/excalidraw/excalidraw/issues/3600) | 5.6 years | [excalidraw-corner-radius](https://github.com/modjolt/excalidraw-corner-radius) |
@@ -109,7 +121,7 @@ Votes are thumbs-up on the first post, on 2026-12-16.
 | 26 | 480 | Zed | [Extra editor windows for a second monitor](https://github.com/zed-industries/zed/issues/9662) | 2.7 years |  |
 | 27 | 479 | Warp | [Warp inside VS Code](https://github.com/warpdotdev/warp/issues/257) | 5.2 years |  |
 | 28 | 479 | Mastodon | [Move posts to a new account](https://github.com/mastodon/mastodon/issues/12423) | 7.1 years |  |
-| 29 | 475 | Mermaid | [Style parts of a sequence diagram](https://github.com/mermaid-js/mermaid/issues/523) | 9.7 years | yes |
+| 29 | 475 | Mermaid | [Style parts of a sequence diagram](https://github.com/mermaid-js/mermaid/issues/523) ([mod](https://github.com/modjolt/mermaid-sequence-style)) | 9.7 years | yes |
 | 30 | 456 | Mastodon | [Schedule posts from the web interface](https://github.com/mastodon/mastodon/issues/10088) | 7.8 years |  |
 | 31 | 434 | Mastodon | [Control how long repeated boosts stay grouped](https://github.com/mastodon/mastodon/issues/18693) | 4.5 years |  |
 | 32 | 423 | Metabase | [DynamoDB as a data source](https://github.com/metabase/metabase/issues/3368) | 10.2 years |  |

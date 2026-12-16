@@ -1,10 +1,10 @@
 # The ModJolt catalog
 
-34 official mods for 24 open-source apps. Each one except [Excalidraw gravity](https://github.com/modjolt/excalidraw-gravity) answers a real request from that app's community. Each is verified on the exact app version shown (its check fails on the stock app and passes with the mod), and has a copy-paste install request on its own page.
+35 official mods for 24 open-source apps. Each one except [Excalidraw gravity](https://github.com/modjolt/excalidraw-gravity) answers a real request from that app's community. Each is verified on the exact app version shown (its check fails on the stock app and passes with the mod), and has a copy-paste install request on its own page.
 
 Official mods are published by ModJolt; they are not made or endorsed by the apps' projects, and verification is not a security review. Community mods live in their authors' own repositories: [browse by topic](https://github.com/search?q=topic%3Amodjolt-mod+is%3Apublic+fork%3Atrue+-user%3Amodjolt&type=repositories).
 
-**All 34 mods are ready to use today**: someone else can install them with ModJolt 0.4.0-rc.6, on a Mac, or on Linux as checked in our Debian VM. The table says where each one runs.
+**34 of 35 mods are ready to use today**: someone else can install them with ModJolt 0.4.0-rc.6, on a Mac, or on Linux as checked in our Debian VM. One is published with its checks and evidence, but is **waiting** for a checked way to install it; it doesn't count as ready until it has one.
 
 **Excalidraw** &nbsp;<sub>[excalidraw/excalidraw](https://github.com/excalidraw/excalidraw) · 6 mods</sub>
 
@@ -33,6 +33,13 @@ Official mods are published by ModJolt; they are not made or endorsed by the app
 | [brotli](https://github.com/modjolt/cyberchef-brotli) | Brotli Compress and Brotli Decompress operations in CyberChef, lazily loaded. | v11.7.0 | runs; its checks do not | runs; checked in a Debian VM | **ready**: Mac, Linux | [CyberChef#914](https://github.com/gchq/CyberChef/issues/914) |
 | [zstd](https://github.com/modjolt/cyberchef-zstd) | Zstd Compress and Decompress operations in CyberChef, with Detect File Type and Magic support. | v11.7.0 | runs; its checks do not | not checked yet | **ready**: Mac | [CyberChef#1470](https://github.com/gchq/CyberChef/issues/1470) |
 | [svg](https://github.com/modjolt/cyberchef-svg-render) | Render Image shows SVG safely (as an image, no scripts run), with an optional background. | v11.7.0 | runs; its checks do not | runs; checked in a Debian VM | **ready**: Mac, Linux | [CyberChef#1393](https://github.com/gchq/CyberChef/issues/1393) |
+
+**Mermaid** &nbsp;<sub>[mermaid-js/mermaid](https://github.com/mermaid-js/mermaid) · 2 mods</sub>
+
+| Mod | What you get | Verified on | On a Mac | On Linux | Ready | Requested in |
+|---|---|---|---|---|---|---|
+| [er-not-null](https://github.com/modjolt/mermaid-er-not-null) | An NN (NOT NULL) attribute key in Mermaid erDiagram, alongside PK, FK and UK. | mermaid@12.4.1 | runs; its checks do not | not checked yet | **ready**: Mac | [mermaid#4429](https://github.com/mermaid-js/mermaid/issues/4429) |
+| [sequence-style](https://github.com/modjolt/mermaid-sequence-style) | Colors for participants, arrows, notes and frames in Mermaid sequence diagrams, bold and italic text, links, and participants created later inside a box. | mermaid@12.4.1 | runs; its checks do not | not checked yet | waiting | [mermaid#523](https://github.com/mermaid-js/mermaid/issues/523), [mermaid#1279](https://github.com/mermaid-js/mermaid/issues/1279), [mermaid#5023](https://github.com/mermaid-js/mermaid/issues/5023), [mermaid#1844](https://github.com/mermaid-js/mermaid/issues/1844), [mermaid#2079](https://github.com/mermaid-js/mermaid/issues/2079), [mermaid#2687](https://github.com/mermaid-js/mermaid/issues/2687) |
 
 **ChartDB** &nbsp;<sub>[chartdb/chartdb](https://github.com/chartdb/chartdb) · 1 mod</sub>
 
@@ -87,12 +94,6 @@ Official mods are published by ModJolt; they are not made or endorsed by the app
 | Mod | What you get | Verified on | On a Mac | On Linux | Ready | Requested in |
 |---|---|---|---|---|---|---|
 | [delay](https://github.com/modjolt/json-server-delay) | A `--delay` option (in milliseconds) for json-server v1, removed upstream, to test front ends against a slow API. | v1.0.0-beta.15 | runs natively | runs; checked in a Debian VM | **ready**: Mac, Linux | [json-server#1545](https://github.com/typicode/json-server/issues/1545), [json-server#1534](https://github.com/typicode/json-server/issues/1534) |
-
-**Mermaid** &nbsp;<sub>[mermaid-js/mermaid](https://github.com/mermaid-js/mermaid) · 1 mod</sub>
-
-| Mod | What you get | Verified on | On a Mac | On Linux | Ready | Requested in |
-|---|---|---|---|---|---|---|
-| [er-not-null](https://github.com/modjolt/mermaid-er-not-null) | An NN (NOT NULL) attribute key in Mermaid erDiagram, alongside PK, FK and UK. | mermaid@12.4.1 | runs; its checks do not | not checked yet | **ready**: Mac | [mermaid#4429](https://github.com/mermaid-js/mermaid/issues/4429) |
 
 **mermaid-cli** &nbsp;<sub>[mermaid-js/mermaid-cli](https://github.com/mermaid-js/mermaid-cli) · 1 mod</sub>
 
