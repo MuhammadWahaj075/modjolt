@@ -1,10 +1,10 @@
 # The ModJolt catalog
 
-30 official mods for 21 open-source apps. Each one answers a real request from that app's community, is verified on the exact app version shown (its check fails on the stock app and passes with the mod), and has a copy-paste install request on its own page.
+31 official mods for 22 open-source apps. Each one answers a real request from that app's community, is verified on the exact app version shown (its check fails on the stock app and passes with the mod), and has a copy-paste install request on its own page.
 
 Official mods are published by ModJolt; they are not made or endorsed by the apps' projects, and verification is not a security review. Community mods live in their authors' own repositories: [browse by topic](https://github.com/search?q=topic%3Amodjolt-mod+is%3Apublic+fork%3Atrue+-user%3Amodjolt&type=repositories).
 
-**All 30 mods are ready to use today**: someone else can install them with ModJolt 0.4.0-rc.6, on a Mac, or on Linux as checked in our Debian VM. The table says where each one runs.
+**30 of 31 mods are ready to use today**: someone else can install them with ModJolt 0.4.0-rc.6, on a Mac, or on Linux as checked in our Debian VM. One is published with its checks and evidence, but is **waiting** for a checked way to install it; it doesn't count as ready until it has one.
 
 **Excalidraw** &nbsp;<sub>[excalidraw/excalidraw](https://github.com/excalidraw/excalidraw) · 5 mods</sub>
 
@@ -110,6 +110,12 @@ Official mods are published by ModJolt; they are not made or endorsed by the app
 | Mod | What you get | Verified on | On a Mac | On Linux | Ready | Requested in |
 |---|---|---|---|---|---|---|
 | [changelog-links](https://github.com/modjolt/npm-check-updates-changelog-links) | Changelog or release-notes links for each package npm-check-updates wants to upgrade. | v23.1.1 | runs natively | runs; checked in a Debian VM | **ready**: Mac, Linux | [npm-check-updates#570](https://github.com/raineorshine/npm-check-updates/issues/570) |
+
+**nvm** &nbsp;<sub>[nvm-sh/nvm](https://github.com/nvm-sh/nvm) · 1 mod</sub>
+
+| Mod | What you get | Verified on | On a Mac | On Linux | Ready | Requested in |
+|---|---|---|---|---|---|---|
+| [node-version-file](https://github.com/modjolt/nvm-node-version-file) | nvm picks the Node.js version from a .node-version file when a project has no .nvmrc. | v0.42.0 | runs natively | not checked yet | waiting | [nvm#794](https://github.com/nvm-sh/nvm/issues/794) |
 
 **pyenv** &nbsp;<sub>[pyenv/pyenv](https://github.com/pyenv/pyenv) · 1 mod</sub>
 

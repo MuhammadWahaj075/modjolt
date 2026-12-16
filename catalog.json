@@ -1,6 +1,6 @@
 {
  "format": 1,
- "updated": "2026-12-15",
+ "updated": "2026-12-16",
  "note": "Inventory of official ModJolt catalog mods. 'verified' entries name the exact upstream version and date a real activation passed; nothing here is claimed for other versions.",
  "mods": [
   {
@@ -1464,6 +1464,51 @@
     "buildNote": "Builds fd with Cargo (Rust toolchain needed). Set `FD_CONFIG_PATH` to a file with one option per line to opt in."
    },
    "readyToUse": true,
+   "compat": {
+    "macos": "native",
+    "linux": "unverified"
+   }
+  },
+  {
+   "id": "node-version-file",
+   "repo": "modjolt/nvm-node-version-file",
+   "path": "node-version-file",
+   "status": "published",
+   "app": "nvm-sh/nvm",
+   "benefit": "nvm picks the Node.js version from a .node-version file when a project has no .nvmrc.",
+   "requests": [
+    "https://github.com/nvm-sh/nvm/issues/794"
+   ],
+   "pins": [
+    {
+     "commit": "52b338374738feb979712830581d9ce530a23afe",
+     "upstream": "v0.42.0",
+     "verified": "2026-12-16",
+     "supported": true,
+     "node": "none (shell)"
+    }
+   ],
+   "requires": [],
+   "license": {
+    "upstream": "MIT",
+    "ownFiles": "MIT"
+   },
+   "topics": [
+    "vibe-modding",
+    "modjolt-mod",
+    "nvm-mod"
+   ],
+   "maintenance": {
+    "lastChecked": "2026-12-16",
+    "touchedFiles": 1,
+    "risk": "low: one fallback in nvm_rc_version; retire if upstream PR 3351 or an equivalent lands"
+   },
+   "environments": {
+    "macos": "supported (no browser), verified on macOS with 0.4.0-rc.6",
+    "linux": "not yet verified on Linux",
+    "buildNote": "No install or build step: nvm is plain shell."
+   },
+   "readyToUse": false,
    "compat": {
     "macos": "native",
     "linux": "unverified"

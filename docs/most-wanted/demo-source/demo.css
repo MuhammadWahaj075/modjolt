@@ -1,0 +1,18 @@
+html,body,#root{margin:0;height:100%;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#1b1b1f}
+.demo{display:flex;flex-direction:column;height:100%}
+.demo>header{display:flex;align-items:center;gap:12px;padding:8px 14px;border-bottom:1px solid #ddd;background:#fff;font-size:13px}
+.demo>header span{flex:1;color:#555}
+.demo>header button,.demo aside button{font:inherit;font-size:13px;min-height:32px;padding:0 12px;margin:0 6px 6px 0;border:1px solid #b9b9c4;border-radius:8px;background:#fff;color:#1b1b1f;cursor:pointer}
+.demo>header button{margin:0;white-space:nowrap}
+.demo button:hover{background:#f1f0ff}
+.demo button:focus-visible{outline:2px solid #6965db;outline-offset:2px}
+.demo>main{flex:1;display:flex;min-height:0}
+.demo>main>.excalidraw{flex:1;min-width:0}
+.demo aside{width:260px;overflow:auto;padding:14px 16px;border-left:1px solid #ddd;background:#fff;font-size:13px;line-height:1.45;box-sizing:border-box}
+.demo aside h2{font-size:16px;margin:0 0 8px}
+.demo aside h3{font-size:13px;margin:16px 0 4px}
+.demo aside p{margin:0 0 8px;color:#444}
+.demo aside footer{margin-top:22px;color:#555}
+.demo aside a{display:block;margin-top:8px;color:#4a47b1}
+@media(max-width:900px){.demo>header span{font-size:11px}.demo>main{flex-direction:column}.demo aside{width:100%;max-height:38%;border-left:0;border-top:1px solid #ddd}}
+@media(max-width:600px){.demo>header{flex-wrap:wrap;gap:4px 12px}.demo>header strong{flex:1}.demo>header span{order:3;flex-basis:100%}}
