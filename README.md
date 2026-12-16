@@ -13,6 +13,14 @@ Open source · Local-first · No ModJolt account · [Platforms](docs/PLATFORMS.m
 
 **Early access.** Help us test the real-world Claude Code experience. [See what has been verified](#early-access) · [Tell us what works or breaks](#tried-it-tell-us-two-minutes-optional).
 
+<a name="gravity"></a>
+
+[![An Excalidraw architecture diagram with gravity on: erasing one arrow drops payments, which drags down the services tied to it; then a tower of boxes topples when its small red block is erased, and undo puts it back](docs/gravity/gravity.gif)](https://github.com/modjolt/excalidraw-gravity)
+
+**Excalidraw, with gravity.** Erase one arrow in an architecture diagram and watch the rest come down. Nobody asked for this one. It is a ModJolt mod, like the ones below.
+
+[Try it in one file, nothing to install](https://github.com/modjolt/modjolt/releases/download/gravity-demo-1/excalidraw-gravity.html) (8 MB, works offline) · [Get the mod](https://github.com/modjolt/excalidraw-gravity) · [How the file is built](docs/gravity/demo-source/README.md)
+
 <a name="before-you-start"></a><a name="claude-code-plugin"></a>
 
 ## Install once in Claude Code
@@ -135,7 +143,7 @@ Where a caption says the app **runs on macOS, its checks do not**, the mod works
 
 *Real screenshots of each mod running in its app, taken during the mod's verification run.*
 
-**[See all 31 mods for 22 apps ↓](#the-catalog)**
+**[See all 32 mods for 22 apps ↓](#the-catalog)**
 <!-- FEATURED_MODS:END -->
 
 <a name="keep-it"></a><a name="ai-made-software-easy-to-change-keeping-those-changes-is-the-hard-part"></a>
@@ -158,7 +166,7 @@ Where a caption says the app **runs on macOS, its checks do not**, the mod works
 ## The catalog
 
 <!-- CATALOG:BEGIN -->
-**30 of 31 mods are ready to use today**: someone else can install them with ModJolt 0.4.0-rc.6, on a Mac, or on Linux as checked in our Debian VM. One is published with its checks and evidence, but is **waiting** for a checked way to install it; it doesn't count as ready until it has one.
+**30 of 32 mods are ready to use today**: someone else can install them with ModJolt 0.4.0-rc.6, on a Mac, or on Linux as checked in our Debian VM. The other 2 are published with their checks and evidence, but are **waiting** for a checked way to install them; they don't count as ready until they have one.
 
 | App | Mod | What you get | Verified on | On a Mac | On Linux | Ready |
 |---|---|---|---|---|---|---|
@@ -167,6 +175,7 @@ Where a caption says the app **runs on macOS, its checks do not**, the mod works
 |  | [arrowhead-size](https://github.com/modjolt/excalidraw-arrowhead-size) | Small / Medium / Large arrowheads per arrow, from the properties panel; Medium is stock; saved in the drawing. | v0.18.1 | runs; its checks do not | runs; checked in a Debian VM | **ready**: Mac, Linux |
 |  | [paste-table](https://github.com/modjolt/excalidraw-paste-table) | Paste cells copied from a spreadsheet (Google Sheets, Excel) as a grouped hand-drawn table; chart pasting, text and elements unchanged. | v0.18.1 | runs; its checks do not | runs; checked in a Debian VM | **ready**: Mac, Linux |
 |  | [corner-roundness](https://github.com/modjolt/excalidraw-corner-radius) | Small, medium or large corner radius for round rectangles, per rectangle. | v0.18.1 | runs; its checks do not | runs; checked in a Debian VM | **ready**: Mac, Linux |
+|  | [gravity](https://github.com/modjolt/excalidraw-gravity) | Drawings obey gravity: shapes fall and stack, arrows hang like ropes, locked shapes hold still, and undo puts it all back. | v0.18.1 | runs; its checks do not | not checked yet | waiting |
 | **[Swagger UI](https://github.com/swagger-api/swagger-ui)** | [oauth-scopes](https://github.com/modjolt/swagger-ui-oauth-scopes) | The OAuth scopes each operation requires, shown next to its padlock in Swagger UI. | v5.36.0 | runs; its checks do not | known issue | **ready**: Mac |
 |  | [model-links](https://github.com/modjolt/swagger-ui-model-links) | Deep links to schemas in Swagger UI: a URL per schema and a jump icon next to every $ref type. | v5.36.0 | runs; its checks do not | known issue | **ready**: Mac |
 |  | [example-placeholders](https://github.com/modjolt/swagger-ui-example-placeholders) | Parameter examples show as placeholders in Try it out instead of being sent as values; defaults still fill in. | v5.36.0 | runs; its checks do not | known issue | **ready**: Mac |
