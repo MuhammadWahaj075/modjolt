@@ -1,11 +1,14 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   CaptureUpdateAction,
   Excalidraw,
   MainMenu,
   convertToExcalidrawElements,
+  getCommonBounds,
+  loadFromBlob,
 } from "@excalidraw/excalidraw";
+import { record, videoType } from "./record";
 import "./demo.css";
 
 const [BLUE, GREEN, YELLOW, RED, VIOLET, GREY] = [
@@ -66,6 +69,24 @@ const SCENES = {
 } as const;
 type Name = keyof typeof SCENES;
 
+// Someone's own drawing: if nothing in it is locked, pin the top shape that has arrows, so the rest hangs from it.
+const pinTop = (elements: readonly any[]) => {
+  if (elements.some((e) => e.locked)) {
+    return { elements, pinned: false };
+  }
+  const tied = new Set(
+    elements.filter((e) => e.type === "arrow" && e.startBinding && e.endBinding)
+      .flatMap((e) => [e.startBinding.elementId, e.endBinding.elementId]),
+  );
+  const top = elements.filter((e) => tied.has(e.id) && e.type !== "text").sort((a, b) => a.y - b.y)[0];
+  return {
+    elements: elements.map((e) => (top && (e.id === top.id || e.containerId === top.id) ? { ...e, locked: true } : e)),
+    pinned: !!top,
+  };
+};
+
+const RECORD_SECONDS = 30;
+
 // Text is measured when it is created, so the hand-drawn font has to be ready first.
 const fontReady = async () => {
   for (let i = 0; i < 100; i++) {
@@ -79,12 +100,18 @@ const fontReady = async () => {
 
 const Demo = () => {
   const [api, setApi] = useState<any>(null);
-  const [scene, setScene] = useState<Name>("production");
+  const [scene, setScene] = useState<Name | null>("production");
   const [on, setOn] = useState(false);
+  const [note, setNote] = useState("");
+  const [recording, setRecording] = useState(false);
+  const stop = useRef<null | (() => Promise<File>)>(null);
+  const picker = useRef<HTMLInputElement>(null);
+  const setGravity = (gravityEnabled: boolean) => api?.updateScene({ appState: { gravityEnabled } as any });
 
   const show = useCallback(
     async (name: Name) => {
       setScene(name);
+      setNote("");
       await fontReady();
       const { width, height } = api.getAppState();
       const zoom = Math.min(1.15, (width - 24) / 830, (height - 150) / 600);
@@ -107,11 +134,71 @@ const Demo = () => {
     api && show("production");
   }, [api, show]);
 
+  const open = async (file: File) => {
+    try {
+      const loaded = await loadFromBlob(file, null, null);
+      const { elements, pinned } = pinTop(loaded.elements.filter((e) => !e.isDeleted));
+      if (!elements.length) {
+        throw new Error("empty");
+      }
+      const [x1, y1, x2, y2] = getCommonBounds(elements as any);
+      const { width, height } = api.getAppState();
+      const zoom = Math.max(0.1, Math.min(1.15, (width - 60) / (x2 - x1), (height - 220) / (y2 - y1)));
+      api.addFiles(Object.values(loaded.files || {}));
+      api.updateScene({
+        elements,
+        appState: {
+          gravityEnabled: false,
+          selectedElementIds: {},
+          zoom: { value: zoom },
+          scrollX: width / zoom / 2 - (x1 + x2) / 2,
+          scrollY: 90 / zoom - y1,
+        } as any,
+        captureUpdate: CaptureUpdateAction.NEVER,
+      });
+      api.history.clear();
+      setScene(null);
+      setNote(
+        pinned
+          ? "Your drawing. The top shape is locked, so the rest hangs from it. Turn on gravity, then erase an arrow."
+          : "Your drawing. Lock a shape to hold it up, then turn on gravity.",
+      );
+    } catch {
+      setNote("That file did not open. Use an .excalidraw file, or a PNG or SVG saved with the scene embedded.");
+    }
+  };
+
+  const finish = useCallback(async () => {
+    const end = stop.current;
+    stop.current = null;
+    if (!end) {
+      return;
+    }
+    const file = await end();
+    setRecording(false);
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(file);
+    a.download = file.name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    setNote(`Saved ${file.name} to your downloads. Nothing was uploaded.`);
+  }, []);
+
+  const start = () => {
+    stop.current = record(() => api.getAppState().theme === "dark");
+    setRecording(true);
+    setNote("");
+    // a moment of the drawing at rest first
+    !on && setTimeout(() => stop.current && setGravity(true), 900);
+    const mine = stop.current;
+    setTimeout(() => stop.current === mine && finish(), RECORD_SECONDS * 1000);
+  };
+
   return (
     <div className="demo">
       <header>
         <strong>Excalidraw with gravity</strong>
-        <button className="main" aria-pressed={on} onClick={() => api?.updateScene({ appState: { gravityEnabled: !on } as any })}>
+        <button className="main" aria-pressed={on} onClick={() => setGravity(!on)}>
           {on ? "Gravity is on" : "Turn on gravity"}
         </button>
         {(Object.keys(SCENES) as Name[]).map((name) => (
@@ -119,7 +206,28 @@ const Demo = () => {
             {SCENES[name].button}
           </button>
         ))}
-        <p>{on ? SCENES[scene].hint : "A normal Excalidraw drawing, until you press the button."}</p>
+        <button aria-pressed={!scene} onClick={() => picker.current?.click()}>Open your own drawing</button>
+        <input
+          ref={picker}
+          type="file"
+          hidden
+          aria-label="Open your own drawing"
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            event.target.value = "";
+            file && open(file);
+          }}
+        />
+        {videoType() && (
+          <button className={recording ? "recording" : ""} onClick={() => (recording ? finish() : start())}>
+            {recording ? "Stop and save" : "Record a video"}
+          </button>
+        )}
+        <p role="status">
+          {recording
+            ? `Recording, up to ${RECORD_SECONDS} seconds. Erase an arrow.`
+            : note || (on && scene ? SCENES[scene].hint : on ? "Erase an arrow, or throw something." : "A normal Excalidraw drawing, until you press the button.")}
+        </p>
       </header>
       <main>
         <Excalidraw

@@ -7,7 +7,7 @@
 
 Claude Code writes the change. ModJolt turns it into a reusable mod with behavior checks and version pins, so you can install, combine, share and maintain your customizations.
 
-[Use a mod](#try-it) · [Create your own](#make-your-own) · [Share a mod](#share-your-mod) · [Explore the catalog](#the-catalog) · [The 50 most-wanted features](docs/most-wanted/README.md)
+[Use a mod](#try-it) · [Create your own](#make-your-own) · [Share a mod](#share-your-mod) · [Explore the catalog](#the-catalog) · [The 50 most-wanted features](docs/most-wanted/README.md) · [Ask for a feature](https://github.com/modjolt/modjolt/issues/new?template=mod-idea.yml)
 
 Open source · Local-first · No ModJolt account · [Platforms](docs/PLATFORMS.md) · [Security](SECURITY.md)
 
@@ -19,7 +19,7 @@ Open source · Local-first · No ModJolt account · [Platforms](docs/PLATFORMS.m
 
 **Excalidraw, with gravity.** Erase one arrow in an architecture diagram and watch the rest come down. Nobody asked for this one. It is a ModJolt mod, like the ones below.
 
-[Try it in one file, nothing to install](https://github.com/modjolt/modjolt/releases/download/gravity-demo-1/excalidraw-gravity.html) (8 MB, works offline) · [Get the mod](https://github.com/modjolt/excalidraw-gravity) · [How the file is built](docs/gravity/demo-source/README.md)
+[Try it in one file, nothing to install](https://github.com/modjolt/modjolt/releases/download/gravity-demo-2/excalidraw-gravity.html) (8 MB, works offline), open your own diagram and record the fall · [Get the mod](https://github.com/modjolt/excalidraw-gravity) · [How the file is built](docs/gravity/demo-source/README.md)
 
 <a name="before-you-start"></a><a name="claude-code-plugin"></a>
 
@@ -246,7 +246,7 @@ TrendingTech Daily, December 15, 2026: [ModJolt Brings Game-Style 'Vibe Modding'
 
 - **It worked, or almost:** [report your install](https://github.com/modjolt/modjolt/issues/new?template=it-worked.yml). Real installs are how we learn what works.
 - **Stuck:** ask in [Q&A](https://github.com/modjolt/modjolt/discussions/categories/q-a). We answer.
-- **Want a feature in an app:** [request a mod](https://github.com/modjolt/modjolt/issues/new?template=mod-idea.md), or support for [an app or system](https://github.com/modjolt/modjolt/issues/new?template=new-app.yml).
+- **Want a feature in an app:** [request a mod](https://github.com/modjolt/modjolt/issues/new?template=mod-idea.yml), or support for [an app or system](https://github.com/modjolt/modjolt/issues/new?template=new-app.yml).
 - **Made a mod:** [share it](https://github.com/modjolt/modjolt/issues/new?template=share-mod.yml) or post it in [Show and tell](https://github.com/modjolt/modjolt/discussions/categories/show-and-tell).
 - **Contribute:** see [CONTRIBUTING](CONTRIBUTING.md), or [report an issue](https://github.com/modjolt/modjolt/issues).
 

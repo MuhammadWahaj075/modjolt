@@ -5,7 +5,7 @@
 SHA-256 of the published file:
 
 ```text
-4e6f07ba9c4943dd7f16af1ff7ecfa19d983ad6a661d38d7311f694a65b3794f  excalidraw-gravity.html
+9557ae68b852c5249c3a3e5398306e40046594a0165dce076378af711ed39854  excalidraw-gravity.html
 ```
 
 ## Build it yourself
@@ -19,7 +19,7 @@ A build on another machine may not be byte-identical.
 
 ## What is different from Excalidraw
 
-- The mod, and the bar at the top with two sample drawings.
+- The mod, and the bar at the top: two sample drawings, a button to open your own, and a button that records a video. When nothing in your drawing is locked, the page locks the top shape that has arrows, so the rest hangs from it. The video is made in your browser and saved to your downloads; a line at the bottom names this mod.
 - The Chinese handwriting font is left out to keep the file small. Chinese, Japanese and Korean text uses a system font.
 - No live collaboration, sharing links or AI features. Your drawing is not saved when you close the page, unless you export it.
 

@@ -8,6 +8,7 @@ html,body,#root{margin:0;height:100%;font-family:system-ui,-apple-system,"Segoe 
 .demo>header button[aria-pressed=true]{background:#e3e2fe;border-color:#6965db}
 .demo>header button.main{background:#4a47b1;border-color:#4a47b1;color:#fff;font-weight:600}
 .demo>header button.main:hover{background:#3b3891}
+.demo>header button.recording{background:#b3261e;border-color:#b3261e;color:#fff}
 .demo button:focus-visible{outline:2px solid #6965db;outline-offset:2px}
 .demo>main{flex:1;min-height:0}
 .demo>footer{padding:6px 14px;border-top:1px solid #ddd;font-size:12px;color:#555;background:#fff}

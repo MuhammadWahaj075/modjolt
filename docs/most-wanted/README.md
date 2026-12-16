@@ -65,7 +65,7 @@ Write the checks first, keep it as a mod, then show me the working app.
 
 Some of these are big: a change to VS Code or Zed means a long build, and an agent may not manage it. Small, clear features in web apps and command-line tools work best. If yours works, [share it](../../README.md#share-a-mod): it stays under your name, in your own repository.
 
-**Is the one you want missing?** [Tell us which](https://github.com/modjolt/modjolt/issues/new?template=mod-idea.md), with a link to the request.
+**Is the one you want missing?** [Tell us which](https://github.com/modjolt/modjolt/issues/new?template=mod-idea.yml), with a link to the request.
 
 ## The top 50
 

@@ -1,0 +1,37 @@
+name: The feature they never added
+description: An open-source app you use is missing one thing. Tell us what.
+title: "<app>: <the feature>"
+labels: [idea]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Maintainers often have good reasons to say no. That does not mean you cannot have it in your own copy.
+        We read every one and build some of them as mods. No promise on which ones or when. You can also build it yourself: say so below and we will help.
+  - type: input
+    id: app
+    attributes:
+      label: Which app?
+      description: A GitHub link is best.
+    validations:
+      required: true
+  - type: textarea
+    id: feature
+    attributes:
+      label: What should it do?
+      description: In your own words. What would you click or type, and what would happen?
+    validations:
+      required: true
+  - type: input
+    id: request
+    attributes:
+      label: Was it already asked for? (optional)
+      description: A link to the issue or discussion in the app's own project.
+  - type: dropdown
+    id: build
+    attributes:
+      label: Would you like to build it?
+      options:
+        - I would just like to use it
+        - I would like to build it with Claude Code, with some help
+        - I already have a change of my own
