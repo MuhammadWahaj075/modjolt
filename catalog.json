@@ -1594,13 +1594,13 @@
     "touchedFiles": 17
    },
    "environments": {
-    "macos": "supported: the app runs on macOS. The change was applied to a clean checkout, installed and built there with VS Code's own commands, and all three checks passed, on one Apple silicon Mac. Installing it through ModJolt from the public link has not been tried yet.",
+    "macos": "supported: the app runs on macOS. Installed from the public link, built and the feature tried on a Mac with 0.4.0-rc.6, approved by a person in their own terminal. Its checks need a browser, so for someone else's copy they do not run on a Mac.",
     "linux": "not yet verified on Linux",
     "buildNote": "Node.js 24.22.3 and pnpm. VS Code is large: about 5 GB on disk, and about 5 minutes to install and build on the Mac it was tested on.",
-    "requestNote": "VS Code needs Node.js 24.22.3 and pnpm (corepack enable) on PATH before the install. If the import says the mod was made with a build command this copy does not have, set that command with modjolt config build.",
+    "requestNote": "VS Code needs Node.js 24.22.3 and pnpm (corepack enable) on PATH before the install. After the install and before the import, run pnpm run build-fast once in that copy: it builds plain VS Code with VS Code's own command, outside ModJolt's isolation, and without it the import fails, because a first build writes files the isolation refuses. Then set the build command with modjolt config build 'mkdir -p .build/bin && corepack enable --install-directory .build/bin pnpm && PATH=\"$PWD/.build/bin:$PATH\" node build/next/build-fast.ts'.",
     "macDate": "2026-12-16"
    },
-   "readyToUse": false,
+   "readyToUse": true,
    "compat": {
     "macos": "runs",
     "linux": "unverified"
@@ -1640,12 +1640,12 @@
     "touchedFiles": 12
    },
    "environments": {
-    "macos": "supported (no browser), verified on macOS with 0.4.0-rc.6. Installing it from the public link has not been approved by a person yet.",
+    "macos": "supported (no browser), verified on macOS with 0.4.0-rc.6. Installed from the public link, approved by a person in their own terminal, and both checks passed there.",
     "linux": "not yet verified on Linux",
     "buildNote": "Builds uv with Cargo (Rust toolchain needed). The checks need Python 3.8 or newer.",
     "requestNote": "Before the import, run modjolt config install \"cargo fetch --locked\" and modjolt config build 'cargo build --profile fast-build --offline --locked -p uv --bin uv --target-dir \"$MODJOLT_BUILD/target\"' in that copy."
    },
-   "readyToUse": false,
+   "readyToUse": true,
    "compat": {
     "macos": "native",
     "linux": "unverified"

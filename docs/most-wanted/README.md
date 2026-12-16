@@ -51,7 +51,7 @@ Each of these requests is still open in its project. Each has a working mod: the
 
 Where each one runs, and what was checked, is on its page. The nvm one needs one extra command with ModJolt 0.4.0-rc.6; the install request on its page includes it. The [full catalog](../CATALOG.md) has more.
 
-The VS Code request already has an answer outside VS Code: [VSCodium](https://github.com/VSCodium/vscodium), a ready-made build, has experimental font settings of its own. The VS Code and uv mods are new today. They were built and checked on one Mac, from their public pages, but nobody has installed them through ModJolt yet. Both pages also have the plain patch commands.
+The VS Code request already has an answer outside VS Code: [VSCodium](https://github.com/VSCodium/vscodium), a ready-made build, has experimental font settings of its own. The VS Code and uv mods are new today. Both were installed from their public links with ModJolt, on one Mac, ours. Both pages also have the plain patch commands.
 
 To install one, open its page and paste the request you find there into Claude Code.
 
