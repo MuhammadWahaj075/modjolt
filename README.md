@@ -222,6 +222,12 @@ Official mods are published by ModJolt, not made or endorsed by the apps' projec
 
 [Security model and limitations](SECURITY.md) · [Measured evidence and its limits](docs/EVIDENCE.md)
 
+## Coverage
+
+TrendingTech Daily, December 15, 2026: [ModJolt Brings Game-Style 'Vibe Modding' and Red/Green Verification to Everyday Open-Source Apps](https://www.trendingtechdaily.com/dev/modjolt-vibe-modding-open-source-claude-code) ([Hebrew version](https://www.trendingtechdaily.com/he/dev/modjolt-vibe-modding-open-source-claude-code))
+
+<sub>Written by the publication after we contacted them, and labelled AI-assisted there. It describes an earlier release; [Early access](#early-access) above has the current status.</sub>
+
 ## Docs
 
 [Step by step (QUICKSTART)](docs/QUICKSTART.md) · [Platforms](docs/PLATFORMS.md) · [Upgrade, roll back, uninstall](docs/UPGRADING.md) · [Security](SECURITY.md) · [Full catalog](docs/CATALOG.md) · [The mod format](spec/mod-format.md) · [The guide your agent reads](skill/SKILL.md) · [Changelog](CHANGELOG.md) · Advanced: [CLI-only install](docs/QUICKSTART.md#install-only)
