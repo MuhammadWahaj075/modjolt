@@ -6,6 +6,10 @@ We looked through 131 well-known open-source projects on GitHub for the feature 
 
 None of this is a complaint about maintainers. They owe nobody a feature, and often have good reasons: the cost of looking after it, the design, other priorities. The list shows something else: how often one person's must-have is not right for everyone. Those are the changes worth being able to make for yourself, and keep.
 
+**Two of them now exist as mods, including number 1:** the [font and size of the VS Code interface](https://github.com/modjolt/vscode-ui-font), and [tasks in `uv run`](https://github.com/modjolt/uv-tasks).
+
+![The VS Code window while settings.json changes the font and the size of the interface, and the code stays as it was](images/vscode-font-size.gif)
+
 [The list](#the-top-50) · [The ones you can have today](#the-ones-you-can-have-today) · [How this was counted](#how-this-was-counted)
 
 ## Try some of them now
@@ -20,10 +24,12 @@ It is an unofficial modified copy of Excalidraw 0.18.1, not made or endorsed by 
 
 ## The ones you can have today
 
-Each of these requests is still open in its project. Each has a working mod: the change, checks that fail without it and pass with it, and the exact version it was made for. They have fewer votes than the top 50. We started with changes small enough to do well.
+Each of these requests is still open in its project. Each has a working mod: the change, checks that fail without it and pass with it, and the exact version it was made for. The first two are from the top 50. The others have fewer votes: we started with changes small enough to do well.
 
 | Votes | App | Feature | Open for | Mod |
 |--:|---|---|--:|---|
+| 3,817 | VS Code | [Font and size of the interface](https://github.com/microsoft/vscode/issues/519) | 11.1 years | [vscode-ui-font](https://github.com/modjolt/vscode-ui-font) |
+| 724 | uv | [Use uv run as a task runner](https://github.com/astral-sh/uv/issues/5903) | 2.4 years | [uv-tasks](https://github.com/modjolt/uv-tasks) |
 | 295 | nvm | [Use .node-version](https://github.com/nvm-sh/nvm/issues/794) | 11.4 years | [nvm-node-version-file](https://github.com/modjolt/nvm-node-version-file) |
 | 261 | Excalidraw | [Paste a spreadsheet as a table](https://github.com/excalidraw/excalidraw/issues/4847) | 4.8 years | [excalidraw-paste-table](https://github.com/modjolt/excalidraw-paste-table) |
 | 100 | pyenv | [Python version from pyproject.toml](https://github.com/pyenv/pyenv/issues/1233) | 8.1 years | [pyenv-pyproject](https://github.com/modjolt/pyenv-pyproject) |
@@ -45,6 +51,8 @@ Each of these requests is still open in its project. Each has a working mod: the
 
 Where each one runs, and what was checked, is on its page. The nvm one needs one extra command with ModJolt 0.4.0-rc.6; the install request on its page includes it. The [full catalog](../CATALOG.md) has more.
 
+The VS Code and uv mods are new today. They were built and checked on one Mac, from their public pages, but nobody has installed them through ModJolt yet. Both pages also have the plain patch commands.
+
 To install one, open its page and paste the request you find there into Claude Code.
 
 ## Make the one you are waiting for
@@ -63,7 +71,7 @@ First tell me if a setting, a plugin or a newer release already does it.
 Write the checks first, keep it as a mod, then show me the working app.
 ```
 
-Some of these are big: a change to VS Code or Zed means a long build, and an agent may not manage it. Small, clear features in web apps and command-line tools work best. If yours works, [share it](../../README.md#share-a-mod): it stays under your name, in your own repository.
+Some of these are big: VS Code takes about 5 GB on disk, Zed means a long build, and an agent may not manage it. Small, clear features in web apps and command-line tools work best. If yours works, [share it](../../README.md#share-a-mod): it stays under your name, in your own repository.
 
 **Is the one you want missing?** [Tell us which](https://github.com/modjolt/modjolt/issues/new?template=mod-idea.yml), with a link to the request.
 
@@ -73,7 +81,7 @@ Votes are thumbs-up on the first post, on 2026-12-16.
 
 | # | Votes | App | What people want | Open for | Linked PR open |
 |--:|--:|---|---|--:|:-:|
-| 1 | 3,817 | VS Code | [Change the font of the interface](https://github.com/microsoft/vscode/issues/519) | 11.1 years | yes |
+| 1 | 3,817 | VS Code | [Change the font of the interface](https://github.com/microsoft/vscode/issues/519) ([mod](https://github.com/modjolt/vscode-ui-font)) | 11.1 years | yes |
 | 2 | 1,940 | VS Code | [Remap mouse shortcuts](https://github.com/microsoft/vscode/issues/3130) | 10.8 years |  |
 | 3 | 1,796 | Metabase | [Join tables across databases](https://github.com/metabase/metabase/issues/3953) | 10.0 years |  |
 | 4 | 1,378 | VS Code | [Let a settings file extend another](https://github.com/microsoft/vscode/issues/15909) | 10.1 years |  |
@@ -89,7 +97,7 @@ Votes are thumbs-up on the first post, on 2026-12-16.
 | 14 | 876 | Metabase | [REST APIs as a data source](https://github.com/metabase/metabase/issues/4831) | 9.7 years |  |
 | 15 | 851 | Mastodon | [Turn off replies to a post](https://github.com/mastodon/mastodon/issues/8565) | 8.3 years |  |
 | 16 | 757 | Metabase | [Show table values as % of the total](https://github.com/metabase/metabase/issues/2120) | 10.8 years |  |
-| 17 | 724 | uv | [Use uv run as a task runner](https://github.com/astral-sh/uv/issues/5903) | 2.4 years |  |
+| 17 | 724 | uv | [Use uv run as a task runner](https://github.com/astral-sh/uv/issues/5903) ([mod](https://github.com/modjolt/uv-tasks)) | 2.4 years |  |
 | 18 | 705 | Mastodon | [Fetch older posts of a newly followed account](https://github.com/mastodon/mastodon/issues/34) | 10.3 years | yes |
 | 19 | 590 | Zed | [Jujutsu (jj) support](https://github.com/zed-industries/zed/issues/21538) | 2.0 years |  |
 | 20 | 587 | Mastodon | [Follow another server's local timeline](https://github.com/mastodon/mastodon/issues/6942) | 8.7 years |  |

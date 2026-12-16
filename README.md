@@ -13,6 +13,14 @@ Open source · Local-first · No ModJolt account · [Platforms](docs/PLATFORMS.m
 
 **Early access.** Help us test the real-world Claude Code experience. [See what has been verified](#early-access) · [Tell us what works or breaks](#tried-it-tell-us-two-minutes-optional).
 
+<a name="vscode"></a>
+
+[![The VS Code window while settings.json changes: the explorer, tabs and title switch to Georgia, Futura and Comic Sans MS, then grow to 20 pixels and shrink to 10, while the code keeps its own font and size](docs/most-wanted/images/vscode-font-size.gif)](https://github.com/modjolt/vscode-ui-font)
+
+**The most-voted open request in VS Code, as a mod.** [Change the font and size of the interface](https://github.com/microsoft/vscode/issues/519): 3,817 votes, open since 2015. Code and the terminal keep their own. [Get the mod, or the plain patch](https://github.com/modjolt/vscode-ui-font).
+
+**And the one in uv:** [name your commands in `pyproject.toml` and run them with `uv run`](https://github.com/modjolt/uv-tasks), like npm scripts (724 votes). [See what else people are waiting for](docs/most-wanted/README.md).
+
 <a name="gravity"></a>
 
 [![An Excalidraw architecture diagram with gravity on: erasing one arrow drops payments, which drags down the services tied to it; then a tower of boxes topples when its small red block is erased, and undo puts it back](docs/gravity/gravity.gif)](https://github.com/modjolt/excalidraw-gravity)
@@ -143,7 +151,7 @@ Where a caption says the app **runs on macOS, its checks do not**, the mod works
 
 *Real screenshots of each mod running in its app, taken during the mod's verification run.*
 
-**[See all 32 mods for 22 apps ↓](#the-catalog)**
+**[See all 34 mods for 24 apps ↓](#the-catalog)**
 <!-- FEATURED_MODS:END -->
 
 <a name="keep-it"></a><a name="ai-made-software-easy-to-change-keeping-those-changes-is-the-hard-part"></a>
@@ -166,7 +174,7 @@ Where a caption says the app **runs on macOS, its checks do not**, the mod works
 ## The catalog
 
 <!-- CATALOG:BEGIN -->
-**All 32 mods are ready to use today**: someone else can install them with ModJolt 0.4.0-rc.6, on a Mac, or on Linux as checked in our Debian VM. The table says where each one runs.
+**32 of 34 mods are ready to use today**: someone else can install them with ModJolt 0.4.0-rc.6, on a Mac, or on Linux as checked in our Debian VM. The other 2 are published with their checks and evidence, but are **waiting** for a checked way to install them; they don't count as ready until they have one.
 
 | App | Mod | What you get | Verified on | On a Mac | On Linux | Ready |
 |---|---|---|---|---|---|---|
@@ -202,6 +210,8 @@ Where a caption says the app **runs on macOS, its checks do not**, the mod works
 | **[SVGOMG](https://github.com/jakearchibald/svgomg)** | [remove-data-attrs](https://github.com/modjolt/svgomg-remove-data-attrs) | A Remove data-* attributes switch in SVGOMG, off by default, for the data-name clutter Illustrator and Figma write. | main@f925656 | runs; its checks do not | runs; checked in a Debian VM | **ready**: Mac, Linux |
 | **[TensorFlow Playground](https://github.com/tensorflow/playground)** | [custom-data](https://github.com/modjolt/playground-custom-data) | Load your own CSV or JSON points into TensorFlow Playground and train on them. | 02469bd | runs; its checks do not | runs; checked in a Debian VM | **ready**: Mac, Linux |
 | **[Uptime Kuma](https://github.com/louislam/uptime-kuma)** | [status-ping-chart](https://github.com/modjolt/uptime-kuma-status-ping-chart) | Opt-in ping charts on Uptime Kuma status pages, with a public endpoint limited to the page's monitors. | 2.5.13 | runs; its checks do not | runs; checked in a Debian VM | **ready**: Mac, Linux |
+| **[uv](https://github.com/astral-sh/uv)** | [uv-tasks](https://github.com/modjolt/uv-tasks) | Name your project's commands in pyproject.toml under [tool.uv.tasks] and run them with uv run, with arguments, environment variables and chains. | 0.13.16 | runs natively | not checked yet | waiting |
+| **[VS Code](https://github.com/microsoft/vscode)** | [ui-font](https://github.com/modjolt/vscode-ui-font) | Two settings, workbench.fontFamily and workbench.fontSize, change the font and the size of the whole VS Code interface at once. Code and the terminal keep their own. | 1.151.0 | runs; its checks do not | not checked yet | waiting |
 
 *On a Mac and On Linux say where the app runs when you add the mod as someone else's mod with ModJolt 0.4.0-rc.6. On a Mac, **runs natively**: the app runs on the Mac and its checks passed there. **runs; its checks do not**: we installed and built it on a Mac and tried the feature there. Its checks need a browser, which ModJolt does not start for someone else's code on a Mac, so ModJolt marks it NOT CHECKED ON THIS MAC. **not a Mac install**: it did not install, build or work when we tried it on a Mac. On Linux, **runs; checked in a Debian VM**: checked in the maintainers' Debian 13 virtual machine, not on hardware. **not checked yet** and **known issue** are explained on the mod's page. **Ready**: checked on at least one of these. Details: [PLATFORMS](docs/PLATFORMS.md).*
 <!-- CATALOG:END -->
