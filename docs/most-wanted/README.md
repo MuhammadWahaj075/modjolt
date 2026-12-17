@@ -26,7 +26,7 @@ It is an unofficial modified copy of Excalidraw 0.18.1, not made or endorsed by 
 
 ![Typing in the diagram text on the left; on the right arrows, participants and notes get colors, text turns bold, a link appears and a worker is created later inside its box](images/mermaid-sequence-style.gif)
 
-Four requests answered together: [colors](https://github.com/mermaid-js/mermaid/issues/523), [links](https://github.com/mermaid-js/mermaid/issues/1279), [bold text](https://github.com/mermaid-js/mermaid/issues/1844) and [participants created later inside a box](https://github.com/mermaid-js/mermaid/issues/5023).
+[Colors](https://github.com/mermaid-js/mermaid/issues/523) and [participants created later inside a box](https://github.com/mermaid-js/mermaid/issues/5023), for Mermaid 12.4.1. Mermaid 13, out since 2026-12-16, has [links](https://github.com/mermaid-js/mermaid/issues/1279) and [bold text](https://github.com/mermaid-js/mermaid/issues/1844) by itself, but not these two.
 
 **[Download mermaid-sequence-style.html](https://github.com/modjolt/mermaid-sequence-style/releases/latest/download/mermaid-sequence-style.html)** (6 MB) and open it. Write a diagram, save it as SVG or PNG. It is an unofficial modified copy of Mermaid 12.4.1, not made or endorsed by the Mermaid project. GitHub's own diagrams do not know this syntax, so there you use the saved picture.
 
@@ -62,13 +62,13 @@ Each of these requests is still open in its project. Each has a working mod: the
 | 98 | Swagger UI | [Show the OAuth scopes of each operation](https://github.com/swagger-api/swagger-ui/issues/5062) | 8.0 years | [swagger-ui-oauth-scopes](https://github.com/modjolt/swagger-ui-oauth-scopes) |
 | 85 | Uptime Kuma | [Ping charts on status pages](https://github.com/louislam/uptime-kuma/issues/637) | 5.2 years | [uptime-kuma-status-ping-chart](https://github.com/modjolt/uptime-kuma-status-ping-chart) |
 | 83 | Excalidraw | [Dot grid](https://github.com/excalidraw/excalidraw/issues/6773) | 3.4 years | [excalidraw-dot-grid](https://github.com/modjolt/excalidraw-dot-grid) |
-| 77 | Mermaid | [Links in sequence diagrams](https://github.com/mermaid-js/mermaid/issues/1279) | 6.8 years | [mermaid-sequence-style](https://github.com/modjolt/mermaid-sequence-style) |
+| 77 | Mermaid | [Links in sequence diagrams](https://github.com/mermaid-js/mermaid/issues/1279) | 6.8 years | in Mermaid 13 |
 | 67 | Swagger UI | [Link to a schema](https://github.com/swagger-api/swagger-ui/issues/1369) | 11.5 years | [swagger-ui-model-links](https://github.com/modjolt/swagger-ui-model-links) |
 | 64 | Swagger UI | [Padlocks that show the real state](https://github.com/swagger-api/swagger-ui/issues/4402) | 8.7 years | [swagger-ui-lock-icon](https://github.com/modjolt/swagger-ui-lock-icon) |
 | 59 | Mermaid | [Create a participant inside a box](https://github.com/mermaid-js/mermaid/issues/5023) | 3.1 years | [mermaid-sequence-style](https://github.com/modjolt/mermaid-sequence-style) |
 | 59 | Swagger UI | [Examples as placeholders](https://github.com/swagger-api/swagger-ui/issues/5776) | 6.9 years | [swagger-ui-example-placeholders](https://github.com/modjolt/swagger-ui-example-placeholders) |
 | 51 | Mermaid | [NOT NULL in ER diagrams](https://github.com/mermaid-js/mermaid/issues/4429) | 3.6 years | [mermaid-er-not-null](https://github.com/modjolt/mermaid-er-not-null) |
-| 48 | Mermaid | [Bold text in sequence diagrams](https://github.com/mermaid-js/mermaid/issues/1844) | 5.9 years | [mermaid-sequence-style](https://github.com/modjolt/mermaid-sequence-style) |
+| 48 | Mermaid | [Bold text in sequence diagrams](https://github.com/mermaid-js/mermaid/issues/1844) | 5.9 years | in Mermaid 13 |
 | 40 | fd | [A config file](https://github.com/sharkdp/fd/issues/362) | 8.1 years | [fd-config-file](https://github.com/modjolt/fd-config-file) |
 | 36 | commitizen | [Run the pre-commit hook first](https://github.com/commitizen/cz-cli/issues/604) | 7.9 years | [cz-cli-hook-first](https://github.com/modjolt/cz-cli-hook-first) |
 | 27 | Excalidraw | [Corner radius](https://github.com/excalidraw/excalidraw/issues/3600) | 5.6 years | [excalidraw-corner-radius](https://github.com/modjolt/excalidraw-corner-radius) |
