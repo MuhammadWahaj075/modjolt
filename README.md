@@ -45,7 +45,9 @@ The files that open in your browser work offline (the Playground gets its icons 
 
 <a name="help-out"></a>
 
-**Want to help?** Start with a [good first issue](https://github.com/modjolt/modjolt/labels/good%20first%20issue): each one says where to look and what done looks like. Two need no code: [try the gravity demo](https://github.com/modjolt/modjolt/issues/14) in your browser, or [try a mod on Linux](https://github.com/modjolt/modjolt/issues/15). The first three fixes from outside came from [@segfaulrr](https://github.com/segfaulrr). Thank you.
+**Want to help?** Start with a [good first issue](https://github.com/modjolt/modjolt/labels/good%20first%20issue): each one says where to look and what done looks like. Two need no code: [try the gravity demo](https://github.com/modjolt/modjolt/issues/14) in your browser, or [try a mod on Linux](https://github.com/modjolt/modjolt/issues/15). Or build a [wanted mod](https://github.com/modjolt/modjolt/labels/community-mod) in your own repository, and the catalog links to it.
+
+**Contributors:** [@segfaulrr](https://github.com/segfaulrr) ([#8](https://github.com/modjolt/modjolt/pull/8), [#9](https://github.com/modjolt/modjolt/pull/9), [#10](https://github.com/modjolt/modjolt/pull/10)). Thank you.
 
 <a name="vscode"></a>
 
