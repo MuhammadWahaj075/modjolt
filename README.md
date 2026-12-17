@@ -178,7 +178,7 @@ Where a caption says the app **runs on macOS, its checks do not**, the mod works
 
 *Real screenshots of each mod running in its app, taken during the mod's verification run.*
 
-**[See all 35 mods for 24 apps ↓](#the-catalog)**
+**[See all 36 mods for 24 apps ↓](#the-catalog)**
 <!-- FEATURED_MODS:END -->
 
 <a name="keep-it"></a><a name="ai-made-software-easy-to-change-keeping-those-changes-is-the-hard-part"></a>
@@ -201,7 +201,7 @@ Where a caption says the app **runs on macOS, its checks do not**, the mod works
 ## The catalog
 
 <!-- CATALOG:BEGIN -->
-**All 35 mods are ready to use today**: someone else can install them with ModJolt 0.4.0-rc.6, on a Mac, or on Linux as checked in our Debian VM. The table says where each one runs.
+**35 of 36 mods are ready to use today**: someone else can install them with ModJolt 0.4.0-rc.6, on a Mac, or on Linux as checked in our Debian VM. One is published with its checks and evidence, but is **waiting** for a checked way to install it; it doesn't count as ready until it has one.
 
 | App | Mod | What you get | Verified on | On a Mac | On Linux | Ready |
 |---|---|---|---|---|---|---|
@@ -219,6 +219,8 @@ Where a caption says the app **runs on macOS, its checks do not**, the mod works
 | **[CyberChef](https://github.com/gchq/CyberChef)** | [brotli](https://github.com/modjolt/cyberchef-brotli) | Brotli Compress and Brotli Decompress operations in CyberChef, lazily loaded. | v11.7.0 | runs; its checks do not | runs; checked in a Debian VM | **ready**: Mac, Linux |
 |  | [zstd](https://github.com/modjolt/cyberchef-zstd) | Zstd Compress and Decompress operations in CyberChef, with Detect File Type and Magic support. | v11.7.0 | runs; its checks do not | not checked yet | **ready**: Mac |
 |  | [svg](https://github.com/modjolt/cyberchef-svg-render) | Render Image shows SVG safely (as an image, no scripts run), with an optional background. | v11.7.0 | runs; its checks do not | runs; checked in a Debian VM | **ready**: Mac, Linux |
+| **[VS Code](https://github.com/microsoft/vscode)** | [ui-font](https://github.com/modjolt/vscode-ui-font) | Two settings, workbench.fontFamily and workbench.fontSize, change the font and the size of the whole VS Code interface at once. Code and the terminal keep their own. | 1.151.0 | runs; its checks do not | not checked yet | **ready**: Mac |
+|  | [mouse-shortcuts](https://github.com/modjolt/vscode-mouse-shortcuts) | Mouse buttons and the wheel in keybindings.json: middle click, side buttons, ctrl+click or any combination can run any VS Code command, and built-in clicks can be turned off. | 1.151.0 | runs; its checks do not | not checked yet | waiting |
 | **[ChartDB](https://github.com/chartdb/chartdb)** | [comments-on-diagram](https://github.com/modjolt/chartdb-table-comments) | Table and column comments written on the ChartDB diagram (and in image exports). | v1.21.0 | runs; its checks do not | not checked yet | **ready**: Mac |
 | **[commitizen](https://github.com/commitizen/cz-cli)** | [hook-first](https://github.com/modjolt/cz-cli-hook-first) | Run the git pre-commit hook before the commitizen prompt, so a failing hook doesn't discard your message. | v6.1.0 | runs natively | runs; checked in a Debian VM | **ready**: Mac, Linux |
 | **[cryptii](https://github.com/cryptii/cryptii)** | [base58](https://github.com/modjolt/cryptii-base58) | Base58 and Base58Check encoding in cryptii, with Bitcoin, Flickr, Ripple or custom alphabets. | v4.0.11 | runs; its checks do not | runs; checked in a Debian VM | **ready**: Mac, Linux |
@@ -239,7 +241,6 @@ Where a caption says the app **runs on macOS, its checks do not**, the mod works
 | **[TensorFlow Playground](https://github.com/tensorflow/playground)** | [custom-data](https://github.com/modjolt/playground-custom-data) | Load your own CSV or JSON points into TensorFlow Playground and train on them. | 02469bd | runs; its checks do not | runs; checked in a Debian VM | **ready**: Mac, Linux |
 | **[Uptime Kuma](https://github.com/louislam/uptime-kuma)** | [status-ping-chart](https://github.com/modjolt/uptime-kuma-status-ping-chart) | Opt-in ping charts on Uptime Kuma status pages, with a public endpoint limited to the page's monitors. | 2.5.13 | runs; its checks do not | runs; checked in a Debian VM | **ready**: Mac, Linux |
 | **[uv](https://github.com/astral-sh/uv)** | [uv-tasks](https://github.com/modjolt/uv-tasks) | Name your project's commands in pyproject.toml under [tool.uv.tasks] and run them with uv run, with arguments, environment variables and chains. | 0.13.16 | runs natively | not checked yet | **ready**: Mac |
-| **[VS Code](https://github.com/microsoft/vscode)** | [ui-font](https://github.com/modjolt/vscode-ui-font) | Two settings, workbench.fontFamily and workbench.fontSize, change the font and the size of the whole VS Code interface at once. Code and the terminal keep their own. | 1.151.0 | runs; its checks do not | not checked yet | **ready**: Mac |
 
 *On a Mac and On Linux say where the app runs when you add the mod as someone else's mod with ModJolt 0.4.0-rc.6. On a Mac, **runs natively**: the app runs on the Mac and its checks passed there. **runs; its checks do not**: we installed and built it on a Mac and tried the feature there. Its checks need a browser, which ModJolt does not start for someone else's code on a Mac, so ModJolt marks it NOT CHECKED ON THIS MAC. **not a Mac install**: it did not install, build or work when we tried it on a Mac. On Linux, **runs; checked in a Debian VM**: checked in the maintainers' Debian 13 virtual machine, not on hardware. **not checked yet** and **known issue** are explained on the mod's page. **Ready**: checked on at least one of these. Details: [PLATFORMS](docs/PLATFORMS.md).*
 <!-- CATALOG:END -->

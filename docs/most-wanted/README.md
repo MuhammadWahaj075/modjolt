@@ -6,7 +6,7 @@ We looked through 131 well-known open-source projects on GitHub for the feature 
 
 None of this is a complaint about maintainers. They owe nobody a feature, and often have good reasons: the cost of looking after it, the design, other priorities. The list shows something else: how often one person's must-have is not right for everyone. Those are the changes worth being able to make for yourself, and keep.
 
-**Two of them now exist as mods, including number 1:** the [font and size of the VS Code interface](https://github.com/modjolt/vscode-ui-font) and [tasks in `uv run`](https://github.com/modjolt/uv-tasks).
+**Three of them now exist as mods, including numbers 1 and 2:** the [font and size of the VS Code interface](https://github.com/modjolt/vscode-ui-font), [mouse shortcuts in VS Code](https://github.com/modjolt/vscode-mouse-shortcuts) and [tasks in `uv run`](https://github.com/modjolt/uv-tasks).
 
 ![The VS Code window while settings.json changes the font and the size of the interface, and the code stays as it was](images/vscode-font-size.gif)
 
@@ -45,6 +45,7 @@ Each of these requests is still open in its project. Each has a working mod: the
 | Votes | App | Feature | Open for | Mod |
 |--:|---|---|--:|---|
 | 3,817 | VS Code | [Font and size of the interface](https://github.com/microsoft/vscode/issues/519) | 11.1 years | [vscode-ui-font](https://github.com/modjolt/vscode-ui-font) |
+| 1,941 | VS Code | [Mouse shortcuts](https://github.com/microsoft/vscode/issues/3130) | 10.8 years | [vscode-mouse-shortcuts](https://github.com/modjolt/vscode-mouse-shortcuts) |
 | 724 | uv | [Use uv run as a task runner](https://github.com/astral-sh/uv/issues/5903) | 2.4 years | [uv-tasks](https://github.com/modjolt/uv-tasks) |
 | 391 | Swagger UI | [An example for every variant](https://github.com/swagger-api/swagger-ui/issues/3803) | 9.2 years | [swagger-ui-variant-examples](https://github.com/modjolt/swagger-ui-variant-examples) |
 | 295 | nvm | [Use .node-version](https://github.com/nvm-sh/nvm/issues/794) | 11.4 years | [nvm-node-version-file](https://github.com/modjolt/nvm-node-version-file) |
@@ -69,7 +70,7 @@ Prettier and Swagger UI were not among the 131 projects we counted, so their req
 
 Where each one runs, and what was checked, is on its page. The nvm one needs one extra command with ModJolt 0.4.0-rc.6; the install request on its page includes it. The [full catalog](../CATALOG.md) has more.
 
-The VS Code request already has an answer outside VS Code: [VSCodium](https://github.com/VSCodium/vscodium), a ready-made build, has experimental font settings of its own. The VS Code and uv mods were both installed from their public links with ModJolt, on one Mac, ours. Both pages also have the plain patch commands.
+The VS Code request already has an answer outside VS Code: [VSCodium](https://github.com/VSCodium/vscodium), a ready-made build, has experimental font settings of its own. The VS Code font mod and the uv mod were installed from their public links with ModJolt, and the mouse mod from its plain patch, all on one Mac, ours. All three pages have the plain patch commands.
 
 To install one, open its page and paste the request you find there into Claude Code.
 
@@ -100,7 +101,7 @@ Votes are thumbs-up on the first post, on 2026-12-16.
 | # | Votes | App | What people want | Open for | Linked PR open |
 |--:|--:|---|---|--:|:-:|
 | 1 | 3,817 | VS Code | [Change the font of the interface](https://github.com/microsoft/vscode/issues/519) ([mod](https://github.com/modjolt/vscode-ui-font)) | 11.1 years | yes |
-| 2 | 1,940 | VS Code | [Remap mouse shortcuts](https://github.com/microsoft/vscode/issues/3130) | 10.8 years |  |
+| 2 | 1,940 | VS Code | [Remap mouse shortcuts](https://github.com/microsoft/vscode/issues/3130) ([mod](https://github.com/modjolt/vscode-mouse-shortcuts)) | 10.8 years |  |
 | 3 | 1,796 | Metabase | [Join tables across databases](https://github.com/metabase/metabase/issues/3953) | 10.0 years |  |
 | 4 | 1,378 | VS Code | [Let a settings file extend another](https://github.com/microsoft/vscode/issues/15909) | 10.1 years |  |
 | 5 | 1,238 | Warp | [Use local language models](https://github.com/warpdotdev/warp/issues/4339) | 2.8 years |  |
