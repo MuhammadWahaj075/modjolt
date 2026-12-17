@@ -47,7 +47,7 @@ Each of these requests is still open in its project. Each has a working mod: the
 | 3,817 | VS Code | [Font and size of the interface](https://github.com/microsoft/vscode/issues/519) | 11.1 years | [vscode-ui-font](https://github.com/modjolt/vscode-ui-font) |
 | 724 | uv | [Use uv run as a task runner](https://github.com/astral-sh/uv/issues/5903) | 2.4 years | [uv-tasks](https://github.com/modjolt/uv-tasks) |
 | 475 | Mermaid | [Style parts of a sequence diagram](https://github.com/mermaid-js/mermaid/issues/523) | 9.7 years | [mermaid-sequence-style](https://github.com/modjolt/mermaid-sequence-style) |
-| 391 | Swagger UI | [An example for every variant](https://github.com/swagger-api/swagger-ui/issues/3803) | 9.0 years | [swagger-ui-variant-examples](https://github.com/modjolt/swagger-ui-variant-examples) |
+| 391 | Swagger UI | [An example for every variant](https://github.com/swagger-api/swagger-ui/issues/3803) | 9.2 years | [swagger-ui-variant-examples](https://github.com/modjolt/swagger-ui-variant-examples) |
 | 295 | nvm | [Use .node-version](https://github.com/nvm-sh/nvm/issues/794) | 11.4 years | [nvm-node-version-file](https://github.com/modjolt/nvm-node-version-file) |
 | 261 | Excalidraw | [Paste a spreadsheet as a table](https://github.com/excalidraw/excalidraw/issues/4847) | 4.8 years | [excalidraw-paste-table](https://github.com/modjolt/excalidraw-paste-table) |
 | 100 | pyenv | [Python version from pyproject.toml](https://github.com/pyenv/pyenv/issues/1233) | 8.1 years | [pyenv-pyproject](https://github.com/modjolt/pyenv-pyproject) |
