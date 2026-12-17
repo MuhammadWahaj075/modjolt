@@ -40,6 +40,7 @@ Apps you know, with the features people asked for. Nothing to install first, and
 | **cryptii** | Base58 and Base58Check, both ways | [Open in your browser](https://github.com/modjolt/cryptii-base58/releases/latest/download/cryptii-base58.html) (0.3 MB) |
 | **json-server** | `--delay` is back | [Install command](https://github.com/modjolt/json-server-delay#readme) |
 | **HTTPie** | `--curl` prints any request as a curl command, with logins and files | [Run or install command](https://github.com/modjolt/httpie-to-curl#readme) |
+| **Netron** | See a weight tensor as a heatmap, on your own model | [One command with uv](https://github.com/modjolt/netron-tensor-heatmap#readme) |
 | **FullCalendar** | A month view that scrolls on without an end, for React, Vue, Angular and plain JavaScript | [Try it in one file](https://github.com/modjolt/fullcalendar-infinite-scroll/releases/latest/download/calendar.html) (1 MB) |
 | **Helm** | `helm package` with `--set` and `--values`, and the comments stay | [Install command](https://github.com/modjolt/helm-package-values#readme) |
 | **npm-check-updates** | A link to the changelog of every upgrade | [Run command](https://github.com/modjolt/npm-check-updates-changelog-links#readme) |
