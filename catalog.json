@@ -1,6 +1,6 @@
 {
  "format": 1,
- "updated": "2026-12-16",
+ "updated": "2026-12-17",
  "note": "Inventory of official ModJolt catalog mods. 'verified' entries name the exact upstream version and date a real activation passed; nothing here is claimed for other versions.",
  "mods": [
   {
@@ -1750,6 +1750,57 @@
     "macos": "runs",
     "linux": "unverified"
    }
+  },
+  {
+   "id": "keep-my-code",
+   "repo": "modjolt/prettier-keep-my-code",
+   "path": "keep-my-code",
+   "status": "published",
+   "app": "prettier/prettier",
+   "benefit": "Keep method chains and destructuring on several lines in Prettier, print void tags without a slash, and ignore a range of lines in JavaScript, TypeScript, CSS and HTML.",
+   "requests": [
+    "https://github.com/prettier/prettier/issues/5246",
+    "https://github.com/prettier/prettier/issues/5287",
+    "https://github.com/prettier/prettier/issues/7884",
+    "https://github.com/prettier/prettier/issues/2550"
+   ],
+   "pins": [
+    {
+     "commit": "aaffa30b0c0fed79877433438a22e309e63e670a",
+     "upstream": "3.10.3",
+     "verified": "2026-12-17",
+     "supported": true,
+     "node": "22"
+    }
+   ],
+   "requires": [],
+   "license": {
+    "upstream": "MIT",
+    "ownFiles": "MIT"
+   },
+   "topics": [
+    "vibe-modding",
+    "modjolt-mod",
+    "prettier-mod"
+   ],
+   "maintenance": {
+    "lastChecked": "2026-12-17",
+    "touchedFiles": 19,
+    "risk": "medium: printing code; watch PRs #20653 and #18155"
+   },
+   "environments": {
+    "macos": "built and checked on macOS with 0.4.0-rc.6 when the mod was made; not yet added from the public link.",
+    "macDate": "2026-12-17",
+    "linux": "not yet verified on Linux",
+    "buildNote": "Node.js 22. The build makes the prettier package in about 10 seconds. The checks need no browser.",
+    "requestNote": "Before the install, run modjolt config install \"corepack yarn install --immutable --mode=skip-build\" in that copy, and set the build command with modjolt config build to exactly this: node scripts/build/build.js --no-minify && rm -rf \"$MODJOLT_BUILD/prettier\" && cp -R dist/prettier \"$MODJOLT_BUILD/prettier\" (the checks need the built files)."
+   },
+   "readyToUse": false,
+   "compat": {
+    "macos": "native",
+    "linux": "unverified"
+   },
+   "evidence": "lab/prettier"
   }
  ],
  "featured": [
