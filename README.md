@@ -26,10 +26,12 @@ Apps you know, with the features people asked for. Nothing to install first, and
 | **Mermaid** | Colors, bold text and links in sequence diagrams | [Open in your browser](https://github.com/modjolt/mermaid-sequence-style/releases/latest/download/mermaid-sequence-style.html) (6 MB) |
 | **Swagger UI** | An example for every `oneOf` and `anyOf` variant, and four more | [Open in your browser](https://github.com/modjolt/swagger-ui-variant-examples/releases/latest/download/swagger-ui-edition.html) (4 MB) |
 | **CyberChef** | Brotli, Zstandard and SVG images | [Download the zip](https://github.com/modjolt/cyberchef-zstd/releases/latest) (51 MB) |
+| **TensorFlow Playground** | Train the network on your own CSV or JSON file | [Open in your browser](https://github.com/modjolt/playground-custom-data/releases/latest/download/playground-custom-data.html) (0.5 MB) |
+| **cryptii** | Base58 and Base58Check, both ways | [Open in your browser](https://github.com/modjolt/cryptii-base58/releases/latest/download/cryptii-base58.html) (0.3 MB) |
 | **json-server** | `--delay` is back | [Install command](https://github.com/modjolt/json-server-delay#readme) |
 | **npm-check-updates** | A link to the changelog of every upgrade | [Run command](https://github.com/modjolt/npm-check-updates-changelog-links#readme) |
 
-The files that open in your browser work offline: save the file, then open it. These are unofficial copies, not made or endorsed by the apps' projects. [All the mods](#the-catalog)
+The files that open in your browser work offline (the Playground gets its icons from Google Fonts): save the file, then open it. These are unofficial copies, not made or endorsed by the apps' projects. [All the mods](#the-catalog)
 
 <a name="vscode"></a>
 
