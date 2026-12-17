@@ -33,7 +33,6 @@ Apps you know, with the features people asked for. Nothing to install first, and
 |---|---|---|
 | **Excalidraw** | Paste a spreadsheet as a table, dot paper, arrowhead and corner sizes | [Open in your browser](https://github.com/modjolt/modjolt/releases/download/most-wanted-demo-1/excalidraw-5-mods.html) (8 MB) |
 | **Prettier** | Keep line breaks in chains and destructuring, `<br>` without a slash, ignore a range | [Try it on your code](https://github.com/modjolt/prettier-keep-my-code/releases/latest/download/prettier-keep-my-code.html) (4 MB) · [add to a project](https://github.com/modjolt/prettier-keep-my-code#readme) |
-| **Mermaid** 12 | Colors for participants, arrows, notes and loops in sequence diagrams | [Open in your browser](https://github.com/modjolt/mermaid-sequence-style/releases/latest/download/mermaid-sequence-style.html) (6 MB) |
 | **Swagger UI** | An example for every `oneOf` and `anyOf` variant, and four more | [Open in your browser](https://github.com/modjolt/swagger-ui-variant-examples/releases/latest/download/swagger-ui-edition.html) (4 MB) |
 | **CyberChef** | Brotli, Zstandard and SVG images | [Download the zip](https://github.com/modjolt/cyberchef-zstd/releases/latest) (51 MB) |
 | **TensorFlow Playground** | Train the network on your own CSV or JSON file | [Open in your browser](https://github.com/modjolt/playground-custom-data/releases/latest/download/playground-custom-data.html) (0.5 MB) |
@@ -179,7 +178,7 @@ Where a caption says the app **runs on macOS, its checks do not**, the mod works
 
 *Real screenshots of each mod running in its app, taken during the mod's verification run.*
 
-**[See all 37 mods for 25 apps ↓](#the-catalog)**
+**[See all 35 mods for 24 apps ↓](#the-catalog)**
 <!-- FEATURED_MODS:END -->
 
 <a name="keep-it"></a><a name="ai-made-software-easy-to-change-keeping-those-changes-is-the-hard-part"></a>
@@ -202,7 +201,7 @@ Where a caption says the app **runs on macOS, its checks do not**, the mod works
 ## The catalog
 
 <!-- CATALOG:BEGIN -->
-**All 37 mods are ready to use today**: someone else can install them with ModJolt 0.4.0-rc.6, on a Mac, or on Linux as checked in our Debian VM. The table says where each one runs.
+**All 35 mods are ready to use today**: someone else can install them with ModJolt 0.4.0-rc.6, on a Mac, or on Linux as checked in our Debian VM. The table says where each one runs.
 
 | App | Mod | What you get | Verified on | On a Mac | On Linux | Ready |
 |---|---|---|---|---|---|---|
@@ -220,8 +219,6 @@ Where a caption says the app **runs on macOS, its checks do not**, the mod works
 | **[CyberChef](https://github.com/gchq/CyberChef)** | [brotli](https://github.com/modjolt/cyberchef-brotli) | Brotli Compress and Brotli Decompress operations in CyberChef, lazily loaded. | v11.7.0 | runs; its checks do not | runs; checked in a Debian VM | **ready**: Mac, Linux |
 |  | [zstd](https://github.com/modjolt/cyberchef-zstd) | Zstd Compress and Decompress operations in CyberChef, with Detect File Type and Magic support. | v11.7.0 | runs; its checks do not | not checked yet | **ready**: Mac |
 |  | [svg](https://github.com/modjolt/cyberchef-svg-render) | Render Image shows SVG safely (as an image, no scripts run), with an optional background. | v11.7.0 | runs; its checks do not | runs; checked in a Debian VM | **ready**: Mac, Linux |
-| **[Mermaid](https://github.com/mermaid-js/mermaid)** | [er-not-null](https://github.com/modjolt/mermaid-er-not-null) | An NN (NOT NULL) attribute key in Mermaid erDiagram, alongside PK, FK and UK. | mermaid@12.4.1 | runs; its checks do not | not checked yet | **ready**: Mac |
-|  | [sequence-style](https://github.com/modjolt/mermaid-sequence-style) | Colors for participants, arrows, notes and frames in Mermaid 12 sequence diagrams, and participants created later inside a box. | mermaid@12.4.1 | runs; its checks do not | not checked yet | **ready**: Mac |
 | **[ChartDB](https://github.com/chartdb/chartdb)** | [comments-on-diagram](https://github.com/modjolt/chartdb-table-comments) | Table and column comments written on the ChartDB diagram (and in image exports). | v1.21.0 | runs; its checks do not | not checked yet | **ready**: Mac |
 | **[commitizen](https://github.com/commitizen/cz-cli)** | [hook-first](https://github.com/modjolt/cz-cli-hook-first) | Run the git pre-commit hook before the commitizen prompt, so a failing hook doesn't discard your message. | v6.1.0 | runs natively | runs; checked in a Debian VM | **ready**: Mac, Linux |
 | **[cryptii](https://github.com/cryptii/cryptii)** | [base58](https://github.com/modjolt/cryptii-base58) | Base58 and Base58Check encoding in cryptii, with Bitcoin, Flickr, Ripple or custom alphabets. | v4.0.11 | runs; its checks do not | runs; checked in a Debian VM | **ready**: Mac, Linux |

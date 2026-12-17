@@ -1,10 +1,10 @@
 # The ModJolt catalog
 
-37 official mods for 25 open-source apps. Each one except [Excalidraw gravity](https://github.com/modjolt/excalidraw-gravity) answers a real request from that app's community. Each is verified on the exact app version shown (its check fails on the stock app and passes with the mod), and has a copy-paste install request on its own page.
+35 official mods for 24 open-source apps. Each one except [Excalidraw gravity](https://github.com/modjolt/excalidraw-gravity) answers a real request from that app's community. Each is verified on the exact app version shown (its check fails on the stock app and passes with the mod), and has a copy-paste install request on its own page.
 
 Official mods are published by ModJolt; they are not made or endorsed by the apps' projects, and verification is not a security review. Community mods live in their authors' own repositories: [browse by topic](https://github.com/search?q=topic%3Amodjolt-mod+is%3Apublic+fork%3Atrue+-user%3Amodjolt&type=repositories).
 
-**All 37 mods are ready to use today**: someone else can install them with ModJolt 0.4.0-rc.6, on a Mac, or on Linux as checked in our Debian VM. The table says where each one runs.
+**All 35 mods are ready to use today**: someone else can install them with ModJolt 0.4.0-rc.6, on a Mac, or on Linux as checked in our Debian VM. The table says where each one runs.
 
 **Excalidraw** &nbsp;<sub>[excalidraw/excalidraw](https://github.com/excalidraw/excalidraw) · 6 mods</sub>
 
@@ -34,13 +34,6 @@ Official mods are published by ModJolt; they are not made or endorsed by the app
 | [brotli](https://github.com/modjolt/cyberchef-brotli) | Brotli Compress and Brotli Decompress operations in CyberChef, lazily loaded. | v11.7.0 | runs; its checks do not | runs; checked in a Debian VM | **ready**: Mac, Linux | [CyberChef#914](https://github.com/gchq/CyberChef/issues/914) ([answer](https://github.com/gchq/CyberChef/issues/914#issuecomment-7654742034)) |
 | [zstd](https://github.com/modjolt/cyberchef-zstd) | Zstd Compress and Decompress operations in CyberChef, with Detect File Type and Magic support. | v11.7.0 | runs; its checks do not | not checked yet | **ready**: Mac | [CyberChef#1470](https://github.com/gchq/CyberChef/issues/1470) ([answer](https://github.com/gchq/CyberChef/issues/1470#issuecomment-7657629493)) |
 | [svg](https://github.com/modjolt/cyberchef-svg-render) | Render Image shows SVG safely (as an image, no scripts run), with an optional background. | v11.7.0 | runs; its checks do not | runs; checked in a Debian VM | **ready**: Mac, Linux | [CyberChef#1393](https://github.com/gchq/CyberChef/issues/1393) ([answer](https://github.com/gchq/CyberChef/issues/1393#issuecomment-7661486025)) |
-
-**Mermaid** &nbsp;<sub>[mermaid-js/mermaid](https://github.com/mermaid-js/mermaid) · 2 mods</sub>
-
-| Mod | What you get | Verified on | On a Mac | On Linux | Ready | Requested in |
-|---|---|---|---|---|---|---|
-| [er-not-null](https://github.com/modjolt/mermaid-er-not-null) | An NN (NOT NULL) attribute key in Mermaid erDiagram, alongside PK, FK and UK. | mermaid@12.4.1 | runs; its checks do not | not checked yet | **ready**: Mac | [mermaid#4429](https://github.com/mermaid-js/mermaid/issues/4429) ([answer](https://github.com/mermaid-js/mermaid/issues/4429#issuecomment-7668944795)) |
-| [sequence-style](https://github.com/modjolt/mermaid-sequence-style) | Colors for participants, arrows, notes and frames in Mermaid 12 sequence diagrams, and participants created later inside a box. | mermaid@12.4.1 | runs; its checks do not | not checked yet | **ready**: Mac | [mermaid#523](https://github.com/mermaid-js/mermaid/issues/523) ([answer](https://github.com/mermaid-js/mermaid/issues/523#issuecomment-7785381788)), [mermaid#5023](https://github.com/mermaid-js/mermaid/issues/5023), [mermaid#2079](https://github.com/mermaid-js/mermaid/issues/2079), [mermaid#2687](https://github.com/mermaid-js/mermaid/issues/2687) |
 
 **ChartDB** &nbsp;<sub>[chartdb/chartdb](https://github.com/chartdb/chartdb) · 1 mod</sub>
 
