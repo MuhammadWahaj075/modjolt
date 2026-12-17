@@ -229,6 +229,23 @@ export function nodeAdvice(root, version = process.versions.node) {
     ? `this app's package.json (engines.node) asks for Node ${range}; this machine runs Node ${version}. Installing anyway, as npm does; if the install or the app fails, use a Node in that range` : '';
 }
 
+function onPath(name) {
+  if (process.env.PATH === undefined) return false;
+  const windows = process.platform === 'win32';
+  const endings = windows ? (process.env.PATHEXT || '.COM;.EXE;.BAT;.CMD').split(';').filter(Boolean) : [''];
+  for (const dir of process.env.PATH.split(path.delimiter)) {
+    for (const ending of endings) {
+      const file = path.join(windows ? dir.replace(/^"(.*)"$/, '$1') : dir, name + ending);
+      try {
+        if (!fs.statSync(file).isFile()) continue;
+        fs.accessSync(file, windows ? fs.constants.F_OK : fs.constants.X_OK);
+        return true;
+      } catch { /* missing or not executable: try the next candidate */ }
+    }
+  }
+  return false;
+}
+
 // yarn as the project itself pins it (a copy inside the repo, or through corepack), so it need not be installed
 function yarnInstall(root) {
   let rc = '';
@@ -236,7 +253,7 @@ function yarnInstall(root) {
   const pinned = (rc.match(/^yarnPath:\s*(\S+)/m) || [])[1];
   // read the pinned copy when it runs: a newer release pins a newer yarn under another file name
   if (pinned && fs.existsSync(path.join(root, pinned))) return `node "$(sed -n 's/^yarnPath: *//p' .yarnrc.yml)" install --immutable`;
-  const haveYarn = run('/bin/sh', ['-c', 'command -v yarn']).code === 0;
+  const haveYarn = onPath('yarn');
   if (rc || !haveYarn) return rc ? `${haveYarn ? 'yarn' : 'corepack yarn'} install --immutable` : 'corepack yarn install --frozen-lockfile';
   return 'yarn install --frozen-lockfile';
 }
@@ -249,7 +266,6 @@ export function guessCommands(root) {
   const pyFirst = py && (!has('package.json') || has('manage.py') || has('uv.lock') || has('poetry.lock') || has('pdm.lock') || has('pylock.toml'));
   // the pnpm that package.json's packageManager names, through Corepack when pnpm itself is not installed
   const pmName = String(readJson(path.join(root, 'package.json'), {})?.packageManager || '').split('@')[0];
-  const onPath = (t) => run('/bin/sh', ['-c', `command -v ${t}`]).code === 0;
   const pnpm = pmName === 'pnpm' && !onPath('pnpm') && onPath('corepack') ? 'corepack pnpm' : 'pnpm';
   const nodeInstall = has('pnpm-lock.yaml') ? `${pnpm} install --frozen-lockfile`
     : has('yarn.lock') ? yarnInstall(root)
@@ -282,7 +298,7 @@ export function guessCommands(root) {
     const bin = typeof pkg.bin === 'string' ? pkg.bin : pkg.bin && Object.values(pkg.bin)[0];
     if (bin) c.run = `node ${path.join(root, bin)}`;
     // a yarn project's start script calls yarn, which is often not installed: corepack (part of Node) runs it, as for the install
-    else if (s.start) c.run = has('yarn.lock') && run('/bin/sh', ['-c', 'command -v yarn']).code !== 0 ? `cd ${root} && corepack yarn start` : `cd ${root} && npm start`;
+    else if (s.start) c.run = has('yarn.lock') && !onPath('yarn') ? `cd ${root} && corepack yarn start` : `cd ${root} && npm start`;
     if (s.build) c.hints.push(`package.json has a build script (${String(s.build).slice(0, 60)}). If the app must be built before it runs: modjolt config build "npm run build"`);
     if (/&&/.test(s.test || '')) c.hints.push('the test script chains several suites with &&; a failure in the first hides the rest. Consider: modjolt config test "<suite one>; <suite two>"');
   } else if (has('go.mod')) {

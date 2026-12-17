@@ -51,35 +51,42 @@ test('releases preserves numeric ordering when a project drops the v prefix', (t
   assert.deepEqual(releases(root, 10), ['3.10.0', '3.2.0', '3.0.0.1', '3.0.0', 'v2.19.0', 'v1.9', 'v0.9']);
 });
 
-test('a yarn project whose start script needs yarn starts through corepack when yarn is not installed', () => {
+function fakeProgram(dir, name) {
+  const file = path.join(dir, `${name}${process.platform === 'win32' ? '.cmd' : ''}`);
+  fs.writeFileSync(file, process.platform === 'win32' ? '@echo off\r\n' : '#!/bin/sh\n', { mode: 0o755 });
+  return file;
+}
+
+test('a yarn project whose start script needs yarn starts through corepack when yarn is not installed', (t) => {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'apex-start-'));
+  t.after(() => fs.rmSync(d, { recursive: true, force: true }));
   fs.writeFileSync(path.join(d, 'package.json'), JSON.stringify({ scripts: { start: 'yarn --cwd ./app start' } }));
   fs.writeFileSync(path.join(d, 'yarn.lock'), '');
   const old = process.env.PATH;
-  process.env.PATH = '/usr/bin:/bin';           // no yarn here
+  process.env.PATH = d;                       // no yarn here
   try { assert.equal(guessCommands(d).run, `cd ${d} && corepack yarn start`); } finally { process.env.PATH = old; }
   fs.rmSync(path.join(d, 'yarn.lock'));
   assert.equal(guessCommands(d).run, `cd ${d} && npm start`);
-  fs.rmSync(d, { recursive: true, force: true });
 });
 
-test('F-E010: packageManager names pnpm, pnpm is not installed and Corepack is: the guessed install goes through Corepack', () => {
+test('F-E010: packageManager names pnpm, pnpm is not installed and Corepack is: the guessed install goes through Corepack', (t) => {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'apex-start-'));
+  t.after(() => fs.rmSync(d, { recursive: true, force: true }));
   const bin = path.join(d, 'bin');
   fs.mkdirSync(bin);
-  fs.writeFileSync(path.join(bin, 'corepack'), '#!/bin/sh\n', { mode: 0o755 });
+  const corepack = fakeProgram(bin, 'corepack');
   fs.writeFileSync(path.join(d, 'package.json'), JSON.stringify({ packageManager: 'pnpm@11.9.0' }));
   fs.writeFileSync(path.join(d, 'pnpm-lock.yaml'), '');
   const old = process.env.PATH;
   try {
-    process.env.PATH = `${bin}:/usr/bin:/bin`;
+    process.env.PATH = [bin, path.join(d, 'missing')].join(path.delimiter);
     assert.equal(guessCommands(d).install, 'corepack pnpm install --frozen-lockfile');
     // the command the isolated install already splits into its two steps
     assert.deepEqual(splitInstall(d, guessCommands(d).install), { fetch: 'corepack pnpm install --frozen-lockfile --ignore-scripts', scripts: 'corepack pnpm rebuild', pm: 'pnpm' });
-    fs.writeFileSync(path.join(bin, 'pnpm'), '#!/bin/sh\n', { mode: 0o755 });
+    const pnpm = fakeProgram(bin, 'pnpm');
     assert.equal(guessCommands(d).install, 'pnpm install --frozen-lockfile', 'pnpm installed: used directly');
-    fs.rmSync(path.join(bin, 'pnpm'));
-    fs.rmSync(path.join(bin, 'corepack'));
+    fs.rmSync(pnpm);
+    fs.rmSync(corepack);
     assert.equal(guessCommands(d).install, 'pnpm install --frozen-lockfile', 'no Corepack either: as before');
     // Yarn named and not installed: Corepack, as before
     fs.writeFileSync(path.join(d, 'package.json'), JSON.stringify({ packageManager: 'yarn@1.22.22' }));
@@ -87,7 +94,72 @@ test('F-E010: packageManager names pnpm, pnpm is not installed and Corepack is: 
     fs.writeFileSync(path.join(d, 'yarn.lock'), '');
     assert.equal(guessCommands(d).install, 'corepack yarn install --frozen-lockfile');
   } finally { process.env.PATH = old; }
-  fs.rmSync(d, { recursive: true, force: true });
+});
+
+test('Yarn detection searches later PATH entries, ignores directories, and handles paths with spaces', (t) => {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'apex-start-'));
+  t.after(() => fs.rmSync(d, { recursive: true, force: true }));
+  const bin = path.join(d, 'tools with spaces');
+  fs.mkdirSync(bin);
+  fs.mkdirSync(path.join(d, process.platform === 'win32' ? 'yarn.cmd' : 'yarn'));
+  const yarn = fakeProgram(bin, 'yarn');
+  fs.writeFileSync(path.join(d, 'package.json'), JSON.stringify({ scripts: { start: 'yarn app' } }));
+  fs.writeFileSync(path.join(d, 'yarn.lock'), '');
+  const old = process.env.PATH;
+  try {
+    process.env.PATH = [path.join(d, 'missing'), d, bin].join(path.delimiter);
+    assert.equal(guessCommands(d).install, 'yarn install --frozen-lockfile');
+    assert.equal(guessCommands(d).run, `cd ${d} && npm start`);
+    fs.writeFileSync(path.join(d, '.yarnrc.yml'), 'nodeLinker: node-modules\n');
+    assert.equal(guessCommands(d).install, 'yarn install --immutable');
+    fs.rmSync(yarn);
+    assert.equal(guessCommands(d).install, 'corepack yarn install --immutable');
+    assert.equal(guessCommands(d).run, `cd ${d} && corepack yarn start`);
+  } finally { process.env.PATH = old; }
+});
+
+test('Unix PATH lookup requires an executable file', { skip: process.platform === 'win32' }, (t) => {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'apex-start-'));
+  t.after(() => fs.rmSync(d, { recursive: true, force: true }));
+  fs.writeFileSync(path.join(d, 'package.json'), JSON.stringify({ packageManager: 'pnpm@11.9.0' }));
+  fs.writeFileSync(path.join(d, 'pnpm-lock.yaml'), '');
+  fakeProgram(d, 'corepack');
+  const pnpm = fakeProgram(d, 'pnpm');
+  fs.chmodSync(pnpm, 0o644);
+  const old = process.env.PATH;
+  try {
+    process.env.PATH = d;
+    assert.equal(guessCommands(d).install, 'corepack pnpm install --frozen-lockfile');
+    fs.chmodSync(pnpm, 0o755);
+    assert.equal(guessCommands(d).install, 'pnpm install --frozen-lockfile');
+  } finally { process.env.PATH = old; }
+});
+
+test('Windows PATH lookup uses PATHEXT and its default when unset', { skip: process.platform !== 'win32' }, (t) => {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'apex-start-'));
+  t.after(() => fs.rmSync(d, { recursive: true, force: true }));
+  fs.writeFileSync(path.join(d, 'package.json'), JSON.stringify({ packageManager: 'pnpm@11.9.0' }));
+  fs.writeFileSync(path.join(d, 'pnpm-lock.yaml'), '');
+  fs.writeFileSync(path.join(d, 'corepack.exe'), '');
+  fs.writeFileSync(path.join(d, 'pnpm'), '#!/bin/sh\n');
+  fakeProgram(d, 'pnpm');
+  const oldPath = process.env.PATH;
+  const oldExt = process.env.PATHEXT;
+  try {
+    process.env.PATH = d;
+    process.env.PATHEXT = '.BAT;.EXE';
+    assert.equal(guessCommands(d).install, 'corepack pnpm install --frozen-lockfile', 'Unix shims and extensions outside PATHEXT are not Windows commands');
+    fs.writeFileSync(path.join(d, 'pnpm.bat'), '@echo off\r\n');
+    assert.equal(guessCommands(d).install, 'pnpm install --frozen-lockfile');
+    fs.rmSync(path.join(d, 'pnpm.bat'));
+    delete process.env.PATHEXT;
+    process.env.PATH = `"${d}"`;
+    assert.equal(guessCommands(d).install, 'pnpm install --frozen-lockfile');
+  } finally {
+    process.env.PATH = oldPath;
+    if (oldExt === undefined) delete process.env.PATHEXT;
+    else process.env.PATHEXT = oldExt;
+  }
 });
 
 test('F-E003 (E64): a Node outside the app\'s engines.node or devEngines.runtime range (devEngines, or engines.node under engine-strict) stops the install before it runs, naming both; unclear ranges never block', async () => {
