@@ -3,7 +3,53 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { releases } from '../src/commands.mjs';
 import { guessCommands, installIfChanged, nodeAdvice, nodeMismatch, nodeSatisfies, splitInstall } from '../src/project.mjs';
+import { git } from '../src/util.mjs';
+
+function taggedRepo(t, tags) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mj-releases-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  git(root, ['init', '-q']);
+  git(root, ['commit', '-q', '--allow-empty', '-m', 'initial']);
+  for (const tag of tags) git(root, ['tag', tag]);
+  return root;
+}
+
+test('releases sorts date-and-commit tags newest first alongside numeric tags', (t) => {
+  const root = taggedRepo(t, ['v2.19.0', 'v2024.5.13-a0bc346', 'v2024.10.22-7ca5933']);
+  assert.deepEqual(releases(root), ['v2024.10.22-7ca5933', 'v2024.5.13-a0bc346', 'v2.19.0']);
+  assert.deepEqual(releases(root, 1), ['v2024.10.22-7ca5933']);
+  assert.deepEqual(releases(root, 0), []);
+});
+
+test('releases compares the day without the commit suffix and accepts dates without v', (t) => {
+  const root = taggedRepo(t, ['v2024.10.9-fffffff', '2024.10.22-0000000', 'v2024.10.21-abcdef1234', 'v2024.09.30-a0bc346']);
+  assert.deepEqual(releases(root), ['2024.10.22-0000000', 'v2024.10.21-abcdef1234', 'v2024.10.9-fffffff', 'v2024.09.30-a0bc346']);
+});
+
+test('releases excludes prereleases and tags without a year or a short hexadecimal commit', (t) => {
+  const root = taggedRepo(t, [
+    'v2.19.0', 'v3.0.0-rc.1', 'v3.0.0-beta', 'v3.0.0-1', 'v3.0.0-abcdef1',
+    'v2024.10.22-beta', 'v2024.10.22-1', 'v2024.10.22-123abc', 'v2024.10.22-7ca593z',
+    'v2024.10-7ca5933', 'v2024.10.22.1-7ca5933', 'v2024.10.22-7ca5933-rc.1',
+  ]);
+  assert.deepEqual(releases(root), ['v2.19.0']);
+});
+
+test('releases excludes date-and-commit tags with out-of-range months or days', (t) => {
+  const root = taggedRepo(t, [
+    'v2024.00.22-7ca5933', 'v2024.13.22-7ca5933',
+    'v2024.10.00-7ca5933', 'v2024.10.32-7ca5933',
+  ]);
+  assert.deepEqual(releases(root), []);
+});
+
+test('releases preserves numeric ordering when a project drops the v prefix', (t) => {
+  const root = taggedRepo(t, ['v1.9', 'v2.19.0', '3.0.0', '3.0.0.1', '3.10.0', '3.2.0', 'v0.9']);
+  assert.deepEqual(releases(root), ['3.10.0', '3.2.0', '3.0.0.1', '3.0.0', 'v2.19.0', 'v1.9']);
+  assert.deepEqual(releases(root, 10), ['3.10.0', '3.2.0', '3.0.0.1', '3.0.0', 'v2.19.0', 'v1.9', 'v0.9']);
+});
 
 test('a yarn project whose start script needs yarn starts through corepack when yarn is not installed', () => {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'apex-start-'));

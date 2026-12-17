@@ -72,9 +72,11 @@ async function resolveTarget(target) {
 // stable releases, newest first (for "the version before this one")
 // (compared by number: git's own ordering puts every "v1.x" above "3.x" when a project dropped the "v")
 export const releases = (root, n = 6) => {
-  const num = (t) => t.replace(/^v/, '').split('.').map(Number);
+  const stable = (t) => /^v?\d+(\.\d+){1,3}$/.test(t) || /^v?[12]\d{3}\.(?:0?[1-9]|1[0-2])\.(?:0?[1-9]|[12]\d|3[01])-[0-9a-f]{7,40}$/.test(t);
+  // Date-based releases compare by date; the commit identifies the build.
+  const num = (t) => t.replace(/^v/, '').split('-')[0].split('.').map(Number);
   const cmp = (a, b) => { const x = num(a); const y = num(b); for (let i = 0; i < 4; i++) { const d = (y[i] || 0) - (x[i] || 0); if (d) return d; } return 0; };
-  return git(root, ['tag'], { ok: true }).out.split('\n').map((t) => t.trim()).filter((t) => /^v?\d+(\.\d+){1,3}$/.test(t)).sort(cmp).slice(0, n);
+  return git(root, ['tag'], { ok: true }).out.split('\n').map((t) => t.trim()).filter(stable).sort(cmp).slice(0, n);
 };
 
 function latestRelease(root, remote) {
