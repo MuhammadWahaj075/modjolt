@@ -1,10 +1,10 @@
 # The ModJolt catalog
 
-36 official mods for 24 open-source apps. Each one except [Excalidraw gravity](https://github.com/modjolt/excalidraw-gravity) answers a real request from that app's community. Each is verified on the exact app version shown (its check fails on the stock app and passes with the mod), and has a copy-paste install request on its own page.
+38 official mods for 26 open-source apps. Each one except [Excalidraw gravity](https://github.com/modjolt/excalidraw-gravity) answers a real request from that app's community. Each is verified on the exact app version shown (its check fails on the stock app and passes with the mod), and has a copy-paste install request on its own page.
 
 Official mods are published by ModJolt; they are not made or endorsed by the apps' projects, and verification is not a security review. Community mods live in their authors' own repositories: [browse by topic](https://github.com/search?q=topic%3Amodjolt-mod+is%3Apublic+fork%3Atrue+-user%3Amodjolt&type=repositories).
 
-**All 36 mods are ready to use today**: someone else can install them with ModJolt 0.4.0-rc.6, on a Mac, or on Linux as checked in our Debian VM. The table says where each one runs.
+**All 38 mods are ready to use today**: 36 install with ModJolt 0.4.0-rc.6, on a Mac, or on Linux as checked in our Debian VM, and 2 as a ready download for Linux, Windows and Mac. The table says where each one runs.
 
 **Excalidraw** &nbsp;<sub>[excalidraw/excalidraw](https://github.com/excalidraw/excalidraw) · 6 mods</sub>
 
@@ -90,6 +90,12 @@ Official mods are published by ModJolt; they are not made or endorsed by the app
 |---|---|---|---|---|---|---|
 | [collapsible-groups](https://github.com/modjolt/homer-collapsible-groups) | Collapsible service groups in the Homer dashboard, remembered per group; collapsed: true in config. | v26.12.1 | runs; its checks do not | runs; checked in a Debian VM | **ready**: Mac, Linux | [homer#161](https://github.com/homer-dashboard/homer/issues/161) ([answer](https://github.com/homer-dashboard/homer/issues/161#issuecomment-7654325817)) |
 
+**HTTPie** &nbsp;<sub>[httpie/cli](https://github.com/httpie/cli) · 1 mod</sub>
+
+| Mod | What you get | Verified on | On a Mac | On Linux | Ready | Requested in |
+|---|---|---|---|---|---|---|
+| [curl-command](https://github.com/modjolt/httpie-to-curl) | Add --curl to any HTTPie command and it prints the same request as a curl command, with logins, saved sessions, forms and files. | 3.2.4 | runs natively | not checked yet | yes, as a [download](https://github.com/modjolt/httpie-to-curl/releases/latest) | [cli#325](https://github.com/httpie/cli/issues/325) ([answer](https://github.com/httpie/cli/issues/325#issuecomment-7819158631)) |
+
 **json-server** &nbsp;<sub>[typicode/json-server](https://github.com/typicode/json-server) · 1 mod</sub>
 
 | Mod | What you get | Verified on | On a Mac | On Linux | Ready | Requested in |
@@ -149,6 +155,12 @@ Official mods are published by ModJolt; they are not made or endorsed by the app
 | Mod | What you get | Verified on | On a Mac | On Linux | Ready | Requested in |
 |---|---|---|---|---|---|---|
 | [custom-data](https://github.com/modjolt/playground-custom-data) | Load your own CSV or JSON points into TensorFlow Playground and train on them. | 02469bd | runs; its checks do not | runs; checked in a Debian VM | **ready**: Mac, Linux | [playground#119](https://github.com/tensorflow/playground/issues/119) ([answer](https://github.com/tensorflow/playground/issues/119#issuecomment-7667970632)) |
+
+**TypeScript** &nbsp;<sub>[microsoft/TypeScript](https://github.com/microsoft/TypeScript) · 1 mod</sub>
+
+| Mod | What you get | Verified on | On a Mac | On Linux | Ready | Requested in |
+|---|---|---|---|---|---|---|
+| [ignore-blocks](https://github.com/modjolt/typescript-ignore-blocks) | @ts-ignore-start and @ts-ignore-end around a whole block or a group of imports, the same for @ts-expect-error, and @ts-ignore TS2345 to ignore only the errors you name. | v7.0.2 | runs natively | not checked yet | yes, as a [download](https://github.com/modjolt/typescript-ignore-blocks/releases/latest) | [TypeScript#19573](https://github.com/microsoft/TypeScript/issues/19573) ([answer](https://github.com/microsoft/TypeScript/issues/19573#issuecomment-7819316096)), [TypeScript#19139](https://github.com/microsoft/TypeScript/issues/19139) |
 
 **Uptime Kuma** &nbsp;<sub>[louislam/uptime-kuma](https://github.com/louislam/uptime-kuma) · 1 mod</sub>
 

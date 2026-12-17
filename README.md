@@ -31,6 +31,7 @@ Apps you know, with the features people asked for. Nothing to install first, and
 
 | App | What it can do now | Get it |
 |---|---|---|
+| **TypeScript** | `@ts-ignore` for a whole block, and for one error code. Versions 7 and 6 | [npm command](https://github.com/modjolt/typescript-ignore-blocks#readme) |
 | **Excalidraw** | Paste a spreadsheet as a table, dot paper, arrowhead and corner sizes | [Open in your browser](https://github.com/modjolt/modjolt/releases/download/most-wanted-demo-1/excalidraw-5-mods.html) (8 MB) |
 | **Prettier** | Keep line breaks in chains and destructuring, `<br>` without a slash, ignore a range | [Try it on your code](https://github.com/modjolt/prettier-keep-my-code/releases/latest/download/prettier-keep-my-code.html) (4 MB) · [add to a project](https://github.com/modjolt/prettier-keep-my-code#readme) |
 | **Swagger UI** | An example for every `oneOf` and `anyOf` variant, and four more | [Open in your browser](https://github.com/modjolt/swagger-ui-variant-examples/releases/latest/download/swagger-ui-edition.html) (4 MB) |
@@ -38,6 +39,7 @@ Apps you know, with the features people asked for. Nothing to install first, and
 | **TensorFlow Playground** | Train the network on your own CSV or JSON file | [Open in your browser](https://github.com/modjolt/playground-custom-data/releases/latest/download/playground-custom-data.html) (0.5 MB) |
 | **cryptii** | Base58 and Base58Check, both ways | [Open in your browser](https://github.com/modjolt/cryptii-base58/releases/latest/download/cryptii-base58.html) (0.3 MB) |
 | **json-server** | `--delay` is back | [Install command](https://github.com/modjolt/json-server-delay#readme) |
+| **HTTPie** | `--curl` prints any request as a curl command, with logins and files | [Run or install command](https://github.com/modjolt/httpie-to-curl#readme) |
 | **npm-check-updates** | A link to the changelog of every upgrade | [Run command](https://github.com/modjolt/npm-check-updates-changelog-links#readme) |
 
 The files that open in your browser work offline (the Playground gets its icons from Google Fonts): save the file, then open it. These are unofficial copies, not made or endorsed by the apps' projects. [All the mods](#the-catalog)
@@ -178,7 +180,7 @@ Where a caption says the app **runs on macOS, its checks do not**, the mod works
 
 *Real screenshots of each mod running in its app, taken during the mod's verification run.*
 
-**[See all 36 mods for 24 apps ↓](#the-catalog)**
+**[See all 38 mods for 26 apps ↓](#the-catalog)**
 <!-- FEATURED_MODS:END -->
 
 <a name="keep-it"></a><a name="ai-made-software-easy-to-change-keeping-those-changes-is-the-hard-part"></a>
@@ -201,7 +203,7 @@ Where a caption says the app **runs on macOS, its checks do not**, the mod works
 ## The catalog
 
 <!-- CATALOG:BEGIN -->
-**All 36 mods are ready to use today**: someone else can install them with ModJolt 0.4.0-rc.6, on a Mac, or on Linux as checked in our Debian VM. The table says where each one runs.
+**All 38 mods are ready to use today**: 36 install with ModJolt 0.4.0-rc.6, on a Mac, or on Linux as checked in our Debian VM, and 2 as a ready download for Linux, Windows and Mac. The table says where each one runs.
 
 | App | Mod | What you get | Verified on | On a Mac | On Linux | Ready |
 |---|---|---|---|---|---|---|
@@ -229,6 +231,7 @@ Where a caption says the app **runs on macOS, its checks do not**, the mod works
 | **[Flame](https://github.com/pawelmalak/flame)** | [simple-icons](https://github.com/modjolt/flame-simple-icons) | Brand icons from Simple Icons (si:github) for Flame apps and bookmarks, drawn like its Material Design icons. | v2.4.0 | runs; its checks do not | not checked yet | **ready**: Mac |
 | **[GraphQL Voyager](https://github.com/APIs-guru/graphql-voyager)** | [export-image](https://github.com/modjolt/graphql-voyager-export-image) | Export GraphQL Voyager's schema graph as a self-contained SVG or a PNG at 1x/2x/4x. | v2.1.0 | runs; its checks do not | runs; checked in a Debian VM | **ready**: Mac, Linux |
 | **[Homer](https://github.com/homer-dashboard/homer)** | [collapsible-groups](https://github.com/modjolt/homer-collapsible-groups) | Collapsible service groups in the Homer dashboard, remembered per group; collapsed: true in config. | v26.12.1 | runs; its checks do not | runs; checked in a Debian VM | **ready**: Mac, Linux |
+| **[HTTPie](https://github.com/httpie/cli)** | [curl-command](https://github.com/modjolt/httpie-to-curl) | Add --curl to any HTTPie command and it prints the same request as a curl command, with logins, saved sessions, forms and files. | 3.2.4 | runs natively | not checked yet | yes, as a [download](https://github.com/modjolt/httpie-to-curl/releases/latest) |
 | **[json-server](https://github.com/typicode/json-server)** | [delay](https://github.com/modjolt/json-server-delay) | A `--delay` option (in milliseconds) for json-server v1, removed upstream, to test front ends against a slow API. | v1.0.0-beta.15 | runs natively | runs; checked in a Debian VM | **ready**: Mac, Linux |
 | **[mermaid-cli](https://github.com/mermaid-js/mermaid-cli)** | [watch](https://github.com/modjolt/mermaid-cli-watch) | mmdc --watch: re-render a Mermaid diagram every time the input file is saved. | 12.2.0 | runs; its checks do not | runs; checked in a Debian VM | **ready**: Mac, Linux |
 | **[Netron](https://github.com/lutzroeder/netron)** | [tensor-heatmap](https://github.com/modjolt/netron-tensor-heatmap) | See a weight tensor as a colour heatmap under its values in Netron's sidebar. | v9.4.0 | runs; its checks do not | not checked yet | **ready**: Mac |
@@ -239,6 +242,7 @@ Where a caption says the app **runs on macOS, its checks do not**, the mod works
 | **[reveal.js](https://github.com/hakimel/reveal.js)** | [default-background](https://github.com/modjolt/revealjs-default-background) | One default background on .slides for every slide in reveal.js; a slide's own background still wins. | 6.0.2 | runs; its checks do not | runs; checked in a Debian VM | **ready**: Mac, Linux |
 | **[SVGOMG](https://github.com/jakearchibald/svgomg)** | [remove-data-attrs](https://github.com/modjolt/svgomg-remove-data-attrs) | A Remove data-* attributes switch in SVGOMG, off by default, for the data-name clutter Illustrator and Figma write. | main@f925656 | runs; its checks do not | runs; checked in a Debian VM | **ready**: Mac, Linux |
 | **[TensorFlow Playground](https://github.com/tensorflow/playground)** | [custom-data](https://github.com/modjolt/playground-custom-data) | Load your own CSV or JSON points into TensorFlow Playground and train on them. | 02469bd | runs; its checks do not | runs; checked in a Debian VM | **ready**: Mac, Linux |
+| **[TypeScript](https://github.com/microsoft/TypeScript)** | [ignore-blocks](https://github.com/modjolt/typescript-ignore-blocks) | @ts-ignore-start and @ts-ignore-end around a whole block or a group of imports, the same for @ts-expect-error, and @ts-ignore TS2345 to ignore only the errors you name. | v7.0.2 | runs natively | not checked yet | yes, as a [download](https://github.com/modjolt/typescript-ignore-blocks/releases/latest) |
 | **[Uptime Kuma](https://github.com/louislam/uptime-kuma)** | [status-ping-chart](https://github.com/modjolt/uptime-kuma-status-ping-chart) | Opt-in ping charts on Uptime Kuma status pages, with a public endpoint limited to the page's monitors. | 2.5.13 | runs; its checks do not | runs; checked in a Debian VM | **ready**: Mac, Linux |
 | **[uv](https://github.com/astral-sh/uv)** | [uv-tasks](https://github.com/modjolt/uv-tasks) | Name your project's commands in pyproject.toml under [tool.uv.tasks] and run them with uv run, with arguments, environment variables and chains. | 0.13.16 | runs natively | not checked yet | **ready**: Mac |
 
