@@ -4,15 +4,24 @@ Thank you for helping. Small, focused pull requests are easiest to review.
 
 Looking for somewhere to start? The [good first issues](https://github.com/modjolt/modjolt/labels/good%20first%20issue) are small, say where to look in the code and what done looks like. Comment on the one you want, and ask there if you get stuck.
 
-No code? [Try the gravity demo](https://github.com/modjolt/modjolt/issues/14) in your browser or [try a mod on Linux](https://github.com/modjolt/modjolt/issues/15), and say how it went. On Windows the full test suite does not run: say so in the pull request, and a maintainer runs it for you.
+**Pick what suits you**
+
+| You | Start here |
+|---|---|
+| Write JavaScript | [Good first issues](https://github.com/modjolt/modjolt/issues?q=is%3Aopen+label%3A%22good+first+issue%22+no%3Aassignee) nobody has taken yet |
+| Have Windows | [The Windows plan](https://github.com/modjolt/modjolt/issues/18). Running one command and posting what it says is already a big help |
+| Know PHP, C#, Java or another language | [Add it](https://github.com/modjolt/modjolt/labels/new-language). One small entry and one test, with Ruby as the example |
+| Speak another language | [Translate the quick start](https://github.com/modjolt/modjolt/issues/24) |
+| Want to help without code | [No-code tasks](https://github.com/modjolt/modjolt/labels/no-code): try something and say how it went |
+| Want a project of your own | [Wanted mods](https://github.com/modjolt/modjolt/labels/community-mod): features people asked for in apps they use. The mod lives in your own repository, and the catalog links to it |
+
+On Windows the full test suite does not run yet: say so in the pull request, and a maintainer runs it for you.
 
 **How it goes**
 
 1. Pick an issue and leave a comment. It gets assigned to you, so nobody else does the same work.
 2. Send the pull request. You usually hear back the same day.
 3. When it is merged, your name goes in the README and in the notes of the next release.
-
-**Want something with your own name on it?** The [wanted mods](https://github.com/modjolt/modjolt/labels/community-mod) are features people asked for in apps they use. The mod lives in your own repository, and the catalog links to it.
 
 If ModJolt looks useful to you, [star it](https://github.com/modjolt/modjolt). It helps the next contributor find it. Pull requests are judged the same either way.
 
