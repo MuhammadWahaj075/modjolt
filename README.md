@@ -176,7 +176,7 @@ Where a caption says the app **runs on macOS, its checks do not**, the mod works
 ## The catalog
 
 <!-- CATALOG:BEGIN -->
-**34 of 36 mods are ready to use today**: someone else can install them with ModJolt 0.4.0-rc.6, on a Mac, or on Linux as checked in our Debian VM. The other 2 are published with their checks and evidence, but are **waiting** for a checked way to install them; they don't count as ready until they have one.
+**All 36 mods are ready to use today**: someone else can install them with ModJolt 0.4.0-rc.6, on a Mac, or on Linux as checked in our Debian VM. The table says where each one runs.
 
 | App | Mod | What you get | Verified on | On a Mac | On Linux | Ready |
 |---|---|---|---|---|---|---|
@@ -187,7 +187,7 @@ Where a caption says the app **runs on macOS, its checks do not**, the mod works
 |  | [corner-roundness](https://github.com/modjolt/excalidraw-corner-radius) | Small, medium or large corner radius for round rectangles, per rectangle. | v0.18.1 | runs; its checks do not | runs; checked in a Debian VM | **ready**: Mac, Linux |
 |  | [gravity](https://github.com/modjolt/excalidraw-gravity) | Drawings obey gravity: shapes fall and stack, arrows hang like ropes, locked shapes hold still, and undo puts it all back. | v0.18.1 | runs; its checks do not | not checked yet | **ready**: Mac |
 | **[Swagger UI](https://github.com/swagger-api/swagger-ui)** | [oauth-scopes](https://github.com/modjolt/swagger-ui-oauth-scopes) | The OAuth scopes each operation requires, shown next to its padlock in Swagger UI. | v5.36.0 | runs; its checks do not | known issue | **ready**: Mac |
-|  | [variant-examples](https://github.com/modjolt/swagger-ui-variant-examples) | An example for every oneOf and anyOf variant in Swagger UI, in responses and request bodies, with a menu to choose. | v5.36.0 | runs natively | not checked yet | waiting |
+|  | [variant-examples](https://github.com/modjolt/swagger-ui-variant-examples) | An example for every oneOf and anyOf variant in Swagger UI, in responses and request bodies, with a menu to choose. | v5.36.0 | runs natively | not checked yet | **ready**: Mac |
 |  | [model-links](https://github.com/modjolt/swagger-ui-model-links) | Deep links to schemas in Swagger UI: a URL per schema and a jump icon next to every $ref type. | v5.36.0 | runs; its checks do not | known issue | **ready**: Mac |
 |  | [example-placeholders](https://github.com/modjolt/swagger-ui-example-placeholders) | Parameter examples show as placeholders in Try it out instead of being sent as values; defaults still fill in. | v5.36.0 | runs; its checks do not | known issue | **ready**: Mac |
 |  | [lock-icon](https://github.com/modjolt/swagger-ui-lock-icon) | Swagger UI padlocks closed until you authorize, open after, like a real lock. | v5.36.0 | runs; its checks do not | known issue | **ready**: Mac |
@@ -195,7 +195,7 @@ Where a caption says the app **runs on macOS, its checks do not**, the mod works
 |  | [zstd](https://github.com/modjolt/cyberchef-zstd) | Zstd Compress and Decompress operations in CyberChef, with Detect File Type and Magic support. | v11.7.0 | runs; its checks do not | not checked yet | **ready**: Mac |
 |  | [svg](https://github.com/modjolt/cyberchef-svg-render) | Render Image shows SVG safely (as an image, no scripts run), with an optional background. | v11.7.0 | runs; its checks do not | runs; checked in a Debian VM | **ready**: Mac, Linux |
 | **[Mermaid](https://github.com/mermaid-js/mermaid)** | [er-not-null](https://github.com/modjolt/mermaid-er-not-null) | An NN (NOT NULL) attribute key in Mermaid erDiagram, alongside PK, FK and UK. | mermaid@12.4.1 | runs; its checks do not | not checked yet | **ready**: Mac |
-|  | [sequence-style](https://github.com/modjolt/mermaid-sequence-style) | Colors for participants, arrows, notes and frames in Mermaid sequence diagrams, bold and italic text, links, and participants created later inside a box. | mermaid@12.4.1 | runs; its checks do not | not checked yet | waiting |
+|  | [sequence-style](https://github.com/modjolt/mermaid-sequence-style) | Colors for participants, arrows, notes and frames in Mermaid sequence diagrams, bold and italic text, links, and participants created later inside a box. | mermaid@12.4.1 | runs; its checks do not | not checked yet | **ready**: Mac |
 | **[ChartDB](https://github.com/chartdb/chartdb)** | [comments-on-diagram](https://github.com/modjolt/chartdb-table-comments) | Table and column comments written on the ChartDB diagram (and in image exports). | v1.21.0 | runs; its checks do not | not checked yet | **ready**: Mac |
 | **[commitizen](https://github.com/commitizen/cz-cli)** | [hook-first](https://github.com/modjolt/cz-cli-hook-first) | Run the git pre-commit hook before the commitizen prompt, so a failing hook doesn't discard your message. | v6.1.0 | runs natively | runs; checked in a Debian VM | **ready**: Mac, Linux |
 | **[cryptii](https://github.com/cryptii/cryptii)** | [base58](https://github.com/modjolt/cryptii-base58) | Base58 and Base58Check encoding in cryptii, with Bitcoin, Flickr, Ripple or custom alphabets. | v4.0.11 | runs; its checks do not | runs; checked in a Debian VM | **ready**: Mac, Linux |

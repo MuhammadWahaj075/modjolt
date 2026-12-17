@@ -575,13 +575,13 @@
     "risk": "medium: response and request body components; watch PR #11054"
    },
    "environments": {
-    "macos": "verified on macOS with 0.4.0-rc.6 when the mod was saved",
+    "macos": "verified on macOS with 0.4.0-rc.6: installed from the public link after a person approved it in their own terminal, and all five checks passed there.",
     "macDate": "2026-12-17",
     "linux": "not yet verified on Linux",
     "buildNote": "Node.js 22. The build makes swagger-ui-bundle.js and swagger-ui.css in about 15 seconds. The checks need no browser.",
     "requestNote": "Before the install, run modjolt config install \"npm ci --ignore-scripts\" in that copy, and set the build command with modjolt config build to exactly this: export NODE_ENV=production BABEL_ENV=production; mkdir -p \"$MODJOLT_BUILD/app\" && BROWSERSLIST_ENV=isomorphic-production node_modules/.bin/webpack --config webpack/bundle.js --output-path \"$MODJOLT_BUILD/app\" && BROWSERSLIST_ENV=browser-production node_modules/.bin/webpack --config webpack/stylesheets.js --output-path \"$MODJOLT_BUILD/app\" && node_modules/.bin/shx sed -i \"s/\\*zoom/zoom/g\" \"$MODJOLT_BUILD/app/swagger-ui.css\" (the checks need the built files)."
    },
-   "readyToUse": false,
+   "readyToUse": true,
    "compat": {
     "macos": "native",
     "linux": "unverified"
@@ -1739,13 +1739,13 @@
     "touchedFiles": 11
    },
    "environments": {
-    "macos": "verified on macOS with 0.4.0-rc.6 when the mod was saved",
-    "macDate": "2026-12-16",
+    "macos": "supported: the app runs on macOS. Installed from the public link and built on a Mac with 0.4.0-rc.6, approved by a person in their own terminal. Its checks need a browser, so for someone else's copy they do not run on a Mac.",
+    "macDate": "2026-12-17",
     "linux": "not yet verified on Linux",
     "buildNote": "Node.js 22. The build makes one file, packages/mermaid/dist/mermaid.min.js, in a few seconds.",
     "requestNote": "Before the install, run modjolt config install \"corepack pnpm install --frozen-lockfile --ignore-scripts\" in that copy, and set the build command with modjolt config build to exactly this: node --import tsx --input-type=module -e \"import { build } from 'esbuild'; const { defaultOptions, getBuildConfig } = await import('./.esbuild/util.ts'); const { packageOptions: p } = await import('./.build/common.ts'); const { generateLangium } = await import('./.build/generateLangium.ts'); await generateLangium(); for (const core of [false, true]) await build(getBuildConfig({ ...defaultOptions, options: p.parser, core })); await build(getBuildConfig({ ...defaultOptions, options: p.mermaid, format: 'iife', minify: true }))\" (Mermaid's own build script also writes to a package.json, which ModJolt's isolation refuses)."
    },
-   "readyToUse": false,
+   "readyToUse": true,
    "compat": {
     "macos": "runs",
     "linux": "unverified"
