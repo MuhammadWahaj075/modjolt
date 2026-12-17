@@ -7,7 +7,7 @@
 
 Claude Code writes the change. ModJolt turns it into a reusable mod with behavior checks and version pins, so you can install, combine, share and maintain your customizations.
 
-[Download](#download) · [Use a mod](#try-it) · [Create your own](#make-your-own) · [Share a mod](#share-your-mod) · [Explore the catalog](#the-catalog) · [The 50 most-wanted features](docs/most-wanted/README.md) · [Ask for a feature](https://github.com/modjolt/modjolt/issues/new?template=mod-idea.yml)
+[Download](#download) · [Use a mod](#try-it) · [Create your own](#make-your-own) · [Share a mod](#share-your-mod) · [Explore the catalog](#the-catalog) · [The 50 most-wanted features](docs/most-wanted/README.md) · [Ask for a feature](https://github.com/modjolt/modjolt/issues/new?template=mod-idea.yml) · [Help out](#help-out)
 
 Open source · Local-first · No ModJolt account · [Platforms](docs/PLATFORMS.md) · [Security](SECURITY.md)
 
@@ -21,7 +21,7 @@ Open source · Local-first · No ModJolt account · [Platforms](docs/PLATFORMS.m
 
 ### [▶ Play with it in your browser](https://modjolt.github.io/excalidraw-gravity/)
 
-Open your own diagram in it and record the fall. [Get the mod](https://github.com/modjolt/excalidraw-gravity) · [Download it as one file](https://github.com/modjolt/modjolt/releases/download/gravity-demo-2/excalidraw-gravity.html) (8 MB, works offline) · [How it is built](docs/gravity/demo-source/README.md)
+Open your own diagram in it and record the fall. [Tell us how it runs in your browser](https://github.com/modjolt/modjolt/issues/14). [Get the mod](https://github.com/modjolt/excalidraw-gravity) · [Download it as one file](https://github.com/modjolt/modjolt/releases/download/gravity-demo-2/excalidraw-gravity.html) (8 MB, works offline) · [How it is built](docs/gravity/demo-source/README.md)
 
 <a name="download"></a>
 
@@ -42,6 +42,10 @@ Apps you know, with the features people asked for. Nothing to install first, and
 | **npm-check-updates** | A link to the changelog of every upgrade | [Run command](https://github.com/modjolt/npm-check-updates-changelog-links#readme) |
 
 The files that open in your browser work offline (the Playground gets its icons from Google Fonts): save the file, then open it. These are unofficial copies, not made or endorsed by the apps' projects. [All the mods](#the-catalog)
+
+<a name="help-out"></a>
+
+**Want to help?** Start with a [good first issue](https://github.com/modjolt/modjolt/labels/good%20first%20issue): each one says where to look and what done looks like. Two need no code: [try the gravity demo](https://github.com/modjolt/modjolt/issues/14) in your browser, or [try a mod on Linux](https://github.com/modjolt/modjolt/issues/15). The first three fixes from outside came from [@segfaulrr](https://github.com/segfaulrr). Thank you.
 
 <a name="vscode"></a>
 
