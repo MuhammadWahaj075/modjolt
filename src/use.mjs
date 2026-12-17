@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ApexError, run } from './util.mjs';
+import { ApexError, run, shell } from './util.mjs';
 import { loadCfg, loadMod, requireRoot, saveCfg, treeSha, isDirty } from './project.mjs';
 import { approveStep, isApproved, modState, notRunLines, overlayPlansWaiting } from './checks.mjs';
 import { activate, activeLine, currentLink, deactivate } from './activate.mjs';
@@ -263,7 +263,7 @@ export async function use(a, out) {
     out.lines.push(`  It starts: ${cmd}${anywhere ? '' : '   (from inside the copy, so paths given to it are relative to that folder)'}`);
     out.lines.push('  It follows this copy safely: after modjolt save, update, remove or undo has finished it switches to the new state in one step; while ModJolt checks or repairs, it keeps running the last finished state.');
     const onPath = (process.env.PATH || '').split(':').map((p) => path.resolve(p)).includes(dir);
-    const found = run('/bin/sh', ['-c', `command -v ${name}`]).out.trim();
+    const found = run(shell(), ['-c', `command -v ${name}`]).out.trim();
     if (!onPath) out.lines.push(`  ! ${short(dir)} is not on the PATH. The user adds this line to their shell profile:  export PATH="${dir}:$PATH"`);
     else if (found && path.resolve(found) !== file) out.lines.push(`  ! typing "${name}" still starts ${found}, which comes earlier on the PATH. Either move ${short(dir)} to the front of the PATH, or choose another name: modjolt use --link --as ${name}-mod`);
     else out.lines.push(`  Try it: ${name} --help   (or however it is normally started)`);

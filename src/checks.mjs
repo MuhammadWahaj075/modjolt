@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ApexError, execLogged, git, listFiles, readJson, secs, sha256, tail, writeJson } from './util.mjs';
+import { ApexError, execLogged, git, listFiles, readJson, secs, sha256, shell, tail, writeJson } from './util.mjs';
 import { adir, apexHome, atState, isDirty, loadMod, modDir, patchFile, treeSha } from './project.mjs';
 import { buildOutputsFor, markUntrusted, noSandboxWhy, safeEnv, sandboxed, sandboxKind, taintedProject, unsandboxed, zoneDir } from './sandbox.mjs';
 import { blockedAdvice, blockedWrites, leftoversBefore, retryWatcher } from './blocked.mjs';
@@ -25,7 +25,7 @@ export const stallMs = () => Math.max(2, Number(process.env.MODJOLT_STALL_S) || 
  * the rule that refused each one and what to do, in `diag` and at the end of its log.
  */
 export async function runStep(argv, { root, cwd = root, env, logFile, timeoutMs, build = false, what = build ? 'the build' : 'the check', note = (t) => process.stderr.write(`${t}\n`) }) {
-  const isolated = argv[0] !== '/bin/sh';
+  const isolated = argv[0] !== shell();
   const outs = isolated && build ? buildOutputsFor(root) : { dirs: [], refused: [] };
   const ctx = { root: fs.realpathSync(root), cwd, zone: isolated ? zoneDir(root) : null, build, outputs: outs.dirs };
   const left = isolated && build ? leftoversBefore(root, outs) : [];

@@ -28,6 +28,24 @@ export function run(cmd, args, opts = {}) {
   };
 }
 
+/** The host shell; Git for Windows supplies the POSIX shell on Windows. */
+export function shell(platform = process.platform, execPath) {
+  if (platform !== 'win32') return '/bin/sh';
+  const at = (execPath ?? run('git', ['--exec-path']).out).trim();
+  if (at && path.win32.isAbsolute(at)) {
+    // Git usually has mingw64/libexec/git-core; some layouts omit mingw64.
+    for (const up of ['../../..', '../..']) {
+      const root = path.win32.resolve(at, up);
+      // The launcher sets up Git's PATH for scripts using /usr/bin/env bash.
+      for (const sub of ['bin/sh.exe', 'usr/bin/sh.exe']) {
+        const file = path.win32.join(root, sub);
+        try { if (fs.statSync(file).isFile()) return file; } catch { /* try the next layout */ }
+      }
+    }
+  }
+  throw new ApexError('Could not find Git\'s sh.exe. Install Git for Windows, then try again.', 'install Git for Windows (including its shell)');
+}
+
 // ModJolt's git calls never depend on the user's git set-up and never run the
 // app's own commit hooks (husky and friends).
 // Nor do they follow replace refs or a configured file-system monitor (both are ways a

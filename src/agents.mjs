@@ -6,7 +6,7 @@ import { noSandboxWhy, sandboxKind } from './sandbox.mjs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { git, run } from './util.mjs';
+import { git, run, shell } from './util.mjs';
 import { BRAND } from './brand.mjs';
 import { apexHome, legacyHomes } from './project.mjs';
 
@@ -48,7 +48,7 @@ export function apexCommand() {
   // the plugin's bin/ is on Claude Code's PATH; its own folder changes with every update
   if (pluginInstall()) return BRAND.command;
   const bin = path.resolve(here, '..', 'bin', 'modjolt.mjs');
-  const onPath = run('/bin/sh', ['-c', `command -v ${BRAND.command}`]).out.trim();
+  const onPath = run(shell(), ['-c', `command -v ${BRAND.command}`]).out.trim();
   try {
     if (onPath && [bin, path.join(path.dirname(bin), BRAND.command)].some((b) => fs.realpathSync(onPath) === realOr(b))) return BRAND.command;
     // the user-level installer's launcher: it always runs the installed current version
@@ -187,7 +187,7 @@ export async function setup(a, out) {
   const done = [];
   const has = (d) => fs.existsSync(path.join(home, d));
   // Claude Code: also on a machine where it has not created its folder yet (installed, never run)
-  const claudeCli = run('/bin/sh', ['-c', 'command -v claude']).code === 0;
+  const claudeCli = run(shell(), ['-c', 'command -v claude']).code === 0;
   if (has('.claude') || claudeCli || process.env.CLAUDE_CONFIG_DIR) {
     const f = claudeSkill();
     // the skill an earlier version installed under its old name goes, if (and only if) it carries our mark
@@ -237,7 +237,7 @@ export async function setup(a, out) {
   out.lines.push(`  ✓ node ${process.versions.node}`);
   // apps that use yarn (Excalidraw, for one) are installed and started through Corepack when yarn is missing;
   // Node 25 and later no longer include it
-  if (run('/bin/sh', ['-c', 'command -v corepack || command -v yarn']).code !== 0) out.lines.push('  ! neither Corepack nor yarn was found (Node 25 and later no longer include Corepack): apps that use yarn, such as Excalidraw, cannot be installed. Node 20, 22 or 24 includes it.');
+  if (run(shell(), ['-c', 'command -v corepack || command -v yarn']).code !== 0) out.lines.push('  ! neither Corepack nor yarn was found (Node 25 and later no longer include Corepack): apps that use yarn, such as Excalidraw, cannot be installed. Node 20, 22 or 24 includes it.');
   if (done.length) out.lines.push('✓ These agents now know ModJolt:', ...done.map((d) => `  ${d}`));
   else out.lines.push('No known agent settings folder was found on this machine.');
   out.lines.push(`  Other agents: every ModJolt project carries its own instructions (AGENTS.md${has('.cursor') ? ', and a Cursor rule since Cursor is used here' : ''}),`);

@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { languageCommands } from './languages.mjs';
-import { ApexError, execLogged, git, listFiles, readJson, run, secs, sha256, tail, writeJson } from './util.mjs';
+import { ApexError, execLogged, git, listFiles, readJson, run, secs, sha256, shell, tail, writeJson } from './util.mjs';
 import { markUntrusted, noSandboxWhy, prefetchHome, safeEnv, sandboxKind, sandboxed, taintedProject, zoneEnv } from './sandbox.mjs';
 import { failedDownloader, prefetch } from './prefetch.mjs';
 import { DRIVER, Refusal, parseLockCommand, readLock } from './pylock.mjs';
@@ -275,7 +275,7 @@ export function guessCommands(root) {
     : has('package.json') ? 'npm install' : null;
   if (pyFirst) {
     // a private environment inside .apex, so it is never part of the app or of a mod
-    const uv = run('/bin/sh', ['-c', 'command -v uv']).code === 0;
+    const uv = run(shell(), ['-c', 'command -v uv']).code === 0;
     const what = has('pyproject.toml') || has('setup.py') ? '-e .' : '-r requirements.txt';
     // another lock: read by ModJolt, installed with uv in the same two steps (pylock.mjs)
     let hashed = false;
@@ -540,7 +540,7 @@ const SUPPORTED = 'npm, pnpm or Yarn (package lock), Go (go.sum), Rust (Cargo.lo
  * can write), and the two steps that run the script. Returns { fetch, scripts, pm } or { refused }.
  */
 function pythonLockSplit(root, cmd, opts = {}) {
-  if (run('/bin/sh', ['-c', 'command -v uv']).code !== 0) return { refused: 'uv is not installed on this machine (ModJolt installs Python locks with uv)' };
+  if (run(shell(), ['-c', 'command -v uv']).code !== 0) return { refused: 'uv is not installed on this machine (ModJolt installs Python locks with uv)' };
   let lock;
   try { lock = readLock(root, cmd, buildRequires); } catch (e) { if (e instanceof Refusal || e instanceof ApexError) return { refused: e.message }; throw e; }
   // the interpreter: the one recorded for a sealed copy, else a system Python ModJolt picks the same way
@@ -593,7 +593,7 @@ export function splitInstall(root, cmd, opts = {}) {
     const p = profileFor(root);
     if (p !== prof) return { refused: `the install command is for ${prof.name}, and this app has no ${prof.manifest} at its top` };
     if (!fs.existsSync(path.join(root, prof.lock))) return { refused: `this ${prof.name} app has no ${prof.lock}, so the exact versions to download are not pinned` };
-    if (prof.tool && run('/bin/sh', ['-c', `command -v ${prof.tool}`]).code !== 0) return { refused: `${prof.tool} is not installed on this machine` };
+    if (prof.tool && run(shell(), ['-c', `command -v ${prof.tool}`]).code !== 0) return { refused: `${prof.tool} is not installed on this machine` };
     if (prof.id === 'uv') { const why = uvLockIntegrity(root); if (why) return { refused: why }; }
     const fetch = prof.fetch(root, c, opts);
     if (!fetch) return { refused: `the build requirements in ${prof.manifest} ([build-system] requires) are not plain package names and versions` };
@@ -909,9 +909,9 @@ export function installRun(project, where, cfg, cmd, opts = {}) {
     const split = pythonLockSplit(app, cmd, { ...opts, stage: path.join(where, '.apex', 'tmp', 'pylock') });
     if (split.refused) throw new ApexError(`Dependencies were not installed: ${split.refused}. Nothing ran.`, 'fix that, then: modjolt install', 2);
     // (one step: not isolated, so not reported as the two isolated ones)
-    return { steps: [{ label: 'install', argv: ['/bin/sh', '-c', `${split.fetch} && ${split.scripts}`], env: { ...process.env, ...zoneEnv(project) } }] };
+    return { steps: [{ label: 'install', argv: [shell(), '-c', `${split.fetch} && ${split.scripts}`], env: { ...process.env, ...zoneEnv(project) } }] };
   }
-  return { steps: [{ label: 'install', argv: ['/bin/sh', '-c', cmd], env: { ...process.env, ...zoneEnv(project) } }] };
+  return { steps: [{ label: 'install', argv: [shell(), '-c', cmd], env: { ...process.env, ...zoneEnv(project) } }] };
 }
 
 // what a package manager prints when the network, not the package, failed
