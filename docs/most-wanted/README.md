@@ -14,6 +14,20 @@ None of this is a complaint about maintainers. They owe nobody a feature, and of
 
 ## Try some of them now
 
+### TypeScript, with `@ts-ignore` for a whole block
+
+![VS Code: three imports are underlined in red, ts-ignore-start and ts-ignore-end around them remove the errors, and ts-ignore with the code TS2322 removes one more](images/typescript-ignore-blocks.gif)
+
+Two requests answered together: [ignore a whole block or a group of imports](https://github.com/microsoft/TypeScript/issues/19573) (1,829 votes) and [ignore only the errors you name](https://github.com/microsoft/TypeScript/issues/19139) (689). In your project:
+
+```bash
+npm install -D typescript@https://github.com/modjolt/typescript-ignore-blocks/releases/download/v1/typescript-7.0.2.tgz
+```
+
+It is an unofficial build of TypeScript 7.0.2, not made or endorsed by Microsoft. [What it does, its limits, and the build for TypeScript 6](https://github.com/modjolt/typescript-ignore-blocks).
+
+### Excalidraw, with five added features
+
 ![Excalidraw with five added features: a spreadsheet pasted as a table, arrowhead sizes, corner sizes, dot paper and isometric paper](images/excalidraw-5-mods.gif)
 
 Excalidraw with five added features, in one file. People asked for four of them: pasting a spreadsheet as a table, arrowhead size, corner radius and dot paper. The fifth is isometric paper.
@@ -40,16 +54,19 @@ Five requests answered together: [an example for every `oneOf` and `anyOf` varia
 
 ## The ones you can have today
 
-Each of these requests is still open in its project. Each has a working mod: the change, checks that fail without it and pass with it, and the exact version it was made for. The first two are from the top 50. The others have fewer votes: we started with changes small enough to do well.
+Each of these requests is still open in its project. Each has a working mod: the change, checks that fail without it and pass with it, and the exact version it was made for. The two for VS Code and the one for uv are from the top 50.
 
 | Votes | App | Feature | Open for | Mod |
 |--:|---|---|--:|---|
 | 3,817 | VS Code | [Font and size of the interface](https://github.com/microsoft/vscode/issues/519) | 11.1 years | [vscode-ui-font](https://github.com/modjolt/vscode-ui-font) |
 | 1,941 | VS Code | [Mouse shortcuts](https://github.com/microsoft/vscode/issues/3130) | 10.8 years | [vscode-mouse-shortcuts](https://github.com/modjolt/vscode-mouse-shortcuts) |
+| 1,829 | TypeScript | [@ts-ignore for a whole block](https://github.com/microsoft/TypeScript/issues/19573) | 9.1 years | [typescript-ignore-blocks](https://github.com/modjolt/typescript-ignore-blocks) |
 | 724 | uv | [Use uv run as a task runner](https://github.com/astral-sh/uv/issues/5903) | 2.4 years | [uv-tasks](https://github.com/modjolt/uv-tasks) |
+| 689 | TypeScript | [@ts-ignore for one error code](https://github.com/microsoft/TypeScript/issues/19139) | 9.2 years | [typescript-ignore-blocks](https://github.com/modjolt/typescript-ignore-blocks) |
 | 391 | Swagger UI | [An example for every variant](https://github.com/swagger-api/swagger-ui/issues/3803) | 9.2 years | [swagger-ui-variant-examples](https://github.com/modjolt/swagger-ui-variant-examples) |
 | 295 | nvm | [Use .node-version](https://github.com/nvm-sh/nvm/issues/794) | 11.4 years | [nvm-node-version-file](https://github.com/modjolt/nvm-node-version-file) |
 | 261 | Excalidraw | [Paste a spreadsheet as a table](https://github.com/excalidraw/excalidraw/issues/4847) | 4.8 years | [excalidraw-paste-table](https://github.com/modjolt/excalidraw-paste-table) |
+| 152 | HTTPie | [Print the request as a curl command](https://github.com/httpie/cli/issues/325) | 11.7 years | [httpie-to-curl](https://github.com/modjolt/httpie-to-curl) |
 | 100 | pyenv | [Python version from pyproject.toml](https://github.com/pyenv/pyenv/issues/1233) | 8.1 years | [pyenv-pyproject](https://github.com/modjolt/pyenv-pyproject) |
 | 98 | Swagger UI | [Show the OAuth scopes of each operation](https://github.com/swagger-api/swagger-ui/issues/5062) | 8.0 years | [swagger-ui-oauth-scopes](https://github.com/modjolt/swagger-ui-oauth-scopes) |
 | 85 | Uptime Kuma | [Ping charts on status pages](https://github.com/louislam/uptime-kuma/issues/637) | 5.2 years | [uptime-kuma-status-ping-chart](https://github.com/modjolt/uptime-kuma-status-ping-chart) |
@@ -66,7 +83,7 @@ Each of these requests is still open in its project. Each has a working mod: the
 | 23 | Docusaurus | [Wrap code blocks by default](https://github.com/meta/docusaurus/issues/7875) | 4.4 years | [docusaurus-code-wrap-default](https://github.com/modjolt/docusaurus-code-wrap-default) |
 | 21 | Excalidraw | [Arrowhead size](https://github.com/excalidraw/excalidraw/issues/6712) | 3.5 years | [excalidraw-arrowhead-size](https://github.com/modjolt/excalidraw-arrowhead-size) |
 
-Prettier and Swagger UI were not among the 131 projects we counted, so their requests are not in the top 50 below, though the biggest ones have enough votes for it.
+TypeScript, Prettier, Swagger UI and HTTPie were not among the 131 projects we counted, so their requests are not in the top 50 below, though the biggest ones have enough votes for it.
 
 Where each one runs, and what was checked, is on its page. The nvm one needs one extra command with ModJolt 0.4.0-rc.6; the install request on its page includes it. The [full catalog](../CATALOG.md) has more.
 
