@@ -70,7 +70,7 @@ Prettier and Swagger UI were not among the 131 projects we counted, so their req
 
 Where each one runs, and what was checked, is on its page. The nvm one needs one extra command with ModJolt 0.4.0-rc.6; the install request on its page includes it. The [full catalog](../CATALOG.md) has more.
 
-The VS Code request already has an answer outside VS Code: [VSCodium](https://github.com/VSCodium/vscodium), a ready-made build, has experimental font settings of its own. The VS Code font mod and the uv mod were installed from their public links with ModJolt, and the mouse mod from its plain patch, all on one Mac, ours. All three pages have the plain patch commands.
+The VS Code request already has an answer outside VS Code: [VSCodium](https://github.com/VSCodium/vscodium), a ready-made build, has experimental font settings of its own. The two VS Code mods and the uv mod were installed from their public links with ModJolt, on one Mac, ours. All three pages have the plain patch commands.
 
 To install one, open its page and paste the request you find there into Claude Code.
 
