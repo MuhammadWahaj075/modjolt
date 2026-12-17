@@ -1,4 +1,4 @@
-<!-- ModJolt public landing page, built around one Claude Code journey: brand and what ModJolt does; install once (the plugin); then just ask (use an existing mod, with the VERIFIED_INSTALL pyenv request verified on macOS 2026-12-13, or make your own); the FEATURED_MODS gallery; use, combine, share, maintain; the CATALOG; early access (what is and isn't verified); trust; docs. FEATURED_MODS and CATALOG are generated from the catalog (render-catalog.py). Install text names no version or hash: the plugin is pinned to the release by its marketplace (scripts/check-release-docs.mjs enforces this); the CLI-only install lives in docs/QUICKSTART.md#install-only. Do not put a browser-check mod in VERIFIED_INSTALL until a Mac can finish it. docs/brand images are made by positioning.py from real verification screenshots. -->
+<!-- ModJolt public landing page, built around one Claude Code journey: brand and what ModJolt does; install once (the plugin); then just ask (use an existing mod, with the VERIFIED_INSTALL pyenv request verified on macOS 2026-12-13, or make your own); the FEATURED_MODS gallery; use, combine, share, maintain; the CATALOG; what works today; trust; docs. FEATURED_MODS and CATALOG are generated from the catalog (render-catalog.py). Install text names no version or hash: the plugin is pinned to the release by its marketplace (scripts/check-release-docs.mjs enforces this); the CLI-only install lives in docs/QUICKSTART.md#install-only. Do not put a browser-check mod in VERIFIED_INSTALL until a Mac can finish it. docs/brand images are made by positioning.py from real verification screenshots. -->
 <p align="center">
   <img src="docs/brand/landing/launch-hero.png" alt="ModJolt: Make the feature. Keep the change. Real examples: Excalidraw adjustable arrowheads, npm-check-updates changelog links, and Uptime Kuma ping charts." width="100%">
 </p>
@@ -11,7 +11,7 @@ Claude Code writes the change. ModJolt turns it into a reusable mod with behavio
 
 Open source · Local-first · No ModJolt account · [Platforms](docs/PLATFORMS.md) · [Security](SECURITY.md)
 
-**Early access.** Help us test the real-world Claude Code experience. [See what has been verified](#early-access) · [Tell us what works or breaks](#tried-it-tell-us-two-minutes-optional).
+**Early access.** [What works today](#early-access) · [Tell us what to build next](https://github.com/modjolt/modjolt/issues/new?template=mod-idea.yml)
 
 <a name="vscode"></a>
 
@@ -85,7 +85,7 @@ Made a customization you want others to use? Ask Claude:
 Use ModJolt to prepare this mod for sharing. Show me the publication plan and stop for my own approval.
 ```
 
-Keep it as a local export, or publish it under your own GitHub account after reviewing the exact content. Other people can discover public mods and import a pinned version. Community mods are independent, not endorsed by ModJolt. A real community publication through ModJolt is still an early-access test journey.
+Keep it as a local export, or publish it under your own GitHub account after reviewing the exact content. Other people can discover public mods and import a pinned version. Community mods are independent, not endorsed by ModJolt. Publishing is new: if anything gets in your way, [tell us](https://github.com/modjolt/modjolt/discussions/categories/q-a) and we will help.
 
 **Your feature. Your repository. Your choice to share.**
 
@@ -107,14 +107,14 @@ Where a caption says the app **runs on macOS, its checks do not**, the mod works
       <strong>json-server</strong><br>
       v1 dropped --delay, so a slow API meant throttling the whole browser. Now one flag delays just the mock API.<br>
       <a href="https://github.com/modjolt/json-server-delay"><strong>Get the mod →</strong></a><br>
-      <sub>v1.0.0-beta.15 · Runs on macOS · Linux: runs, checked in a Debian VM, not hardware · asked for in <a href="https://github.com/typicode/json-server/issues/1545">json-server#1545</a></sub>
+      <sub>v1.0.0-beta.15 · Runs on macOS · Runs on Linux (Debian VM) · asked for in <a href="https://github.com/typicode/json-server/issues/1545">json-server#1545</a></sub>
     </td>
     <td width="50%" valign="top">
       <a href="https://github.com/modjolt/npm-check-updates-changelog-links"><img src="docs/catalog/cards/changelog-links.jpg" alt="Screenshot: npm-check-updates with the changelog-links mod. Changelog links for upgrades." width="100%"></a><br>
       <strong>npm-check-updates</strong><br>
       No way to see what changed. Now each upgrade links to its changelog or release notes.<br>
       <a href="https://github.com/modjolt/npm-check-updates-changelog-links"><strong>Get the mod →</strong></a><br>
-      <sub>v23.1.1 · Runs on macOS · Linux: runs, checked in a Debian VM, not hardware · asked for in <a href="https://github.com/raineorshine/npm-check-updates/issues/570">npm-check-updates#570</a></sub>
+      <sub>v23.1.1 · Runs on macOS · Runs on Linux (Debian VM) · asked for in <a href="https://github.com/raineorshine/npm-check-updates/issues/570">npm-check-updates#570</a></sub>
     </td>
   </tr>
   <tr>
@@ -123,14 +123,14 @@ Where a caption says the app **runs on macOS, its checks do not**, the mod works
       <strong>Excalidraw</strong><br>
       Small / Medium / Large arrowheads per arrow, from the properties panel; Medium is stock; saved in the drawing.<br>
       <a href="https://github.com/modjolt/excalidraw-arrowhead-size"><strong>Get the mod →</strong></a><br>
-      <sub>v0.18.1 · Runs on macOS, its checks do not · Linux: runs, checked in a Debian VM, not hardware · asked for in <a href="https://github.com/excalidraw/excalidraw/issues/6712">excalidraw#6712</a></sub>
+      <sub>v0.18.1 · Runs on macOS, its checks do not · Runs on Linux (Debian VM) · asked for in <a href="https://github.com/excalidraw/excalidraw/issues/6712">excalidraw#6712</a></sub>
     </td>
     <td width="50%" valign="top">
       <a href="https://github.com/modjolt/cryptii-base58"><img src="docs/catalog/cards/base58.jpg" alt="Screenshot: cryptii with the base58 mod. Base58 and Base58Check." width="100%"></a><br>
       <strong>cryptii</strong><br>
       No Base58 brick. Now encode and decode Base58 (Bitcoin, Flickr, Ripple) with optional Base58Check.<br>
       <a href="https://github.com/modjolt/cryptii-base58"><strong>Get the mod →</strong></a><br>
-      <sub>v4.0.11 · Runs on macOS, its checks do not · Linux: runs, checked in a Debian VM, not hardware · asked for in <a href="https://github.com/cryptii/cryptii/issues/96">cryptii#96</a></sub>
+      <sub>v4.0.11 · Runs on macOS, its checks do not · Runs on Linux (Debian VM) · asked for in <a href="https://github.com/cryptii/cryptii/issues/96">cryptii#96</a></sub>
     </td>
   </tr>
   <tr>
@@ -139,14 +139,14 @@ Where a caption says the app **runs on macOS, its checks do not**, the mod works
       <strong>Homer</strong><br>
       Too many groups on one dashboard. Now a click on a title folds it away.<br>
       <a href="https://github.com/modjolt/homer-collapsible-groups"><strong>Get the mod →</strong></a><br>
-      <sub>v26.12.1 · Runs on macOS, its checks do not · Linux: runs, checked in a Debian VM, not hardware · asked for in <a href="https://github.com/homer-dashboard/homer/issues/161">homer#161</a></sub>
+      <sub>v26.12.1 · Runs on macOS, its checks do not · Runs on Linux (Debian VM) · asked for in <a href="https://github.com/homer-dashboard/homer/issues/161">homer#161</a></sub>
     </td>
     <td width="50%" valign="top">
       <a href="https://github.com/modjolt/excalidraw-corner-radius"><img src="docs/catalog/cards/corner-roundness.jpg" alt="Screenshot: Excalidraw with the corner-roundness mod. Choose how round each rectangle's corners are." width="100%"></a><br>
       <strong>Excalidraw</strong><br>
       Small, medium or large corner radius for round rectangles, per rectangle.<br>
       <a href="https://github.com/modjolt/excalidraw-corner-radius"><strong>Get the mod →</strong></a><br>
-      <sub>v0.18.1 · Runs on macOS, its checks do not · Linux: runs, checked in a Debian VM, not hardware · asked for in <a href="https://github.com/excalidraw/excalidraw/issues/3600">excalidraw#3600</a></sub>
+      <sub>v0.18.1 · Runs on macOS, its checks do not · Runs on Linux (Debian VM) · asked for in <a href="https://github.com/excalidraw/excalidraw/issues/3600">excalidraw#3600</a></sub>
     </td>
   </tr>
 </table>
@@ -226,14 +226,12 @@ Official mods are published by ModJolt, not made or endorsed by the apps' projec
 
 <a name="early-access"></a>
 
-## Early access: what is and isn't verified
+## What works today
 
-- **Claude Code has made one mod in a recorded test of this release** (2026-12-15): a clock in Homer, from one plain request, run non-interactively by the maintainers. No interactive conversation by someone outside the project has been tested.
-- **No real GitHub publication of a community mod through `modjolt publish` has been tested.**
-- **No person outside the project has approved a mod.** Approvals in our tests were given by a labelled test harness.
-- **The claude.ai plugin directory refuses plugins that ship a `bin/` folder**, so this plugin is installed from GitHub as above.
-- **There is no measured comparison with plain Claude Code**, that is, with asking Claude Code to change an app directly.
-- Linux is checked in a Debian virtual machine only, not on hardware; Intel Macs, Windows, WSL2 and other coding agents are not tested ([PLATFORMS](docs/PLATFORMS.md)).
+- **Ready-made mods.** Every mod marked ready in [the catalog](#the-catalog) was installed from its public link and built. Each one's proofs fail in the original app and pass with the mod.
+- **New mods from one request.** Asked in plain words for a clock in Homer, Claude Code wrote the change and its checks, and ModJolt verified it.
+- **Updates.** A mod is kept as its own change with its own checks, so you can move it to a newer version of the app and see whether it still works.
+- **Your systems.** Macs with Apple silicon, and Linux with bubblewrap (tested in virtual machines). Windows is not supported yet. [All platforms](docs/PLATFORMS.md)
 
 <a name="built-for-trust-not-blind-execution"></a>
 
@@ -250,7 +248,7 @@ Official mods are published by ModJolt, not made or endorsed by the apps' projec
 
 TrendingTech Daily, December 15, 2026: [ModJolt Brings Game-Style 'Vibe Modding' and Red/Green Verification to Everyday Open-Source Apps](https://www.trendingtechdaily.com/dev/modjolt-vibe-modding-open-source-claude-code) ([Hebrew version](https://www.trendingtechdaily.com/he/dev/modjolt-vibe-modding-open-source-claude-code))
 
-<sub>Written by the publication after we contacted them, and labelled AI-assisted there. It describes an earlier release; [Early access](#early-access) above has the current status.</sub>
+<sub>Written by the publication after we contacted them, and labelled AI-assisted there. It describes an earlier release; [What works today](#early-access) has the current status.</sub>
 
 ## Docs
 

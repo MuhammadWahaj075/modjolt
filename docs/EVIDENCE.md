@@ -99,3 +99,9 @@ Before this release, a side-by-side trial asked two simulated users to build, sh
 - Approvals were typed by a simulated person (`MODJOLT_OPERATOR_SIMULATION=1`, recorded as simulated). Claude Code discovering the skill on its own in a fresh, logged-in home has not been run yet.
 - The users were agents playing users. Real people read slower, ask questions and change their minds.
 - Linux, Cursor, Codex and Gemini CLI were not exercised end to end in this release.
+
+## Not measured yet
+
+- A comparison with asking Claude Code to change an app directly, without ModJolt.
+- Someone outside the project making a mod, or publishing one with `modjolt publish`, from start to end.
+- Linux on real hardware, Intel Macs, Windows and WSL2 ([PLATFORMS](PLATFORMS.md)).
