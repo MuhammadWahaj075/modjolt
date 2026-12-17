@@ -46,7 +46,7 @@ The files that open in your browser work offline (the Playground gets its icons 
 
 **Want to help?** [Pick what suits you](CONTRIBUTING.md): a [good first issue](https://github.com/modjolt/modjolt/labels/good%20first%20issue), [Windows support](https://github.com/modjolt/modjolt/issues/18), [a new language](https://github.com/modjolt/modjolt/labels/new-language), [a translation](https://github.com/modjolt/modjolt/issues/24), or a [task without code](https://github.com/modjolt/modjolt/labels/no-code). You can also build a [wanted mod](https://github.com/modjolt/modjolt/labels/community-mod) in your own repository, and the catalog links to it.
 
-**Contributors:** [@segfaulrr](https://github.com/segfaulrr) ([#8](https://github.com/modjolt/modjolt/pull/8), [#9](https://github.com/modjolt/modjolt/pull/9), [#10](https://github.com/modjolt/modjolt/pull/10)). Thank you.
+**Contributors:** [@segfaulrr](https://github.com/segfaulrr) ([#8](https://github.com/modjolt/modjolt/pull/8), [#9](https://github.com/modjolt/modjolt/pull/9), [#10](https://github.com/modjolt/modjolt/pull/10)), [@MuhammadWahaj075](https://github.com/MuhammadWahaj075) ([#25](https://github.com/modjolt/modjolt/pull/25)). Thank you.
 
 <a name="vscode"></a>
 

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Fixed:** `get` and `update` now find releases whose tag is a date and a commit, such as `v2024.10.22-7ca5933`. IT Tools gave its 2022 version before ([#25](https://github.com/modjolt/modjolt/pull/25), by @MuhammadWahaj075).
 - Catalog (2026-12-15): six more mods run on a Mac, each tried there with 0.4.0-rc.6. commitizen hook-first is VERIFIED natively (Node.js 24.24.0). ChartDB comments-on-diagram, Docusaurus code-wrap-default and Flame simple-icons were installed, built and their feature tried; their checks need a browser and do not run on a Mac. Flame needs the install command `npm ci && npm ci --prefix client`; its icons were tried in the built page with sample data, without its server. mermaid-cli watch was run by the maintainer with Google Chrome: saving the file redrew the picture. Uptime Kuma status-ping-chart was run by the maintainer with made-up monitors: the chart opens on the status page. All 30 mods now run on a Mac without a Linux VM. Approvals were given by a labelled test harness. The catalog inside the released 0.4.0-rc.6 is unchanged, so `modjolt find` there still shows these six as it did at release.
 - Repository: `package-lock.json` (ModJolt has no npm dependencies, so it lists none), Dependabot, and the HOL plugin scanner on every push. Made-up credentials in the tests are written in parts.
 

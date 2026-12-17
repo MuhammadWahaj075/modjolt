@@ -2,7 +2,7 @@
 
 ## Reporting a problem
 
-Please report security problems privately, never in a public issue. During private early access, use the private contact given with your early-access invitation. Once this repository is public, use GitHub's **Report a vulnerability** button on it (Security tab). We aim to answer within 7 days.
+Please report security problems privately, never in a public issue. Use GitHub's [**Report a vulnerability**](https://github.com/modjolt/modjolt/security/advisories/new) button (Security tab). We aim to answer within 7 days.
 
 For a malicious mod published by someone else, report its repository to GitHub, and tell us privately if it targets this tool.
 
