@@ -5,6 +5,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { languageCommands } from './languages.mjs';
 import { ApexError, execLogged, git, listFiles, readJson, run, secs, sha256, tail, writeJson } from './util.mjs';
 import { markUntrusted, noSandboxWhy, prefetchHome, safeEnv, sandboxKind, sandboxed, taintedProject, zoneEnv } from './sandbox.mjs';
 import { failedDownloader, prefetch } from './prefetch.mjs';
@@ -306,6 +307,8 @@ export function guessCommands(root) {
     if (name) c.run = path.join(root, '.apex', 'build', 'target', 'release', name); // ModJolt keeps that build current
   }
   else if ((c.install?.includes('.apex/venv') || /^python-lock /.test(c.install || '')) && (has('tests') || has('test'))) c.test = '.apex/venv/bin/python -m pytest -q';
+  // every other language (languages.mjs)
+  else if (!c.install && !py) return languageCommands(root);
   return c;
 }
 
