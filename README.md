@@ -13,6 +13,16 @@ Open source · Local-first · No ModJolt account · [Platforms](docs/PLATFORMS.m
 
 **Early access.** [What works today](#early-access) · [Tell us what to build next](https://github.com/modjolt/modjolt/issues/new?template=mod-idea.yml)
 
+<a name="gravity"></a>
+
+[![An Excalidraw architecture diagram with gravity on: erasing one arrow drops payments, which drags down the services tied to it; then a tower of boxes topples when its small red block is erased, and undo puts it back](docs/gravity/gravity.gif)](https://modjolt.github.io/excalidraw-gravity/)
+
+**Excalidraw, with gravity.** Erase one arrow in an architecture diagram and watch the rest come down. Nobody asked for this one. It is a ModJolt mod, like the ones below.
+
+### [▶ Play with it in your browser](https://modjolt.github.io/excalidraw-gravity/)
+
+Open your own diagram in it and record the fall. [Get the mod](https://github.com/modjolt/excalidraw-gravity) · [Download it as one file](https://github.com/modjolt/modjolt/releases/download/gravity-demo-2/excalidraw-gravity.html) (8 MB, works offline) · [How it is built](docs/gravity/demo-source/README.md)
+
 <a name="download"></a>
 
 ## Download and use
@@ -40,14 +50,6 @@ The files that open in your browser work offline (the Playground gets its icons 
 **The most-voted open request in VS Code, as a mod.** [Change the font and size of the interface](https://github.com/microsoft/vscode/issues/519): 3,817 votes, open since 2015. Code and the terminal keep their own. [Get the mod, or the plain patch](https://github.com/modjolt/vscode-ui-font).
 
 **The most-voted one in uv:** [name your commands in `pyproject.toml` and run them with `uv run`](https://github.com/modjolt/uv-tasks), like npm scripts (724 votes). [See what else people are waiting for](docs/most-wanted/README.md).
-
-<a name="gravity"></a>
-
-[![An Excalidraw architecture diagram with gravity on: erasing one arrow drops payments, which drags down the services tied to it; then a tower of boxes topples when its small red block is erased, and undo puts it back](docs/gravity/gravity.gif)](https://github.com/modjolt/excalidraw-gravity)
-
-**Excalidraw, with gravity.** Erase one arrow in an architecture diagram and watch the rest come down. Nobody asked for this one. It is a ModJolt mod, like the ones below.
-
-[Try it in one file, nothing to install](https://github.com/modjolt/modjolt/releases/download/gravity-demo-2/excalidraw-gravity.html) (8 MB, works offline), open your own diagram and record the fall · [Get the mod](https://github.com/modjolt/excalidraw-gravity) · [How the file is built](docs/gravity/demo-source/README.md)
 
 <a name="before-you-start"></a><a name="claude-code-plugin"></a>
 
