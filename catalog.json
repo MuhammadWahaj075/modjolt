@@ -1789,13 +1789,13 @@
     "risk": "medium: printing code; watch PRs #20653 and #18155"
    },
    "environments": {
-    "macos": "built and checked on macOS with 0.4.0-rc.6 when the mod was made; not yet added from the public link.",
+    "macos": "verified on macOS with 0.4.0-rc.6: installed from the public link after a person approved it in their own terminal, and all six checks passed there.",
     "macDate": "2026-12-17",
     "linux": "not yet verified on Linux",
-    "buildNote": "Node.js 22. The build makes the prettier package in about 10 seconds. The checks need no browser.",
-    "requestNote": "Before the install, run modjolt config install \"corepack yarn install --immutable --mode=skip-build\" in that copy, and set the build command with modjolt config build to exactly this: node scripts/build/build.js --no-minify && rm -rf \"$MODJOLT_BUILD/prettier\" && cp -R dist/prettier \"$MODJOLT_BUILD/prettier\" (the checks need the built files)."
+    "buildNote": "Node.js 22, with yarn turned on (corepack enable). The build makes the prettier package in about 10 seconds. The checks need no browser.",
+    "requestNote": "Before the install, run corepack enable yarn if yarn is missing, then run modjolt config install \"yarn install --immutable\" in that copy, and set the build command with modjolt config build to exactly this: node scripts/build/build.js --no-minify && rm -rf \"$MODJOLT_BUILD/prettier\" && cp -R dist/prettier \"$MODJOLT_BUILD/prettier\" (the checks need the built files)."
    },
-   "readyToUse": false,
+   "readyToUse": true,
    "compat": {
     "macos": "native",
     "linux": "unverified"
