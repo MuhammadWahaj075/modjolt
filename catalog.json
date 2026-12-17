@@ -540,6 +540,55 @@
    }
   },
   {
+   "id": "variant-examples",
+   "repo": "modjolt/swagger-ui-variant-examples",
+   "path": "variant-examples",
+   "status": "published",
+   "app": "swagger-api/swagger-ui",
+   "benefit": "An example for every oneOf and anyOf variant in Swagger UI, in responses and request bodies, with a menu to choose.",
+   "requests": [
+    "https://github.com/swagger-api/swagger-ui/issues/3803",
+    "https://github.com/swagger-api/swagger-ui/issues/10765"
+   ],
+   "pins": [
+    {
+     "commit": "f6a4a74df5339bd6022c48ea7af6bd80802c4dfd",
+     "upstream": "v5.36.0",
+     "verified": "2026-12-17",
+     "supported": true,
+     "node": "22"
+    }
+   ],
+   "requires": [],
+   "license": {
+    "upstream": "Apache-2.0",
+    "ownFiles": "MIT"
+   },
+   "topics": [
+    "vibe-modding",
+    "modjolt-mod",
+    "swagger-ui-mod"
+   ],
+   "maintenance": {
+    "lastChecked": "2026-12-17",
+    "touchedFiles": 4,
+    "risk": "medium: response and request body components; watch PR #11054"
+   },
+   "environments": {
+    "macos": "verified on macOS with 0.4.0-rc.6 when the mod was saved",
+    "macDate": "2026-12-17",
+    "linux": "not yet verified on Linux",
+    "buildNote": "Node.js 22. The build makes swagger-ui-bundle.js and swagger-ui.css in about 15 seconds. The checks need no browser.",
+    "requestNote": "Before the install, run modjolt config install \"npm ci --ignore-scripts\" in that copy, and set the build command with modjolt config build to exactly this: export NODE_ENV=production BABEL_ENV=production; mkdir -p \"$MODJOLT_BUILD/app\" && BROWSERSLIST_ENV=isomorphic-production node_modules/.bin/webpack --config webpack/bundle.js --output-path \"$MODJOLT_BUILD/app\" && BROWSERSLIST_ENV=browser-production node_modules/.bin/webpack --config webpack/stylesheets.js --output-path \"$MODJOLT_BUILD/app\" && node_modules/.bin/shx sed -i \"s/\\*zoom/zoom/g\" \"$MODJOLT_BUILD/app/swagger-ui.css\" (the checks need the built files)."
+   },
+   "readyToUse": false,
+   "compat": {
+    "macos": "native",
+    "linux": "unverified"
+   },
+   "evidence": "lab/swagger"
+  },
+  {
    "id": "model-links",
    "repo": "modjolt/swagger-ui-model-links",
    "path": "model-links",

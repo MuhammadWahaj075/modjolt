@@ -30,6 +30,14 @@ Four requests answered together: [colors](https://github.com/mermaid-js/mermaid/
 
 **[Download mermaid-sequence-style.html](https://github.com/modjolt/mermaid-sequence-style/releases/latest/download/mermaid-sequence-style.html)** (6 MB) and open it. Write a diagram, save it as SVG or PNG. It is an unofficial modified copy of Mermaid 12.4.1, not made or endorsed by the Mermaid project. GitHub's own diagrams do not know this syntax, so there you use the saved picture.
 
+### Swagger UI, with an example for every variant
+
+![The original Swagger UI shows one example for a payment. With the change, an Examples menu switches between Card, BankTransfer and GiftCard](images/swagger-ui-variant-examples.gif)
+
+Five requests answered together: [an example for every `oneOf` and `anyOf` variant](https://github.com/swagger-api/swagger-ui/issues/3803), [the OAuth scopes of each operation](https://github.com/swagger-api/swagger-ui/issues/5062), [links to schemas](https://github.com/swagger-api/swagger-ui/issues/1369), [padlocks that show the real state](https://github.com/swagger-api/swagger-ui/issues/4402) and [parameter examples as placeholders](https://github.com/swagger-api/swagger-ui/issues/5776).
+
+**[Download swagger-ui-edition.html](https://github.com/modjolt/swagger-ui-variant-examples/releases/latest/download/swagger-ui-edition.html)** (4 MB), open it, and open your own OpenAPI file in it. The file stays on your computer. It is an unofficial modified copy of Swagger UI 5.36.0, not made or endorsed by the Swagger UI project or SmartBear.
+
 ## The ones you can have today
 
 Each of these requests is still open in its project. Each has a working mod: the change, checks that fail without it and pass with it, and the exact version it was made for. The first three are from the top 50. The others have fewer votes: we started with changes small enough to do well.
@@ -39,6 +47,7 @@ Each of these requests is still open in its project. Each has a working mod: the
 | 3,817 | VS Code | [Font and size of the interface](https://github.com/microsoft/vscode/issues/519) | 11.1 years | [vscode-ui-font](https://github.com/modjolt/vscode-ui-font) |
 | 724 | uv | [Use uv run as a task runner](https://github.com/astral-sh/uv/issues/5903) | 2.4 years | [uv-tasks](https://github.com/modjolt/uv-tasks) |
 | 475 | Mermaid | [Style parts of a sequence diagram](https://github.com/mermaid-js/mermaid/issues/523) | 9.7 years | [mermaid-sequence-style](https://github.com/modjolt/mermaid-sequence-style) |
+| 391 | Swagger UI | [An example for every variant](https://github.com/swagger-api/swagger-ui/issues/3803) | 9.0 years | [swagger-ui-variant-examples](https://github.com/modjolt/swagger-ui-variant-examples) |
 | 295 | nvm | [Use .node-version](https://github.com/nvm-sh/nvm/issues/794) | 11.4 years | [nvm-node-version-file](https://github.com/modjolt/nvm-node-version-file) |
 | 261 | Excalidraw | [Paste a spreadsheet as a table](https://github.com/excalidraw/excalidraw/issues/4847) | 4.8 years | [excalidraw-paste-table](https://github.com/modjolt/excalidraw-paste-table) |
 | 100 | pyenv | [Python version from pyproject.toml](https://github.com/pyenv/pyenv/issues/1233) | 8.1 years | [pyenv-pyproject](https://github.com/modjolt/pyenv-pyproject) |
@@ -61,9 +70,11 @@ Each of these requests is still open in its project. Each has a working mod: the
 | 23 | Docusaurus | [Wrap code blocks by default](https://github.com/meta/docusaurus/issues/7875) | 4.4 years | [docusaurus-code-wrap-default](https://github.com/modjolt/docusaurus-code-wrap-default) |
 | 21 | Excalidraw | [Arrowhead size](https://github.com/excalidraw/excalidraw/issues/6712) | 3.5 years | [excalidraw-arrowhead-size](https://github.com/modjolt/excalidraw-arrowhead-size) |
 
+Swagger UI was not one of the 131 projects we counted, so its request with 391 votes is not in the top 50 below, though it has enough votes for it.
+
 Where each one runs, and what was checked, is on its page. The nvm one needs one extra command with ModJolt 0.4.0-rc.6; the install request on its page includes it. The [full catalog](../CATALOG.md) has more.
 
-The VS Code request already has an answer outside VS Code: [VSCodium](https://github.com/VSCodium/vscodium), a ready-made build, has experimental font settings of its own. The VS Code and uv mods are new today. Both were installed from their public links with ModJolt, on one Mac, ours. Both pages also have the plain patch commands.
+The VS Code request already has an answer outside VS Code: [VSCodium](https://github.com/VSCodium/vscodium), a ready-made build, has experimental font settings of its own. The VS Code and uv mods were both installed from their public links with ModJolt, on one Mac, ours. Both pages also have the plain patch commands.
 
 To install one, open its page and paste the request you find there into Claude Code.
 
