@@ -40,6 +40,8 @@ Apps you know, with the features people asked for. Nothing to install first, and
 | **cryptii** | Base58 and Base58Check, both ways | [Open in your browser](https://github.com/modjolt/cryptii-base58/releases/latest/download/cryptii-base58.html) (0.3 MB) |
 | **json-server** | `--delay` is back | [Install command](https://github.com/modjolt/json-server-delay#readme) |
 | **HTTPie** | `--curl` prints any request as a curl command, with logins and files | [Run or install command](https://github.com/modjolt/httpie-to-curl#readme) |
+| **FullCalendar** | A month view that scrolls on without an end, for React, Vue, Angular and plain JavaScript | [Try it in one file](https://github.com/modjolt/fullcalendar-infinite-scroll/releases/latest/download/calendar.html) (1 MB) |
+| **Helm** | `helm package` with `--set` and `--values`, and the comments stay | [Install command](https://github.com/modjolt/helm-package-values#readme) |
 | **npm-check-updates** | A link to the changelog of every upgrade | [Run command](https://github.com/modjolt/npm-check-updates-changelog-links#readme) |
 
 The files that open in your browser work offline (the Playground gets its icons from Google Fonts): save the file, then open it. These are unofficial copies, not made or endorsed by the apps' projects. [All the mods](#the-catalog)
@@ -180,7 +182,7 @@ Where a caption says the app **runs on macOS, its checks do not**, the mod works
 
 *Real screenshots of each mod running in its app, taken during the mod's verification run.*
 
-**[See all 38 mods for 26 apps ↓](#the-catalog)**
+**[See all 40 mods for 28 apps ↓](#the-catalog)**
 <!-- FEATURED_MODS:END -->
 
 <a name="keep-it"></a><a name="ai-made-software-easy-to-change-keeping-those-changes-is-the-hard-part"></a>
@@ -203,7 +205,7 @@ Where a caption says the app **runs on macOS, its checks do not**, the mod works
 ## The catalog
 
 <!-- CATALOG:BEGIN -->
-**All 38 mods are ready to use today**: 36 install with ModJolt 0.4.0-rc.6, on a Mac, or on Linux as checked in our Debian VM, and 2 as a ready download for Linux, Windows and Mac. The table says where each one runs.
+**All 40 mods are ready to use today**: 36 install with ModJolt 0.4.0-rc.6, on a Mac, or on Linux as checked in our Debian VM, and 4 as a ready download for Linux, Windows and Mac. The table says where each one runs.
 
 | App | Mod | What you get | Verified on | On a Mac | On Linux | Ready |
 |---|---|---|---|---|---|---|
@@ -229,7 +231,9 @@ Where a caption says the app **runs on macOS, its checks do not**, the mod works
 | **[Docusaurus](https://github.com/facebook/docusaurus)** | [code-wrap-default](https://github.com/modjolt/docusaurus-code-wrap-default) | A site-wide option to wrap Docusaurus code blocks by default, keeping the per-block toggle. | v3.10.2 | runs; its checks do not | not checked yet | **ready**: Mac |
 | **[fd](https://github.com/sharkdp/fd)** | [config-file](https://github.com/modjolt/fd-config-file) | fd reads default options from a config file named by FD_CONFIG_PATH (opt-in); the command line wins and --no-config skips it. | v10.5.2 | runs natively | not checked yet | **ready**: Mac |
 | **[Flame](https://github.com/pawelmalak/flame)** | [simple-icons](https://github.com/modjolt/flame-simple-icons) | Brand icons from Simple Icons (si:github) for Flame apps and bookmarks, drawn like its Material Design icons. | v2.4.0 | runs; its checks do not | not checked yet | **ready**: Mac |
+| **[FullCalendar](https://github.com/fullcalendar/fullcalendar)** | [infinite-month](https://github.com/modjolt/fullcalendar-infinite-scroll) | A month calendar that scrolls on without an end, in both directions, with the title following along. For React, Vue, Angular and plain JavaScript. | v7.2.0 | runs; its checks do not | not checked yet | yes, as a [download](https://github.com/modjolt/fullcalendar-infinite-scroll/releases/latest) |
 | **[GraphQL Voyager](https://github.com/APIs-guru/graphql-voyager)** | [export-image](https://github.com/modjolt/graphql-voyager-export-image) | Export GraphQL Voyager's schema graph as a self-contained SVG or a PNG at 1x/2x/4x. | v2.1.0 | runs; its checks do not | runs; checked in a Debian VM | **ready**: Mac, Linux |
+| **[Helm](https://github.com/helm/helm)** | [package-values](https://github.com/modjolt/helm-package-values) | helm package takes --set and --values, so CI can put an image tag into a chart while packaging it, and values.yaml keeps its comments. | v4.3.3 | runs natively | not checked yet | yes, as a [download](https://github.com/modjolt/helm-package-values/releases/latest) |
 | **[Homer](https://github.com/homer-dashboard/homer)** | [collapsible-groups](https://github.com/modjolt/homer-collapsible-groups) | Collapsible service groups in the Homer dashboard, remembered per group; collapsed: true in config. | v26.12.1 | runs; its checks do not | runs; checked in a Debian VM | **ready**: Mac, Linux |
 | **[HTTPie](https://github.com/httpie/cli)** | [curl-command](https://github.com/modjolt/httpie-to-curl) | Add --curl to any HTTPie command and it prints the same request as a curl command, with logins, saved sessions, forms and files. | 3.2.4 | runs natively | not checked yet | yes, as a [download](https://github.com/modjolt/httpie-to-curl/releases/latest) |
 | **[json-server](https://github.com/typicode/json-server)** | [delay](https://github.com/modjolt/json-server-delay) | A `--delay` option (in milliseconds) for json-server v1, removed upstream, to test front ends against a slow API. | v1.0.0-beta.15 | runs natively | runs; checked in a Debian VM | **ready**: Mac, Linux |

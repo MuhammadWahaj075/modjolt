@@ -1,10 +1,10 @@
 # The ModJolt catalog
 
-38 official mods for 26 open-source apps. Each one except [Excalidraw gravity](https://github.com/modjolt/excalidraw-gravity) answers a real request from that app's community. Each is verified on the exact app version shown (its check fails on the stock app and passes with the mod), and has a copy-paste install request on its own page.
+40 official mods for 28 open-source apps. Each one except [Excalidraw gravity](https://github.com/modjolt/excalidraw-gravity) answers a real request from that app's community. Each is verified on the exact app version shown (its check fails on the stock app and passes with the mod), and has a copy-paste install request on its own page.
 
 Official mods are published by ModJolt; they are not made or endorsed by the apps' projects, and verification is not a security review. Community mods live in their authors' own repositories: [browse by topic](https://github.com/search?q=topic%3Amodjolt-mod+is%3Apublic+fork%3Atrue+-user%3Amodjolt&type=repositories).
 
-**All 38 mods are ready to use today**: 36 install with ModJolt 0.4.0-rc.6, on a Mac, or on Linux as checked in our Debian VM, and 2 as a ready download for Linux, Windows and Mac. The table says where each one runs.
+**All 40 mods are ready to use today**: 36 install with ModJolt 0.4.0-rc.6, on a Mac, or on Linux as checked in our Debian VM, and 4 as a ready download for Linux, Windows and Mac. The table says where each one runs.
 
 **Excalidraw** &nbsp;<sub>[excalidraw/excalidraw](https://github.com/excalidraw/excalidraw) · 6 mods</sub>
 
@@ -78,11 +78,23 @@ Official mods are published by ModJolt; they are not made or endorsed by the app
 |---|---|---|---|---|---|---|
 | [simple-icons](https://github.com/modjolt/flame-simple-icons) | Brand icons from Simple Icons (si:github) for Flame apps and bookmarks, drawn like its Material Design icons. | v2.4.0 | runs; its checks do not | not checked yet | **ready**: Mac | [flame#364](https://github.com/pawelmalak/flame/issues/364) ([answer](https://github.com/pawelmalak/flame/issues/364#issuecomment-7654950478)) |
 
+**FullCalendar** &nbsp;<sub>[fullcalendar/fullcalendar](https://github.com/fullcalendar/fullcalendar) · 1 mod</sub>
+
+| Mod | What you get | Verified on | On a Mac | On Linux | Ready | Requested in |
+|---|---|---|---|---|---|---|
+| [infinite-month](https://github.com/modjolt/fullcalendar-infinite-scroll) | A month calendar that scrolls on without an end, in both directions, with the title following along. For React, Vue, Angular and plain JavaScript. | v7.2.0 | runs; its checks do not | not checked yet | yes, as a [download](https://github.com/modjolt/fullcalendar-infinite-scroll/releases/latest) | [fullcalendar#2276](https://github.com/fullcalendar/fullcalendar/issues/2276) ([answer](https://github.com/fullcalendar/fullcalendar/issues/2276#issuecomment-7822684569)) |
+
 **GraphQL Voyager** &nbsp;<sub>[APIs-guru/graphql-voyager](https://github.com/APIs-guru/graphql-voyager) · 1 mod</sub>
 
 | Mod | What you get | Verified on | On a Mac | On Linux | Ready | Requested in |
 |---|---|---|---|---|---|---|
 | [export-image](https://github.com/modjolt/graphql-voyager-export-image) | Export GraphQL Voyager's schema graph as a self-contained SVG or a PNG at 1x/2x/4x. | v2.1.0 | runs; its checks do not | runs; checked in a Debian VM | **ready**: Mac, Linux | [graphql-voyager#62](https://github.com/APIs-guru/graphql-voyager/issues/62) ([answer](https://github.com/APIs-guru/graphql-voyager/issues/62#issuecomment-7661862916)) |
+
+**Helm** &nbsp;<sub>[helm/helm](https://github.com/helm/helm) · 1 mod</sub>
+
+| Mod | What you get | Verified on | On a Mac | On Linux | Ready | Requested in |
+|---|---|---|---|---|---|---|
+| [package-values](https://github.com/modjolt/helm-package-values) | helm package takes --set and --values, so CI can put an image tag into a chart while packaging it, and values.yaml keeps its comments. | v4.3.3 | runs natively | not checked yet | yes, as a [download](https://github.com/modjolt/helm-package-values/releases/latest) | [helm#3141](https://github.com/helm/helm/issues/3141) ([answer](https://github.com/helm/helm/issues/3141#issuecomment-7822095586)) |
 
 **Homer** &nbsp;<sub>[homer-dashboard/homer](https://github.com/homer-dashboard/homer) · 1 mod</sub>
 
