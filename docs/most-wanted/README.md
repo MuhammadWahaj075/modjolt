@@ -30,6 +30,14 @@ Four requests answered together: [colors](https://github.com/mermaid-js/mermaid/
 
 **[Download mermaid-sequence-style.html](https://github.com/modjolt/mermaid-sequence-style/releases/latest/download/mermaid-sequence-style.html)** (6 MB) and open it. Write a diagram, save it as SVG or PNG. It is an unofficial modified copy of Mermaid 12.4.1, not made or endorsed by the Mermaid project. GitHub's own diagrams do not know this syntax, so there you use the saved picture.
 
+### Prettier, keeping your line breaks
+
+![The same code through Prettier and through the changed copy: method chains, destructuring, void tags and an ignored range stay as they were written](images/prettier-keep-my-code.gif)
+
+Four requests answered together: [void tags without a slash](https://github.com/prettier/prettier/issues/5246) (410 votes), [ignore a range of lines](https://github.com/prettier/prettier/issues/5287) (363), [keep method chains on several lines](https://github.com/prettier/prettier/issues/7884) (339) and [keep destructuring on several lines](https://github.com/prettier/prettier/issues/2550) (288).
+
+**[Download prettier-keep-my-code.html](https://github.com/modjolt/prettier-keep-my-code/releases/latest/download/prettier-keep-my-code.html)** (4 MB), open it and paste your own code. To use it in a project, [add it with one command](https://github.com/modjolt/prettier-keep-my-code#readme). It is an unofficial modified copy of Prettier 3.10.3, not made or endorsed by the Prettier project.
+
 ### Swagger UI, with an example for every variant
 
 ![The original Swagger UI shows one example for a payment. With the change, an Examples menu switches between Card, BankTransfer and GiftCard](images/swagger-ui-variant-examples.gif)
@@ -70,7 +78,7 @@ Each of these requests is still open in its project. Each has a working mod: the
 | 23 | Docusaurus | [Wrap code blocks by default](https://github.com/meta/docusaurus/issues/7875) | 4.4 years | [docusaurus-code-wrap-default](https://github.com/modjolt/docusaurus-code-wrap-default) |
 | 21 | Excalidraw | [Arrowhead size](https://github.com/excalidraw/excalidraw/issues/6712) | 3.5 years | [excalidraw-arrowhead-size](https://github.com/modjolt/excalidraw-arrowhead-size) |
 
-Swagger UI was not one of the 131 projects we counted, so its request with 391 votes is not in the top 50 below, though it has enough votes for it.
+Prettier and Swagger UI were not among the 131 projects we counted, so their requests are not in the top 50 below, though the biggest ones have enough votes for it.
 
 Where each one runs, and what was checked, is on its page. The nvm one needs one extra command with ModJolt 0.4.0-rc.6; the install request on its page includes it. The [full catalog](../CATALOG.md) has more.
 

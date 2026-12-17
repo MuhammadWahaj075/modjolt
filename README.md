@@ -7,19 +7,35 @@
 
 Claude Code writes the change. ModJolt turns it into a reusable mod with behavior checks and version pins, so you can install, combine, share and maintain your customizations.
 
-[Use a mod](#try-it) · [Create your own](#make-your-own) · [Share a mod](#share-your-mod) · [Explore the catalog](#the-catalog) · [The 50 most-wanted features](docs/most-wanted/README.md) · [Ask for a feature](https://github.com/modjolt/modjolt/issues/new?template=mod-idea.yml)
+[Download](#download) · [Use a mod](#try-it) · [Create your own](#make-your-own) · [Share a mod](#share-your-mod) · [Explore the catalog](#the-catalog) · [The 50 most-wanted features](docs/most-wanted/README.md) · [Ask for a feature](https://github.com/modjolt/modjolt/issues/new?template=mod-idea.yml)
 
 Open source · Local-first · No ModJolt account · [Platforms](docs/PLATFORMS.md) · [Security](SECURITY.md)
 
 **Early access.** [What works today](#early-access) · [Tell us what to build next](https://github.com/modjolt/modjolt/issues/new?template=mod-idea.yml)
+
+<a name="download"></a>
+
+## Download and use
+
+Apps you know, with the features people asked for. Nothing to install first, and no account.
+
+| App | What it can do now | Get it |
+|---|---|---|
+| **Excalidraw** | Paste a spreadsheet as a table, dot paper, arrowhead and corner sizes | [Open in your browser](https://github.com/modjolt/modjolt/releases/download/most-wanted-demo-1/excalidraw-5-mods.html) (8 MB) |
+| **Prettier** | Keep line breaks in chains and destructuring, `<br>` without a slash, ignore a range | [Try it on your code](https://github.com/modjolt/prettier-keep-my-code/releases/latest/download/prettier-keep-my-code.html) (4 MB) · [add to a project](https://github.com/modjolt/prettier-keep-my-code#readme) |
+| **Mermaid** | Colors, bold text and links in sequence diagrams | [Open in your browser](https://github.com/modjolt/mermaid-sequence-style/releases/latest/download/mermaid-sequence-style.html) (6 MB) |
+| **Swagger UI** | An example for every `oneOf` and `anyOf` variant, and four more | [Open in your browser](https://github.com/modjolt/swagger-ui-variant-examples/releases/latest/download/swagger-ui-edition.html) (4 MB) |
+| **CyberChef** | Brotli, Zstandard and SVG images | [Download the zip](https://github.com/modjolt/cyberchef-zstd/releases/latest) (51 MB) |
+| **json-server** | `--delay` is back | [Install command](https://github.com/modjolt/json-server-delay#readme) |
+| **npm-check-updates** | A link to the changelog of every upgrade | [Run command](https://github.com/modjolt/npm-check-updates-changelog-links#readme) |
+
+The files that open in your browser work offline: save the file, then open it. These are unofficial copies, not made or endorsed by the apps' projects. [All the mods](#the-catalog)
 
 <a name="vscode"></a>
 
 [![The VS Code window while settings.json changes: the explorer, tabs and title switch to Georgia, Futura and Comic Sans MS, then grow to 20 pixels and shrink to 10, while the code keeps its own font and size](docs/most-wanted/images/vscode-font-size.gif)](https://github.com/modjolt/vscode-ui-font)
 
 **The most-voted open request in VS Code, as a mod.** [Change the font and size of the interface](https://github.com/microsoft/vscode/issues/519): 3,817 votes, open since 2015. Code and the terminal keep their own. [Get the mod, or the plain patch](https://github.com/modjolt/vscode-ui-font).
-
-**Colors, bold text and links in Mermaid sequence diagrams**, asked for since 2017: [open one HTML file and try it](https://github.com/modjolt/mermaid-sequence-style).
 
 **The most-voted one in uv:** [name your commands in `pyproject.toml` and run them with `uv run`](https://github.com/modjolt/uv-tasks), like npm scripts (724 votes). [See what else people are waiting for](docs/most-wanted/README.md).
 
