@@ -1241,7 +1241,7 @@
    "app": "facebook/docusaurus",
    "benefit": "A site-wide option to wrap Docusaurus code blocks by default, keeping the per-block toggle.",
    "requests": [
-    "https://github.com/facebook/docusaurus/issues/7875"
+    "https://github.com/meta/docusaurus/issues/7875"
    ],
    "pins": [
     {

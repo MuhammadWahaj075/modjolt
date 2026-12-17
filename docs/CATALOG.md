@@ -64,7 +64,7 @@ Official mods are published by ModJolt; they are not made or endorsed by the app
 
 | Mod | What you get | Verified on | On a Mac | On Linux | Ready | Requested in |
 |---|---|---|---|---|---|---|
-| [code-wrap-default](https://github.com/modjolt/docusaurus-code-wrap-default) | A site-wide option to wrap Docusaurus code blocks by default, keeping the per-block toggle. | v3.10.2 | runs; its checks do not | not checked yet | **ready**: Mac | [docusaurus#7875](https://github.com/facebook/docusaurus/issues/7875) |
+| [code-wrap-default](https://github.com/modjolt/docusaurus-code-wrap-default) | A site-wide option to wrap Docusaurus code blocks by default, keeping the per-block toggle. | v3.10.2 | runs; its checks do not | not checked yet | **ready**: Mac | [docusaurus#7875](https://github.com/meta/docusaurus/issues/7875) |
 
 **fd** &nbsp;<sub>[sharkdp/fd](https://github.com/sharkdp/fd) · 1 mod</sub>
 
